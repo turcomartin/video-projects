@@ -1,313 +1,256 @@
 import React from 'react';
-import {
-  AbsoluteFill,
-  Audio,
-  Img,
-  Sequence,
-  interpolate,
-  staticFile,
-  useCurrentFrame,
-} from 'remotion';
-import { C, FONT, T, TOTAL, easeInOut, easeOut, sec } from './theme';
-import { Caption, Glow, Headline, Label, Reveal, gradientText } from './ui';
+import { AbsoluteFill, Audio, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { C, FONT, TOTAL, easeInOut, sec } from './theme';
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
-const fontFace = `
-@font-face {
-  font-family: 'Work Sans';
-  src: url('${staticFile('fonts/WorkSans-Variable.ttf')}') format('truetype');
-  font-weight: 100 900;
-}`;
+const fontFace = [500, 600, 700, 800]
+  .map(
+    (w) => `@font-face {
+  font-family: 'TikTok Sans';
+  src: url('${staticFile(`fonts/tiktok-sans-latin-${w}-normal.woff2`)}') format('woff2');
+  font-weight: ${w};
+}`,
+  )
+  .join('\n');
 
-/* 0 - 2.5 s: "les presento..." with a small native-style caption */
-const Intro: React.FC = () => (
-  <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center' }}>
-    <Reveal at={4} dur={20} out={sec(2.5) - 12}>
-      <Caption size={38} style={{ marginBottom: 46, color: C.muted }}>
-        bueno, arranquemos
-      </Caption>
-    </Reveal>
-    <Reveal at={14} dur={30} out={sec(2.5) - 12}>
-      <Headline size={124} style={{ fontWeight: 500 }}>
-        les presento...
-      </Headline>
-    </Reveal>
-  </AbsoluteFill>
-);
+type Trans = 'push' | 'pushR' | 'swipe' | 'zoom' | 'flash';
 
-/* 2.5 - 6 s: light sweep reveals the name */
-const NameReveal: React.FC = () => {
+type Clip = {
+  id: string;
+  at: number; // seconds; cuts are on the beat (120 BPM)
+  trans: Trans; // how this clip comes in
+  caption?: string; // her own words, from her post titles
+};
+
+// Covers of her public Shorts. Clips with no caption already show her own text.
+const CLIPS: Clip[] = [
+  { id: '17ZO6Z0WB70', at: 0, trans: 'zoom' },
+  { id: 'TbOeydgfpOw', at: 2, trans: 'swipe' },
+  { id: '-Jb5aRin8i0', at: 3, trans: 'push', caption: 'me gusta manejarme mis tiempos' },
+  { id: 'I9Bvv6TVwUo', at: 4, trans: 'zoom' },
+  { id: '73xQyi4HxVQ', at: 5, trans: 'push' },
+  { id: 'pfJeAH6M0BY', at: 5.5, trans: 'pushR', caption: 'qué opinan?????' },
+  { id: 'NEtn_sefNKc', at: 6, trans: 'swipe', caption: 'todo riquísimo!!!!!' },
+  { id: 'UWYmBjb-lWo', at: 7, trans: 'push' },
+  { id: 'RRssFqC2HCI', at: 8, trans: 'flash', caption: 'no me considero ice cold pero bueno' },
+  { id: '7zo7ddajQ5w', at: 9, trans: 'push' },
+  { id: '5KIowKVlPyo', at: 9.5, trans: 'push' },
+  { id: 'axIOcgpZa5o', at: 10, trans: 'swipe', caption: 'ella solo quiere jugar con su prima' },
+  { id: 'glF-zoDkwFg', at: 11, trans: 'zoom' },
+  { id: 'pvuh2xogq0o', at: 12, trans: 'pushR' },
+  { id: '0_QEHyXL1ss', at: 13, trans: 'swipe' },
+  { id: 'lFvSOQXOXqA', at: 14, trans: 'push' },
+  { id: 'uGffzi-rEiA', at: 15, trans: 'zoom' },
+];
+
+const TR = 4; // half the length of a transition, in frames
+
+/** Offset of one clip for a transition at progress p (0 = start, 1 = done). */
+const move = (t: Trans, p: number, incoming: boolean) => {
+  const q = incoming ? 1 - p : -p; // incoming: from +1 to 0, outgoing: from 0 to -1
+  const blur = Math.sin(p * Math.PI) * 14;
+  switch (t) {
+    case 'push':
+      return { x: q * 1080, y: 0, s: 1, o: 1, blur };
+    case 'pushR':
+      return { x: -q * 1080, y: 0, s: 1, o: 1, blur };
+    case 'swipe':
+      return { x: 0, y: q * 1920, s: 1, o: 1, blur };
+    case 'zoom':
+    case 'flash':
+      return incoming
+        ? { x: 0, y: 0, s: 1 + (1 - p) * 0.5, o: p, blur: (1 - p) * 18 }
+        : { x: 0, y: 0, s: 1 + p * 0.5, o: 1, blur: p * 18 };
+  }
+};
+
+/* Small white text, centered, like the captions on her reels */
+const Caption: React.FC<{ text: string; from: number }> = ({ text, from }) => {
   const f = useCurrentFrame();
-  const sweep = interpolate(f, [0, 26], [-20, 120], { ...clamp, easing: easeInOut });
-  const lineOpacity = interpolate(f, [0, 6, 22, 34], [0, 1, 1, 0], clamp);
-  const out = interpolate(f, [sec(3.5) - 12, sec(3.5)], [1, 0], clamp);
-  const mask = `linear-gradient(90deg, #000 ${sweep - 15}%, transparent ${sweep}%)`;
+  const p = interpolate(f, [from, from + 5], [0, 1], clamp);
   return (
-    <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', opacity: out }}>
-      <Glow color={C.pink} size={950} opacity={0.4 * interpolate(f, [10, 40], [0, 1], clamp)} y="46%" />
-      <div style={{ WebkitMaskImage: mask, maskImage: mask, transform: `scale(${1 + f * 0.0006})` }}>
-        <Headline size={190}>chiara</Headline>
-        <Headline size={190} style={{ ...gradientText, paddingBottom: 16 }}>
-          comini
-        </Headline>
-      </div>
+    <div style={{ position: 'absolute', top: 560, left: 140, right: 140, display: 'flex', justifyContent: 'center' }}>
       <div
         style={{
-          position: 'absolute',
-          top: '50%',
-          left: `${sweep}%`,
-          width: 260,
-          height: 4,
-          marginLeft: -260,
-          borderRadius: 4,
-          background: `linear-gradient(90deg, transparent, ${C.ink})`,
-          boxShadow: `0 0 30px 8px ${C.pink}`,
-          opacity: lineOpacity,
+          fontFamily: FONT,
+          fontSize: 46,
+          fontWeight: 600,
+          lineHeight: 1.22,
+          color: C.white,
+          textAlign: 'center',
+          textShadow: '0 2px 10px #000000b3, 0 0 3px #00000099',
+          opacity: p,
+          transform: `scale(${0.92 + p * 0.08})`,
         }}
-      />
-      <div style={{ position: 'absolute', top: 1250 }}>
-        <Reveal at={30}>
-          <Label>creadora de contenido · freelancer</Label>
-        </Reveal>
-      </div>
-    </AbsoluteFill>
-  );
-};
-
-/* 6 - 9 s: statement, line by line on the beat, then a short silence */
-const Statement: React.FC = () => {
-  const f = useCurrentFrame();
-  const out = interpolate(f, [sec(2.5), sec(2.8)], [1, 0], clamp);
-  return (
-    <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', opacity: out }}>
-      <Reveal at={0}>
-        <Headline size={124}>vlogs,</Headline>
-      </Reveal>
-      <Reveal at={15}>
-        <Headline size={124}>skincare,</Headline>
-      </Reveal>
-      <Reveal at={30}>
-        <Headline size={124} style={{ color: C.pink }}>
-          y mucho mate!!!
-        </Headline>
-      </Reveal>
-    </AbsoluteFill>
-  );
-};
-
-/* Generic phone frame (no brand details) with a simple profile feed */
-const Phone: React.FC<{ scroll: number }> = ({ scroll }) => {
-  const W = 640;
-  const H = 1350;
-  const bezel = 18;
-  const screenW = W - bezel * 2;
-  return (
-    <div
-      style={{
-        width: W,
-        height: H,
-        borderRadius: 100,
-        padding: bezel,
-        background: 'linear-gradient(145deg, #4a3f43, #120d0f 40%, #261c1f)',
-        boxShadow: `0 0 0 2px #6a5a6080, 0 60px 160px #000, 0 0 120px ${C.pink}55`,
-      }}
-    >
-      <div style={{ width: screenW, height: H - bezel * 2, borderRadius: 84, overflow: 'hidden', position: 'relative', background: '#fff' }}>
-        <div style={{ transform: `translateY(${-scroll}px)` }}>
-          <div style={{ height: 290, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 26 }}>
-            <div
-              style={{
-                width: 128,
-                height: 128,
-                borderRadius: 64,
-                padding: 5,
-                background: `linear-gradient(135deg, ${C.pink}, ${C.peach})`,
-              }}
-            >
-              <Img
-                src={staticFile('covers/RRssFqC2HCI.jpg')}
-                style={{ width: 118, height: 118, borderRadius: 59, objectFit: 'cover', objectPosition: '50% 18%', border: '4px solid #fff' }}
-              />
-            </div>
-            <div style={{ fontFamily: FONT, fontSize: 30, fontWeight: 600, color: '#1a1416', marginTop: 16 }}>chiaracomini._</div>
-          </div>
-          <Img src={staticFile('covers/feed.jpg')} style={{ width: screenW, display: 'block' }} />
-        </div>
-        <div style={{ position: 'absolute', top: 22, left: '50%', width: 22, height: 22, marginLeft: -11, borderRadius: 11, background: '#000' }} />
+      >
+        {text}
       </div>
     </div>
   );
 };
 
-/* 9 - 15 s: hero phone rises out of the dark */
-const PhoneHero: React.FC = () => {
+/* TikTok "classic" text: white box behind each line, dark text */
+const BoxText: React.FC<{ lines: string[]; from: number; top: number; size?: number }> = ({ lines, from, top, size = 66 }) => {
   const f = useCurrentFrame();
-  const rise = interpolate(f, [0, 45], [0, 1], { ...clamp, easing: easeOut });
-  const scroll = interpolate(f, [40, sec(6)], [0, 560], { ...clamp, easing: easeInOut });
-  const flash = interpolate(f, [0, 3, 18], [0, 0.55, 0], clamp);
-  const out = interpolate(f, [sec(6) - 10, sec(6)], [1, 0], clamp);
+  const { fps } = useVideoConfig();
   return (
-    <AbsoluteFill style={{ opacity: out }}>
-      <Glow color={C.pink} size={1400} y="62%" opacity={0.55 * rise} />
-      <Glow color={C.peach} size={700} x="70%" y="80%" opacity={0.3 * rise} />
-      <div style={{ position: 'absolute', top: 250, width: '100%' }}>
-        <Reveal at={14}>
-          <Headline size={92}>
-            una semana
-            <br />
-            <span style={gradientText}>conmigo!!!</span>
-          </Headline>
-        </Reveal>
-      </div>
-      <div style={{ position: 'absolute', top: 560, left: 220, perspective: 1600 }}>
-        <div
-          style={{
-            transform: `translateY(${(1 - rise) * 900}px) rotateX(${(1 - rise) * 28}deg) scale(${0.9 + rise * 0.1})`,
-            transformOrigin: '50% 0%',
-          }}
-        >
-          <Phone scroll={scroll} />
-        </div>
-      </div>
-      <AbsoluteFill style={{ background: C.ink, opacity: flash, mixBlendMode: 'overlay' }} />
-    </AbsoluteFill>
-  );
-};
-
-/* 15 - 19 s: three of her reels slide in 3D, one per 1.5 s */
-const cards = [
-  { src: 'covers/T8l4LG1xigU.jpg', label: 'festivales' },
-  { src: 'covers/I9Bvv6TVwUo.jpg', label: 'skincare' },
-  { src: 'covers/glF-zoDkwFg.jpg', label: 'helado con mamá' },
-];
-
-const Reels: React.FC = () => {
-  const f = useCurrentFrame();
-  const step = 45; // 3 beats
-  const pos = interpolate(f, [0, step, step + 18, 2 * step, 2 * step + 18], [0, 0, 1, 1, 2], { ...clamp, easing: easeInOut });
-  const enter = interpolate(f, [0, 24], [0, 1], { ...clamp, easing: easeOut });
-  const out = interpolate(f, [sec(4) - 10, sec(4)], [1, 0], clamp);
-  return (
-    <AbsoluteFill style={{ opacity: out * enter }}>
-      <Glow color={C.pink} size={1200} y="52%" opacity={0.35} />
-      <div style={{ position: 'absolute', top: 250, width: '100%' }}>
-        <Reveal at={0}>
-          <Headline size={92}>
-            todo me
-            <br />
-            <span style={gradientText}>fascina!!!</span>
-          </Headline>
-        </Reveal>
-      </div>
-      <div style={{ position: 'absolute', inset: 0, perspective: 2000 }}>
-        {cards.map((c, i) => {
-          const d = i - pos; // 0 = centered
-          const W = 500;
-          const H = (W * 16) / 9;
-          return (
-            <div
-              key={c.src}
-              style={{
-                position: 'absolute',
-                left: (1080 - W) / 2,
-                top: 520,
-                width: W,
-                height: H,
-                transform: `translateX(${d * 640}px) translateZ(${-Math.abs(d) * 400}px) rotateY(${-d * 24}deg) translateY(${(1 - enter) * 120}px)`,
-                opacity: interpolate(Math.abs(d), [0, 1], [1, 0.3], clamp),
-                borderRadius: 36,
-                overflow: 'hidden',
-                boxShadow: `0 0 0 2px #ffffff22, 0 50px 120px #000`,
-              }}
-            >
-              <Img src={staticFile(c.src)} style={{ width: W, height: H, display: 'block', objectFit: 'cover' }} />
-            </div>
-          );
-        })}
-      </div>
-      <div style={{ position: 'absolute', top: 1440, width: '100%' }}>
-        {cards.map((c, i) => (
-          <div key={c.label} style={{ position: 'absolute', width: '100%', opacity: interpolate(Math.abs(i - pos), [0, 0.4], [1, 0], clamp) }}>
-            <Label style={{ color: C.ink, letterSpacing: '0.12em' }}>{c.label}</Label>
+    <div style={{ position: 'absolute', top, left: 120, right: 140, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0 }}>
+      {lines.map((l, i) => {
+        const s = spring({ frame: f - from - i * 5, fps, config: { damping: 14, stiffness: 180 } });
+        return (
+          <div
+            key={l}
+            style={{
+              fontFamily: FONT,
+              fontSize: size,
+              fontWeight: 700,
+              lineHeight: 1.05,
+              color: C.ink,
+              background: C.white,
+              padding: '10px 26px 14px',
+              borderRadius: 18,
+              marginTop: i ? -6 : 0,
+              transform: `scale(${s})`,
+              opacity: Math.min(1, s * 2),
+            }}
+          >
+            {l}
           </div>
-        ))}
-      </div>
-    </AbsoluteFill>
+        );
+      })}
+    </div>
   );
 };
 
-/* 19 - 22 s: end card */
-const EndCard: React.FC = () => {
+/* Hook (0 - 2 s) */
+const HookText: React.FC = () => (
+  <>
+    <BoxText lines={['vlog de mi', 'semana!!!']} from={3} top={250} size={84} />
+    <div style={{ position: 'absolute', top: -100, width: '100%' }}>
+      <Caption text="siendo creadora de contenido" from={18} />
+    </div>
+  </>
+);
+
+/* End card (15 - 18 s): follow chip, the button gets a tap */
+const EndText: React.FC = () => {
   const f = useCurrentFrame();
-  const glow = interpolate(f, [0, 30], [0, 1], { ...clamp, easing: easeOut });
+  const { fps } = useVideoConfig();
+  const start = sec(15);
+  const chip = spring({ frame: f - start - 10, fps, config: { damping: 16, stiffness: 160 } });
+  const tap = sec(16.5);
+  const press = interpolate(f, [tap - 3, tap, tap + 5], [1, 0.88, 1], clamp);
+  const done = f >= tap;
   return (
-    <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center' }}>
-      <Glow color={C.pink} size={1000} y="44%" opacity={0.32 * glow} />
-      <Reveal at={0}>
+    <>
+      <BoxText lines={['seguime para', 'más vlogs!!!']} from={start + 2} top={230} size={70} />
+      <div
+        style={{
+          position: 'absolute',
+          top: 1170,
+          left: 0,
+          right: 0,
+          display: 'flex',
+          justifyContent: 'center',
+          transform: `translateY(${(1 - chip) * 60}px)`,
+          opacity: chip,
+        }}
+      >
         <div
           style={{
-            width: 200,
-            height: 200,
-            borderRadius: 100,
-            padding: 7,
-            margin: '0 auto 64px',
-            background: `linear-gradient(135deg, ${C.pink}, ${C.peach})`,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 22,
+            padding: '18px 20px 18px 18px',
+            borderRadius: 999,
+            background: '#ffffffee',
+            boxShadow: '0 20px 60px #00000055',
           }}
         >
           <Img
-            src={staticFile('covers/RRssFqC2HCI.jpg')}
-            style={{ width: 186, height: 186, borderRadius: 93, objectFit: 'cover', objectPosition: '50% 18%', border: `6px solid ${C.black}` }}
+            src={staticFile('clips/RRssFqC2HCI.jpg')}
+            style={{ width: 92, height: 92, borderRadius: 46, objectFit: 'cover', objectPosition: '50% 22%', border: `4px solid ${C.pink}` }}
           />
+          <div style={{ fontFamily: FONT, fontSize: 40, fontWeight: 700, color: C.ink }}>@chiaracomini._</div>
+          <div
+            style={{
+              fontFamily: FONT,
+              fontSize: 36,
+              fontWeight: 700,
+              color: done ? C.ink : C.white,
+              background: done ? '#e9e4e6' : C.pink,
+              padding: '16px 34px',
+              borderRadius: 999,
+              transform: `scale(${press})`,
+            }}
+          >
+            {done ? 'siguiendo' : 'seguir'}
+          </div>
         </div>
-      </Reveal>
-      <Reveal at={6}>
-        <Headline size={110}>chiara comini</Headline>
-      </Reveal>
-      <Reveal at={14}>
-        <Label style={{ marginTop: 40, letterSpacing: '0.12em' }}>instagram · tiktok · youtube</Label>
-      </Reveal>
-      <Reveal at={30}>
-        <div
-          style={{
-            marginTop: 90,
-            padding: '26px 54px',
-            borderRadius: 999,
-            border: `2px solid ${C.pink}`,
-            fontFamily: FONT,
-            fontSize: 44,
-            fontWeight: 550,
-            color: C.pink,
-          }}
-        >
-          seguime @chiaracomini._
-        </div>
-      </Reveal>
-    </AbsoluteFill>
+      </div>
+    </>
   );
 };
 
-export const Reel: React.FC = () => (
-  <AbsoluteFill style={{ background: C.black }}>
-    <style>{fontFace}</style>
-    <Audio src={staticFile('music.wav')} />
-    <Sequence from={T.intro} durationInFrames={T.name - T.intro}>
-      <Intro />
-    </Sequence>
-    <Sequence from={T.name} durationInFrames={T.statement - T.name}>
-      <NameReveal />
-    </Sequence>
-    <Sequence from={T.statement} durationInFrames={T.phone - T.statement}>
-      <Statement />
-    </Sequence>
-    <Sequence from={T.phone} durationInFrames={T.desktop - T.phone}>
-      <PhoneHero />
-    </Sequence>
-    <Sequence from={T.desktop} durationInFrames={T.end - T.desktop}>
-      <Reels />
-    </Sequence>
-    <Sequence from={T.end} durationInFrames={TOTAL - T.end}>
-      <EndCard />
-    </Sequence>
-  </AbsoluteFill>
-);
+export const Reel: React.FC = () => {
+  const f = useCurrentFrame();
+
+  // small "camera bump" on every beat (every 15 frames)
+  const sinceBeat = f % 15;
+  const bump = 1 + 0.018 * Math.exp(-sinceBeat / 3);
+
+  // white flash for 'flash' cuts
+  const flash = CLIPS.filter((c) => c.trans === 'flash')
+    .map((c) => interpolate(f, [sec(c.at) - 2, sec(c.at), sec(c.at) + 8], [0, 0.85, 0], clamp))
+    .reduce((a, b) => Math.max(a, b), 0);
+
+  return (
+    <AbsoluteFill style={{ background: '#000' }}>
+      <style>{fontFace}</style>
+      <Audio src={staticFile('music.wav')} />
+      <AbsoluteFill style={{ transform: `scale(${bump})` }}>
+        {CLIPS.map((c, i) => {
+          const s = sec(c.at);
+          const e = i + 1 < CLIPS.length ? sec(CLIPS[i + 1].at) : TOTAL;
+          if (f < s - TR || f >= e + TR) return null;
+          const inP = i === 0 ? 1 : interpolate(f, [s - TR, s + TR], [0, 1], { ...clamp, easing: easeInOut });
+          const outP = i + 1 < CLIPS.length ? interpolate(f, [e - TR, e + TR], [0, 1], { ...clamp, easing: easeInOut }) : 0;
+          const a = move(c.trans, inP, true);
+          const b = i + 1 < CLIPS.length ? move(CLIPS[i + 1].trans, outP, false) : { x: 0, y: 0, s: 1, o: 1, blur: 0 };
+          // slow push-in, alternating anchor, like a handheld zoom
+          const k = interpolate(f, [s, e], [0, 1], clamp);
+          const ken = 1.04 + k * 0.06;
+          const origin = i % 2 ? '50% 35%' : '50% 60%';
+          return (
+            <AbsoluteFill
+              key={c.id}
+              style={{
+                transform: `translate(${a.x + b.x}px, ${a.y + b.y}px) scale(${a.s * b.s})`,
+                opacity: a.o * b.o,
+                filter: `blur(${a.blur + b.blur}px)`,
+                overflow: 'hidden',
+              }}
+            >
+              <Img
+                src={staticFile(`clips/${c.id}.jpg`)}
+                style={{
+                  width: 1080,
+                  height: 1920,
+                  objectFit: 'cover',
+                  transform: `scale(${ken})`,
+                  transformOrigin: origin,
+                  filter: 'saturate(1.06) contrast(1.03) brightness(1.02)',
+                }}
+              />
+              {c.caption ? <Caption text={c.caption} from={s + 3} /> : null}
+              {i === 0 ? <HookText /> : null}
+              {i === CLIPS.length - 1 ? <EndText /> : null}
+            </AbsoluteFill>
+          );
+        })}
+      </AbsoluteFill>
+      <AbsoluteFill style={{ background: C.white, opacity: flash }} />
+    </AbsoluteFill>
+  );
+};

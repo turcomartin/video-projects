@@ -1,10 +1,10 @@
-"""Original soundtrack for the reel. Pure numpy synthesis, no samples.
+"""Original TikTok-style pop beat for the reel. Pure numpy synthesis, no samples.
 Run: python3 music/compose.py  ->  public/music.wav
 Grid: 120 BPM, one beat = 0.5 s = 15 frames at 30 fps."""
 import numpy as np, wave, os
 
 SR = 44100
-DUR = 22.0
+DUR = 18.0
 N = int(SR * DUR)
 BEAT = 0.5
 t_all = np.arange(N) / SR
@@ -72,34 +72,52 @@ def shimmer(notes, start, length=4.0, gain=0.08):
     for m in notes: x += np.sin(2 * np.pi * hz(m) * t)
     place(x * env(n, 0.02, length * 0.9) * np.exp(-t * 0.6), start, 0, gain)
 
-# Chords (C major, bright pop: C, G, Am, F) as MIDI notes
-CM, G, Am, F = [60, 64, 67], [59, 62, 67], [57, 60, 64], [57, 60, 65]
+# Cuts (seconds). Keep in step with CUTS in src/theme.ts.
+CUTS = [2, 3, 4, 5, 5.5, 6, 7, 8, 9, 9.5, 10, 11, 12, 13, 14, 15]
+END = 15.0
 
-# 0 - 2.5 s: drone
-pad([48, 55], 0.0, 3.0, a=2.0, r=1.0, bright=500)
-# 2.5 s: soft hit + name reveal
-sub_boom(2.5, length=2.0, gain=0.6); shimmer([72, 79, 84], 2.5, 3.5, 0.05)
-pad(CM, 2.5, 2.0, a=0.3, r=0.8); pad(F, 4.5, 1.7, a=0.3, r=0.6)
-# 6 - 9 s: pulse + riser into silence
-for b in range(12, 18): kick(b * BEAT, 0.5); tick(b * BEAT + 0.25)
-pad(G, 6.0, 2.6, a=0.2, r=0.5, bright=1400)
-riser(6.6, 8.8, 0.3)
-# 9 s: BIG hit (hero phone)
-sub_boom(9.0, 52, 3.0, 1.0); shimmer([72, 79, 84, 88], 9.0, 4.0, 0.09)
-# 9 - 19 s: full groove
-prog = [CM, G, Am, F, CM]
-for bar in range(5):
-    s = 9.0 + bar * 2.0; ch = prog[bar]
-    pad(ch, s, 2.0, a=0.05, r=0.4, bright=1800)
+def clap(start, gain=0.22):
+    n = int(0.18 * SR); x = rng.standard_normal(n); x = x - lowpass(x, 1200)
+    e = np.exp(-np.arange(n) / SR * 28)
+    for d in (0, 0.012, 0.024): place(x * e, start + d, 0, gain / 2)
+
+def bass(m, start, length, gain=0.32):
+    n = int(length * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * hz(m) * t) + 0.3 * saw(hz(m), n)
+    place(lowpass(x, 500) * env(n, 0.005, 0.08), start, 0, gain)
+
+def whoosh(at, gain=0.16):
+    # rises into the cut, short tail after it
+    n1, n2 = int(0.22 * SR), int(0.12 * SR); x = rng.standard_normal(n1 + n2)
+    c = np.concatenate([np.linspace(400, 6000, n1), np.linspace(6000, 1500, n2)])
+    e = np.concatenate([np.linspace(0, 1, n1) ** 2, np.linspace(1, 0, n2)])
+    place(lowpass(x, c) * e, at - 0.22, 0.3 if int(at * 2) % 2 else -0.3, gain)
+
+# C major pop: C, G, Am, F
+prog = [[60, 64, 67], [59, 62, 67], [57, 60, 64], [57, 60, 65]]
+roots = [36, 43, 45, 41]
+
+# 0 s: hook hit
+sub_boom(0.0, 55, 1.6, 0.7); shimmer([72, 79, 84], 0.0, 2.0, 0.06)
+for k in range(8): pluck(prog[0][k % 3] + 12, k * 0.25, 0.12, -0.3 if k % 2 else 0.3)
+for b in range(4): kick(b * BEAT, 0.45)
+# 2 - 15 s: full groove, one chord per bar (2 s)
+for bar in range(7):
+    st = 2.0 + bar * 2.0; i = bar % 4; ch = prog[i]
+    pad(ch, st, 2.0, a=0.02, r=0.3, bright=2000)
     for b in range(4):
-        kick(s + b * BEAT, 0.75); tick(s + b * BEAT + 0.25, 0.14, 0.25)
-        tick(s + b * BEAT + 0.125, 0.05, -0.3); tick(s + b * BEAT + 0.375, 0.05, -0.3)
-    arp = [ch[0] + 12, ch[1] + 12, ch[2] + 12, ch[1] + 24]
-    for k in range(8): pluck(arp[k % 4], s + k * 0.25, 0.16, -0.4 if k % 2 else 0.4)
-riser(17.6, 18.95, 0.2)
-# 19 s: final chord, tail
-sub_boom(19.0, 55, 3.0, 0.8); shimmer([72, 79, 84], 19.0, 3.0, 0.07)
-pad([48, 60, 64, 67, 74], 19.0, 3.0, a=0.02, r=2.6, bright=1600)
+        tb = st + b * BEAT
+        if tb >= END: break
+        kick(tb, 0.75); tick(tb + 0.25, 0.12, 0.25)
+        if b % 2: clap(tb)
+        bass(roots[i], tb, 0.22); bass(roots[i] + 12, tb + 0.25, 0.18, 0.2)
+        for k in range(2): pluck(ch[(b * 2 + k) % 3] + 12, tb + k * 0.25, 0.12, -0.4 if k else 0.4)
+for c in CUTS[:-1]: whoosh(c)
+riser(13.8, 14.95, 0.18)
+# 15 s: end card, soft groove and final chord
+sub_boom(END, 55, 2.5, 0.7); shimmer([72, 79, 84, 88], END, 3.0, 0.08)
+pad([48, 60, 64, 67, 74], END, 3.0, a=0.02, r=2.4, bright=1600)
+for b in range(6): kick(END + b * BEAT, 0.4); tick(END + b * BEAT + 0.25, 0.08)
 
 # Reverb: FFT convolution with decaying noise
 ir_n = int(2.2 * SR); ti = np.arange(ir_n) / SR
