@@ -9,6 +9,7 @@ Projects came from [turcomartin/mywww](https://github.com/turcomartin/mywww) (th
 | Project | Format | Length | Status |
 | --- | --- | --- | --- |
 | [portfolio-reel](projects/portfolio-reel/) | Instagram Reel, 1080 × 1920, 30 fps | 22 s | First cut |
+| [chiara-reel](projects/chiara-reel/) | Instagram Reel, 1080 × 1920, 30 fps | 22 s | First cut |
 
 ## Start a new video
 
