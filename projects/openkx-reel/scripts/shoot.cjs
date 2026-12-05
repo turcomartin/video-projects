@@ -1,14 +1,15 @@
-// Screenshots of the live site https://openkx.ai/en/ (English version).
-// Run: node scripts/shoot.cjs
-const URL = process.env.SITE_URL || 'https://openkx.ai/en/';
-const OUT = process.env.OUT || 'public/shots/';
+// Screenshots of the live site https://openkx.ai.
+// Run: node scripts/shoot.cjs (English)  or  LANG_SITE=es node scripts/shoot.cjs (Spanish)
+const ES = process.env.LANG_SITE === 'es';
+const URL = ES ? 'https://openkx.ai/' : 'https://openkx.ai/en/';
+const OUT = ES ? 'public/shots/es/' : 'public/shots/';
 const { chromium } = require('playwright');
 
 async function open(b, opts) {
-  const p = await b.newPage({ ...opts, locale: 'en-US' });
+  const p = await b.newPage({ ...opts, locale: ES ? 'es-ES' : 'en-US' });
   await p.goto(URL, { waitUntil: 'networkidle' });
   // Close the cookie banner the way a visitor does
-  const rej = p.getByRole('button', { name: 'Reject non-essential' });
+  const rej = p.getByRole('button', { name: /Reject non-essential|Rechazar/i });
   if (await rej.count()) await rej.first().click().catch(() => {});
   await p.waitForTimeout(1200);
   return p;

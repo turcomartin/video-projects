@@ -24,19 +24,49 @@ const fontFace = [500, 600]
   )
   .join('\n');
 
+
+/* All on-screen text, per language. Lines come from openkx.ai (en) and openkx.ai (es). */
+type Lang = 'en' | 'es';
+const COPY = {
+  en: {
+    intro: 'Introducing.',
+    tagline: ['Knowledge', 'that performs.'],
+    statement: { size: 104, a: ['Hours of training'], b: ['don’t mean growth.'] },
+    phone: { size: 80, lines: ['A different experience'], grad: ['for every person.'] },
+    desktop: ['All in', 'one place.'],
+    cards: ['Personalize the experience', 'Activate your AI Coach', 'Measure progress'],
+    end: ['From course', 'to result.'],
+    cta: 'Request a demo ↗',
+    shots: 'shots/',
+  },
+  es: {
+    intro: 'Presentamos.',
+    tagline: ['Conocimiento', 'que rinde.'],
+    statement: { size: 88, a: ['Las horas cursadas'], b: ['no significan', 'crecimiento.'] },
+    phone: { size: 76, lines: ['Una experiencia', 'diferente para'], grad: ['cada persona.'] },
+    desktop: ['Todo en un', 'solo lugar.'],
+    cards: ['Personaliza la experiencia', 'Activa tu Coach AI', 'Mide la evolución'],
+    end: ['Del curso', 'al resultado.'],
+    cta: 'Solicitar demo ↗',
+    shots: 'shots/es/',
+  },
+};
+type Copy = (typeof COPY)['en'];
+const lines = (l: string[]) => l.map((x, i) => <React.Fragment key={i}>{i > 0 && <br />}{x}</React.Fragment>);
+
 /* 0 - 2.5 s: "Introducing." on black */
-const Intro: React.FC = () => (
+const Intro: React.FC<{ c: Copy }> = ({ c }) => (
   <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center' }}>
     <Reveal at={12} dur={30} out={sec(2.5) - 12}>
       <Headline size={120} style={{ fontWeight: 500 }}>
-        Introducing.
+        {c.intro}
       </Headline>
     </Reveal>
   </AbsoluteFill>
 );
 
 /* 2.5 - 6 s: light sweep reveals the logo, then the tagline */
-const NameReveal: React.FC = () => {
+const NameReveal: React.FC<{ c: Copy }> = ({ c }) => {
   const f = useCurrentFrame();
   const sweep = interpolate(f, [0, 26], [-20, 120], { ...clamp, easing: easeInOut });
   const lineOpacity = interpolate(f, [0, 6, 22, 34], [0, 1, 1, 0], clamp);
@@ -65,9 +95,7 @@ const NameReveal: React.FC = () => {
       <div style={{ position: 'absolute', top: 1060, width: '100%' }}>
         <Reveal at={28}>
           <Headline size={96} style={{ ...gradientText, paddingBottom: 14 }}>
-            Knowledge
-            <br />
-            that performs.
+            {lines(c.tagline)}
           </Headline>
         </Reveal>
       </div>
@@ -76,17 +104,17 @@ const NameReveal: React.FC = () => {
 };
 
 /* 6 - 9 s: statement, line by line on the beat, then black */
-const Statement: React.FC = () => {
+const Statement: React.FC<{ c: Copy }> = ({ c }) => {
   const f = useCurrentFrame();
   const out = interpolate(f, [sec(2.5), sec(2.8)], [1, 0], clamp);
   return (
     <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', opacity: out }}>
       <Reveal at={0}>
-        <Headline size={104}>Hours of training</Headline>
+        <Headline size={c.statement.size}>{lines(c.statement.a)}</Headline>
       </Reveal>
       <Reveal at={30}>
-        <Headline size={104} style={{ color: C.lilac }}>
-          don’t mean growth.
+        <Headline size={c.statement.size} style={{ color: C.lilac }}>
+          {lines(c.statement.b)}
         </Headline>
       </Reveal>
     </AbsoluteFill>
@@ -94,7 +122,7 @@ const Statement: React.FC = () => {
 };
 
 /* Generic phone frame (no brand details) */
-const Phone: React.FC<{ scroll: number }> = ({ scroll }) => {
+const Phone: React.FC<{ scroll: number; shots: string }> = ({ scroll, shots }) => {
   const W = 640;
   const H = 1350;
   const bezel = 18;
@@ -111,7 +139,7 @@ const Phone: React.FC<{ scroll: number }> = ({ scroll }) => {
       }}
     >
       <div style={{ width: screenW, height: H - bezel * 2, borderRadius: 84, overflow: 'hidden', position: 'relative', background: '#fff' }}>
-        <Img src={staticFile('shots/mobile-full.png')} style={{ width: screenW, transform: `translateY(${-scroll}px)` }} />
+        <Img src={staticFile(`${shots}mobile-full.png`)} style={{ width: screenW, transform: `translateY(${-scroll}px)` }} />
         <div style={{ position: 'absolute', top: 22, left: '50%', width: 22, height: 22, marginLeft: -11, borderRadius: 11, background: '#000' }} />
       </div>
     </div>
@@ -119,7 +147,7 @@ const Phone: React.FC<{ scroll: number }> = ({ scroll }) => {
 };
 
 /* 9 - 15 s: hero phone rises out of the dark */
-const PhoneHero: React.FC = () => {
+const PhoneHero: React.FC<{ c: Copy }> = ({ c }) => {
   const f = useCurrentFrame();
   const rise = interpolate(f, [0, 45], [0, 1], { ...clamp, easing: easeOut });
   const scroll = interpolate(f, [40, sec(6)], [0, 3600], { ...clamp, easing: easeInOut });
@@ -131,10 +159,10 @@ const PhoneHero: React.FC = () => {
       <Glow color={C.cyan} size={700} x="72%" y="82%" opacity={0.22 * rise} />
       <div style={{ position: 'absolute', top: 250, width: '100%' }}>
         <Reveal at={14}>
-          <Headline size={80}>
-            A different experience
+          <Headline size={c.phone.size}>
+            {lines(c.phone.lines)}
             <br />
-            <span style={gradientText}>for every person.</span>
+            <span style={gradientText}>{lines(c.phone.grad)}</span>
           </Headline>
         </Reveal>
       </div>
@@ -145,7 +173,7 @@ const PhoneHero: React.FC = () => {
             transformOrigin: '50% 0%',
           }}
         >
-          <Phone scroll={scroll} />
+          <Phone scroll={scroll} shots={c.shots} />
         </div>
       </div>
       <AbsoluteFill style={{ background: C.ink, opacity: flash, mixBlendMode: 'overlay' }} />
@@ -154,14 +182,10 @@ const PhoneHero: React.FC = () => {
 };
 
 /* 15 - 19 s: app screens from the site's demo, one per 1.5 s */
-const cards = [
-  { src: 'shots/app-1.png', label: 'Personalize the experience' },
-  { src: 'shots/app-3.png', label: 'Activate your AI Coach' },
-  { src: 'shots/app-4.png', label: 'Measure progress' },
-];
 
-const Desktop: React.FC = () => {
+const Desktop: React.FC<{ c: Copy }> = ({ c }) => {
   const f = useCurrentFrame();
+  const cards = ['app-1', 'app-3', 'app-4'].map((n, i) => ({ src: `${c.shots}${n}.png`, label: c.cards[i] }));
   const step = 45; // 3 beats
   const pos = interpolate(f, [0, step, step + 18, 2 * step, 2 * step + 18], [0, 0, 1, 1, 2], { ...clamp, easing: easeInOut });
   const enter = interpolate(f, [0, 24], [0, 1], { ...clamp, easing: easeOut });
@@ -172,9 +196,7 @@ const Desktop: React.FC = () => {
       <div style={{ position: 'absolute', top: 250, width: '100%' }}>
         <Reveal at={0}>
           <Headline size={96}>
-            All in
-            <br />
-            one place.
+            {lines(c.desktop)}
           </Headline>
         </Reveal>
       </div>
@@ -222,7 +244,7 @@ const Desktop: React.FC = () => {
 };
 
 /* 19 - 22 s: end card */
-const EndCard: React.FC = () => {
+const EndCard: React.FC<{ c: Copy }> = ({ c }) => {
   const f = useCurrentFrame();
   const glow = interpolate(f, [0, 30], [0, 1], { ...clamp, easing: easeOut });
   return (
@@ -233,9 +255,9 @@ const EndCard: React.FC = () => {
       </Reveal>
       <Reveal at={6}>
         <Headline size={92}>
-          From course
+          {c.end[0]}
           <br />
-          <span style={gradientText}>to result.</span>
+          <span style={gradientText}>{c.end[1]}</span>
         </Headline>
       </Reveal>
       <Reveal at={14}>
@@ -255,34 +277,37 @@ const EndCard: React.FC = () => {
             color: '#fff',
           }}
         >
-          Request a demo ↗
+          {c.cta}
         </div>
       </Reveal>
     </AbsoluteFill>
   );
 };
 
-export const Reel: React.FC = () => (
+export const Reel: React.FC<{ lang?: Lang }> = ({ lang = 'en' }) => {
+  const c = COPY[lang];
+  return (
   <AbsoluteFill style={{ background: C.black }}>
     <style>{fontFace}</style>
     <Audio src={staticFile('music.wav')} />
     <Sequence from={T.intro} durationInFrames={T.name - T.intro}>
-      <Intro />
+      <Intro c={c} />
     </Sequence>
     <Sequence from={T.name} durationInFrames={T.statement - T.name}>
-      <NameReveal />
+      <NameReveal c={c} />
     </Sequence>
     <Sequence from={T.statement} durationInFrames={T.phone - T.statement}>
-      <Statement />
+      <Statement c={c} />
     </Sequence>
     <Sequence from={T.phone} durationInFrames={T.desktop - T.phone}>
-      <PhoneHero />
+      <PhoneHero c={c} />
     </Sequence>
     <Sequence from={T.desktop} durationInFrames={T.end - T.desktop}>
-      <Desktop />
+      <Desktop c={c} />
     </Sequence>
     <Sequence from={T.end} durationInFrames={TOTAL - T.end}>
-      <EndCard />
+      <EndCard c={c} />
     </Sequence>
   </AbsoluteFill>
 );
+};
