@@ -10,7 +10,7 @@
   cyan = only in ours (we added it).
 
 Pass: IoU >= 0.90, same hole count, aspect within 2 %.
-A crop of a photo (curved bottle, angle) never passes: use a flat reference.
+A crop of a photo (curved surface, angle) never passes: use a flat reference.
 Needs: pip install pillow numpy
 """
 import argparse
