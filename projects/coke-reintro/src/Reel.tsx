@@ -70,9 +70,8 @@ const WritingLogo: React.FC<{ width: number }> = ({ width }) => {
       {/* fill, wiped in behind the pen */}
       <svg viewBox={LOGO_VIEWBOX} style={{ position: 'absolute', inset: 0, width, height, WebkitMaskImage: mask, maskImage: mask }}>
         <g transform={LOGO_TRANSFORM}>
-          {LOGO_PATHS.map((d, i) => (
-            <path key={i} d={d} fill={C.ink} />
-          ))}
+          {/* one path: inner contours (counters, ribbon gaps) must cut holes, not fill */}
+          <path d={LOGO_PATHS.join(' ')} fill={C.ink} />
         </g>
       </svg>
       {/* outlines, each stroke starts when the pen reaches it */}
