@@ -33,7 +33,7 @@ The second most common failure: the holes inside the logo get filled. Counters (
 ## 1. Get the paths
 
 ```sh
-pip install fonttools pillow numpy
+pip install fonttools skia-pathops pillow numpy
 S=.claude/skills/logo-write-on/scripts
 python3 $S/logo_to_paths.py --svg public/logo-source.svg --out src/logoPath          # official SVG
 python3 $S/logo_to_paths.py --font public/fonts/logo.ttf --text "X" --out src/logoPath  # logo font
@@ -71,6 +71,8 @@ Copy `templates/WritingLogo.tsx` next to `logoPath.ts`. How it works:
 ## 4. Logo on a 3D object
 
 - Build the mesh from the same source file (SVG or font). Never from a look-alike font.
+- Merge overlapping shapes first (`logo_to_paths.py` does it; in Blender use skia-pathops `simplify()`). Official SVGs often overlap parts (a swash tail over a letter). Browsers fill overlaps, but Blender's curve fill cuts them out: the overlapping part renders hollow.
+- Place the logo on the real surface height too (a domed cap top), not on one flat plane.
 - Build ALL contours into ONE curve (2D, fill both sides), so the holes stay open. Convert the SVG paths to Bezier splines (for example with `fontTools.svgLib.path.parse_path`). Look at the mesh from the front.
 - Wrap it onto the real surface. On a curved object, use the real radius at each height, not one cylinder radius, or the logo sinks into bulges.
 - Brand colors: see `blender-3d-shot` (view transform).

@@ -13,7 +13,11 @@ Output:
   <out>.ts    LOGO_VIEWBOX, LOGO_TRANSFORM, LOGO_PATHS (one string per contour,
               sorted left to right), LOGO_X / LOGO_X1 (left / right x of each contour), LOGO_FILL_RULE.
 
-Needs: pip install fonttools
+Overlapping shapes are merged into clean outlines (skia-pathops), as they are filled
+in the source. Without this, stroked outlines show the overlaps, and 3D curve fills
+(Blender) cut the overlaps out as holes. --keep-overlaps turns it off.
+
+Needs: pip install fonttools skia-pathops
 """
 import argparse, re, xml.etree.ElementTree as ET
 from fontTools.pens.recordingPen import RecordingPen
@@ -90,8 +94,17 @@ def main():
     ap.add_argument('--font'); ap.add_argument('--text', default='C')
     ap.add_argument('--svg'); ap.add_argument('--out', required=True)
     ap.add_argument('--pad', type=float, default=6)
+    ap.add_argument('--keep-overlaps', action='store_true')
     a = ap.parse_args()
     rec, y_up, rule = from_font(a.font, a.text) if a.font else from_svg(a.svg)
+    if not a.keep_overlaps:
+        import pathops
+        u = pathops.Path(fillType=pathops.FillType.EVEN_ODD if rule == 'evenodd' else pathops.FillType.WINDING)
+        rec.replay(u.getPen()); n0 = len(contours(rec))
+        u.simplify(fix_winding=True, keep_starting_points=False)
+        rec = RecordingPen(); u.draw(rec); rule = 'nonzero'
+        if len(contours(rec)) != n0:
+            print(f'merged overlapping shapes: {n0} -> {len(contours(rec))} contours')
     cs = contours(rec)
     items = []
     for c in cs:

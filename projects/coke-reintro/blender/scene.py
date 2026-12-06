@@ -152,10 +152,14 @@ def logo_mesh(width, material, extrude):
     import xml.etree.ElementTree as ET
     from fontTools.svgLib.path import parse_path
     from fontTools.pens.recordingPen import RecordingPen
-    rec = RecordingPen()
+    import pathops  # pip install skia-pathops
+    union = pathops.Path()
     for el in ET.parse(LOGO_SVG).getroot().iter():
         if el.tag.split('}')[-1] == 'path':
-            parse_path(el.get('d'), rec)
+            parse_path(el.get('d'), union.getPen())
+    # Merge overlapping shapes first: Blender's curve fill cuts overlaps out (the swash tail went hollow).
+    union.simplify(fix_winding=True, keep_starting_points=False)
+    rec = RecordingPen(); union.draw(rec)
     contours, cur, start = [], [], None
     for op, args in rec.value:
         if op == 'moveTo':
@@ -251,7 +255,10 @@ cap = revolve('Cap', cprof, paint, seg=21 * 12, rfun=crimp, close_bottom=False, 
 cs = cap.modifiers.new('thick', 'SOLIDIFY'); cs.thickness = 0.3 * mm; cs.offset = -1
 
 ct = logo_mesh(24.7 * mm, white, 0.06 * mm)
-for v in ct.vertices: v.co = (v.co.x, v.co.y, 192.1 * mm + v.co.z + 0.01 * mm)
+top = sorted((r, z) for z, r in cprof if z > 190.5 * mm)  # dome of the cap top: height at each radius
+tr_, tz_ = np.array([t[0] for t in top]), np.array([t[1] for t in top])
+for v in ct.vertices:  # follow the dome, or the outer parts of the logo sink under the paint
+    v.co = (v.co.x, v.co.y, float(np.interp(math.hypot(v.co.x, v.co.y), tr_, tz_)) + v.co.z + 0.01 * mm)
 cto = bpy.data.objects.new('CapText', ct); sc.collection.objects.link(cto)
 # everything that turns goes under one empty
 pivot = bpy.data.objects.new('Pivot', None); sc.collection.objects.link(pivot)
