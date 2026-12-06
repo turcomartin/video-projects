@@ -15,7 +15,7 @@ Open every image. For each check, write PASS or FAIL and one line of evidence (w
 
 **Logo fidelity (most important)**
 1. Shapes: every letter, swash and ribbon matches the reference. No letter is from a different font. Nothing is redrawn, simplified or added.
-2. Negative space: every counter and gap that is open in the reference is open in ours (count them).
+2. Holes (negative space): count every hole in the reference (counters of o, a, e, loops, ribbon gaps). The same holes must be open in ours, in every still. One filled hole = FAIL.
 3. Proportions: same aspect ratio, same letter spacing, same baseline and slant.
 4. Color: one flat brand color as in the reference. No gradient, outline or shadow on the final logo unless the reference has it.
 5. Nothing added: no extra words, badges or effects on the logo or on the product.
