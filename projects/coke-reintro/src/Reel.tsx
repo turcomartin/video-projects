@@ -211,8 +211,8 @@ const BottleShot: React.FC = () => {
         </Headline>
       </Cap>
       <Cap from={top + 15} to={sec(10) + 20} top={1440}>
-        <Label style={{ color: C.ink, textShadow: '0 2px 12px #000' }}>21 crimps. Hand-counted.</Label>
-        <Label style={{ marginTop: 18, color: '#d6dde6', textShadow: '0 2px 12px #000' }}>Twist-off? Never heard of her.</Label>
+        <Label style={{ color: '#2a0b06', fontWeight: 600 }}>21 crimps. Hand-counted.</Label>
+        <Label style={{ marginTop: 18, color: '#5a2a20' }}>Twist-off? Never heard of her.</Label>
       </Cap>
       <AbsoluteFill style={{ background: C.ink, opacity: flash, mixBlendMode: 'overlay' }} />
     </AbsoluteFill>
