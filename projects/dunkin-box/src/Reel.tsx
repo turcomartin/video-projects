@@ -155,21 +155,25 @@ const EndCard: React.FC = () => {
         <Img src={LOGO} style={{ width: W, height: W / LOGO_ASPECT, display: 'block' }} />
       </div>
       {DONUTS.map((name, i) => {
-        const s = spring({ frame: f - 18 - i * 5, fps, config: { damping: 14, mass: 0.6 } });
-        const size = 300; // png is 900 px; the donut fills about 54 % (about 160 px here)
-        const cx = 165 + i * 150;
+        // 3D stills: each donut on a table, 3/4 view, own soft shadow (blender/scene.py --shot rest)
+        const s = spring({ frame: f - 18 - i * 5, fps, config: { damping: 15, mass: 0.6 } });
+        const size = 310; // png is 900 px; the donut is about 170 px wide here
+        const cx = 140 + i * 160;
         return (
           <Img
             key={name}
-            src={staticFile(`spin/donut${i}.png`)}
+            src={staticFile(`spin/rest${i}.png`)}
             style={{
               position: 'absolute',
               left: cx - size / 2,
-              top: 1060 - size / 2,
+              top: 1040 - size / 2,
               width: size,
               height: size,
               opacity: Math.min(1, s * 1.5),
-              transform: `translateY(${(1 - s) * 260}px) rotate(${(1 - s) * (i % 2 ? 40 : -40)}deg)`,
+              transform: `translateY(${(1 - s) * -220}px) scale(${0.85 + 0.15 * s})`,
+              // keep the donut and its contact shadow, fade the edges of the shadow-catcher floor
+              WebkitMaskImage: 'radial-gradient(ellipse 48% 34% at 50% 52%, #000 72%, transparent 100%)',
+              maskImage: 'radial-gradient(ellipse 48% 34% at 50% 52%, #000 72%, transparent 100%)',
             }}
           />
         );

@@ -3,6 +3,7 @@
 Two shots:
   --shot box   1080x1920. Box drops in, lid opens, 6 donuts inside. Frame 0 = 0.0 s in the edit. Frames 0-134.
                Floor is a shadow catcher, so the box keeps its shadow on any comp background.
+  --shot rest  --donut N. 900x900 still: donut on a table, 3/4 view, own shadow. For the end card row.
   --shot spin  --donut N (0-5). 900x900. Donut does one 360 turn in SPIN_FRAMES frames. Frame 0 = face to camera.
 
   bv/bin/python blender/scene.py -- --shot box --start 0 --end 134 --out frames/box
@@ -17,7 +18,7 @@ from mathutils import Vector, Matrix, Euler
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 ap = argparse.ArgumentParser()
-ap.add_argument('--shot', default='box', choices=['box', 'spin'])
+ap.add_argument('--shot', default='box', choices=['box', 'spin', 'rest'])
 ap.add_argument('--donut', type=int, default=0)
 ap.add_argument('--start', type=int, default=0); ap.add_argument('--end', type=int, default=0)
 ap.add_argument('--samples', type=int, default=32); ap.add_argument('--pct', type=int, default=100)
@@ -356,6 +357,23 @@ if a.shot == 'box':
         tgt = Vector((0, lerp(0.02, -0.005, c), lerp(0.03, 0.04, c)))
         pos = tgt + Vector((0, -math.cos(pitch) * dist, math.sin(pitch) * dist))
         look(pos, tgt)
+elif a.shot == 'rest':
+    # End card: donut lies on a table, 3/4 view from above, soft shadow (shadow catcher). One still per donut.
+    W, H = 900, 900
+    d = make_donut(DONUTS[a.donut], a.donut)
+    d.location = (0, 0, BOTTOM + 0.5 * mm); d.rotation_euler = (0, 0, 0.6 + a.donut * 1.1)
+    bpy.ops.mesh.primitive_plane_add(size=3); fl = bpy.context.object; fl.is_shadow_catcher = True
+    tg = (0, 0, BOTTOM)
+    area('Key', (-0.2, -0.25, 0.45), 0.5, 7, (1, 0.97, 0.92), tg)
+    area('Fill', (0.35, -0.3, 0.1), 0.5, 2, (1, 0.92, 0.88), tg)
+    area('RimO', (0.3, 0.3, 0.15), 0.3, 5, (1, 0.5, 0.15), tg)
+    area('RimP', (-0.3, 0.3, 0.12), 0.3, 4, (1, 0.3, 0.6), tg)
+    cd.lens = 130
+    el = math.radians(32)
+    look(Vector((0, -math.cos(el) * 0.62, math.sin(el) * 0.62 + BOTTOM)), Vector(tg))
+
+    def apply(f):
+        pass
 else:
     W, H = 900, 900
     spec = DONUTS[a.donut]

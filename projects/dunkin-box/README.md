@@ -21,7 +21,8 @@ If you change a time in `src/theme.ts` (`T`), change the same time in `music/com
 
 - **3D (Blender 5.3, Cycles CPU, `blender/scene.py`)**: box, liner and donuts are built in code. All renders are transparent. The floor is a shadow catcher, so the box keeps its shadow on any background.
   - `--shot box`: frames 0–134 → `public/box.webm`.
-  - `--shot spin --donut N`: 45 frames per donut → `public/spin/donutN.webm`. Frame 0 (face to camera) → `public/spin/donutN.png` (end card).
+  - `--shot spin --donut N`: 45 frames per donut → `public/spin/donutN.webm`.
+  - `--shot rest --donut N`: one still per donut, on a table, 3/4 view, own shadow → `public/spin/restN.png` (end card row).
 - **Box design**: based on a 2025 photo of a Dunkin' box (white box, lid hinged on the long side, pink and orange printed liner): [Wikimedia Commons, Caixa Dunkin Donuts.jpg](https://commons.wikimedia.org/wiki/File:Caixa_Dunkin_Donuts.jpg). The liner print is a simple stripe pattern, not a copy of the real print.
 - **Edit, text, logo wall, end card**: Remotion (`src/`).
 - **Music**: `music/compose.py`. Original, made with code. No third-party audio.
