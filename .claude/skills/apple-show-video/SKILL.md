@@ -5,6 +5,8 @@ description: Make a keynote-style "product reveal" video (the Apple show / iPhon
 
 # Apple show video (keynote-style reveal in Remotion)
 
+For a logo that writes itself, use the `logo-write-on` skill.
+
 Working example: `projects/portfolio-reel/` in the video-projects repo (22 s portfolio reel). Templates: `templates/` next to this file. `templates/src/Reel.tsx` holds the example scenes and copy: replace the text, screenshots, and logo for each new project.
 
 ## 1. Ask first (one short message)
