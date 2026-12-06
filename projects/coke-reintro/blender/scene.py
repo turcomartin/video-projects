@@ -121,9 +121,9 @@ def flutes(z, r, th):
     zz = z / mm
     # long flutes below the logo band, short flutes on the shoulder, smooth band between
     w = np.interp(zz, [4, 9, 66, 74, 114, 119, 142, 150], [0, 1, 1, 0, 0, 1, 1, 0])
-    return r + w * 0.9 * mm * (np.abs(np.cos(th * 11)) ** 0.45 - 0.75)
+    return r + w * 0.55 * mm * (0.5 + 0.5 * np.cos(th * 22) - 0.5)  # smooth rounded ribs
 
-bottle = revolve('Bottle', prof, glass, rfun=flutes)
+bottle = revolve('Bottle', prof, glass, seg=22 * 14, rfun=flutes)
 sol = bottle.modifiers.new('thick', 'SOLIDIFY'); sol.thickness = 2.4 * mm; sol.offset = -1; sol.use_even_offset = True
 
 # liquid: inside the glass, overlap 0.1 mm into the wall, fill line in the neck
@@ -145,16 +145,16 @@ def text_mesh(body, size, material, extrude=0.12 * mm, font=FONT):
     me = bpy.data.meshes.new_from_object(ev); bpy.data.objects.remove(tmp)
     me.materials.append(material); return me
 
-me = text_mesh('C', 15 * mm, white, font=SCRIPT)  # 'C' = full logo glyph in this font
+me = text_mesh('C', 15 * mm, white, extrude=0.03 * mm, font=SCRIPT)  # 'C' = full logo glyph in this font
 Z0 = 97 * mm; R0 = float(np.interp(Z0, zs, rs)) + 0.05 * mm
-for v in me.vertices:
-    x, y, z = v.co; t = x / R0; rr = R0 + z
+for v in me.vertices:  # follow the real bottle radius at each height (it bulges)
+    x, y, z = v.co; t = x / R0; rr = float(np.interp(Z0 + y, zs, rs)) + 0.06 * mm + z
     v.co = (rr * math.sin(t), -rr * math.cos(t), Z0 + y)
 label = bpy.data.objects.new('Label', me); sc.collection.objects.link(label)
-me2 = text_mesh('ORIGINAL TASTE', 3.6 * mm, white)
+me2 = text_mesh('ORIGINAL TASTE', 3.6 * mm, white, extrude=0.03 * mm)
 Z1 = 84 * mm; R1 = float(np.interp(Z1, zs, rs)) + 0.05 * mm
 for v in me2.vertices:
-    x, y, z = v.co; t = x / R1; rr = R1 + z
+    x, y, z = v.co; t = x / R1; rr = float(np.interp(Z1 + y, zs, rs)) + 0.06 * mm + z
     v.co = (rr * math.sin(t), -rr * math.cos(t), Z1 + y)
 sub = bpy.data.objects.new('Sub', me2); sc.collection.objects.link(sub)
 
@@ -175,14 +175,14 @@ top = lat * ring
 for k in range(ring): ico_f.append(((lat - 1) * ring + k, (lat - 1) * ring + (k + 1) % ring, top))
 ico_v = np.array(ico_v)
 V, F = [], []
-ND = 2600
+ND = 1100
 for d in range(ND):
     z = rng.uniform(8, 140) * mm; t = rng.uniform(0, 2 * np.pi)
-    s = rng.choice([0.35, 0.5, 0.7, 1.0, 1.5], p=[0.35, 0.3, 0.2, 0.1, 0.05]) * mm
+    s = rng.choice([0.3, 0.45, 0.6, 0.85], p=[0.4, 0.3, 0.2, 0.1]) * mm
     r = float(flutes(z, np.interp(z, zs, rs), np.array([t]))[0]) - 0.05 * mm
     # local frame: n = radial, u = tangent, w = up
     n_ = np.array([np.sin(t), -np.cos(t), 0]); u_ = np.array([np.cos(t), np.sin(t), 0]); w_ = np.array([0, 0, 1])
-    sy = s * rng.uniform(1.0, 1.6)  # gravity stretch
+    sy = s * rng.uniform(1.0, 1.25)  # slight gravity stretch
     base = n_ * r + w_ * z
     pts = base + np.outer(ico_v[:, 0] * s, u_) + np.outer(ico_v[:, 1] * sy, w_) + np.outer(ico_v[:, 2] * s * 0.55, n_)
     o = len(V); V.extend(pts.tolist()); F.extend([tuple(i + o for i in f) for f in ico_f])
@@ -218,15 +218,42 @@ def area(name, loc, size, energy, color=(1, 1, 1), target=(0, 0, 0.1), shape='RE
     return ob
 
 LIGHTS = [
-    area('RimL', (-0.26, 0.10, 0.11), (0.035, 0.55), 32, color=(0.78, 0.9, 1.0), target=(0, 0, 0.11)),
-    area('RimR', (0.26, 0.10, 0.11), (0.035, 0.55), 32, color=(0.78, 0.9, 1.0), target=(0, 0, 0.11)),
     area('Back', (0, 0.40, 0.10), (0.35, 0.45), 0, color=(1, 0.93, 0.85), target=(0, 0, 0.10)),
-    area('StripFL', (-0.13, -0.36, 0.11), (0.025, 0.45), 12, target=(0, 0, 0.10)),
-    area('StripFR', (0.15, -0.34, 0.11), (0.02, 0.45), 6, target=(0, 0, 0.10)),
     area('Key', (-0.22, -0.32, 0.26), (0.18, 0.18), 10, target=(0, 0, 0.12)),
     area('Top', (0.22, 0.16, 0.36), (0.16, 0.16), 8, target=(0, 0, 0.19)),
 ]
 FULL = [l_.data.energy for l_ in LIGHTS]
+
+# Gradient softboxes (studio style): emissive planes, bright center falling off to the edges.
+# Seen only in reflections/refractions, never by the camera. They give smooth, graded highlights.
+SOFT = []
+def softbox(name, loc, w, h, strength, target=(0, 0, 0.10)):
+    bpy.ops.mesh.primitive_plane_add(size=1, location=loc); ob = bpy.context.active_object; ob.name = name
+    ob.scale = (w, h, 1); d = Vector(target) - Vector(loc); ob.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ')
+    nt.links.new(tc.outputs['Generated'], sep.inputs[0])
+    def bump(inp):  # 0 at the edges, 1 in the middle, smooth
+        a_ = nt.nodes.new('ShaderNodeMath'); a_.operation = 'PINGPONG'; a_.inputs[1].default_value = 0.5
+        nt.links.new(inp, a_.inputs[0])
+        b_ = nt.nodes.new('ShaderNodeMath'); b_.operation = 'MULTIPLY'; b_.inputs[1].default_value = 2.0
+        nt.links.new(a_.outputs[0], b_.inputs[0])
+        c_ = nt.nodes.new('ShaderNodeMath'); c_.operation = 'SMOOTH_MIN' if False else 'POWER'; c_.inputs[1].default_value = 1.5
+        nt.links.new(b_.outputs[0], c_.inputs[0]); return c_.outputs[0]
+    bx = bump(sep.outputs['X']); by = nt.nodes.new('ShaderNodeMapRange')
+    by.inputs['From Min'].default_value = 0.0; by.inputs['From Max'].default_value = 0.25
+    nt.links.new(bump(sep.outputs['Y']), by.inputs['Value'])
+    mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'
+    nt.links.new(bx, mul.inputs[0]); nt.links.new(by.outputs['Result'], mul.inputs[1])
+    gain = nt.nodes.new('ShaderNodeMath'); gain.operation = 'MULTIPLY'; gain.inputs[1].default_value = strength
+    nt.links.new(mul.outputs[0], gain.inputs[0])
+    em = nt.nodes.new('ShaderNodeEmission'); nt.links.new(gain.outputs[0], em.inputs['Strength'])
+    out = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(em.outputs[0], out.inputs['Surface'])
+    ob.data.materials.append(m); ob.visible_camera = False; ob.visible_shadow = False
+    SOFT.append((gain.inputs[1], strength))
+softbox('BoxL', (-0.20, -0.14, 0.11), 0.10, 0.50, 7.0)
+softbox('BoxR', (0.21, -0.06, 0.11), 0.06, 0.50, 4.0)
+softbox('BoxFront', (-0.09, -0.38, 0.12), 0.07, 0.42, 3.0)
 # light linking: studio lights do not light the floor (it only shows the bottle's reflection)
 lit = bpy.data.collections.new('Lit')
 for ob in pivot.children: lit.objects.link(ob)
@@ -293,6 +320,7 @@ def apply(f):
     cd.lens = lens
     pivot.rotation_euler = (0, 0, math.radians(turn))
     for l_, e in zip(LIGHTS, FULL): l_.data.energy = e * light
+    for sock, e in SOFT: sock.default_value = e * light
 
 # ---------------------------------------------------------------- render settings
 sc.render.engine = 'CYCLES'; cy = sc.cycles
