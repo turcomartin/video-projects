@@ -44,3 +44,20 @@ npx remotion render src/index.ts Reel out/reel.mp4 --browser-executable=$B
 ```
 
 Render time on 4 CPU cores: about 5 s per donut frame, about 45 s per box frame (about 2 hours in total).
+
+## End card alternatives (`src/EndAlts.tsx`, composition `EndAlt`)
+
+6 versions. Each one changes from the one before, after a separate critique agent reviewed it (score 1–10). `scripts/alt_sheet.sh <v> <dir>` renders a contact sheet.
+
+![Final frames of v1 to v6](docs/end-alternatives.png)
+
+| Version | Change from the critique | Final ranking |
+| --- | --- | --- |
+| v1 | Solid brand colors, no glow, logo pop-in, donuts drop with squash | 3/10 |
+| v2 | Orange top + white logo (same as the spins), pink table, tagline | 5/10 |
+| v3 | Logo grows from 0.55×, logo wall behind, centered row, zig-zag | 6/10 |
+| v4 | Big overlapping donuts, logo up, wave beat (critique: crowded, outside safe area) | 6/10 |
+| v5 | Back to v3, tabletop band, separate donuts, final beat | 4/10 |
+| v6 | Straight row of 175 px donuts, centered, deeper table, bigger tagline, stronger final beat | **8/10** |
+
+The tagline "America Runs on Dunkin'" is the brand's own slogan. Remove it if the client does not want it.
