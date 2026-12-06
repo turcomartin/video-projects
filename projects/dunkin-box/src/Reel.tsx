@@ -13,6 +13,10 @@ import {
 } from 'remotion';
 import { C, DONUTS, FONT, SPIN, T, TOTAL, easeInOut, easeOut, sec } from './theme';
 import { Glow } from './ui';
+import { EndAlt } from './EndAlts';
+
+/** End card in the reel: one of the alternatives in src/EndAlts.tsx (v1..v6). */
+export const END_VERSION = 6;
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 const LOGO = staticFile('logo-source.svg');
@@ -49,7 +53,7 @@ const BoxShot: React.FC = () => {
   const f = useCurrentFrame();
   const open = interpolate(f, [sec(1.6), sec(2.4)], [0, 1], { ...clamp, easing: easeOut });
   const fadeIn = interpolate(f, [0, 10], [0, 1], clamp);
-  const flash = interpolate(f, [sec(2.0), sec(2.1), sec(2.8)], [0, 0.55, 0], clamp);
+  const flash = interpolate(f, [sec(2.0), sec(2.07), sec(2.5)], [0, 0.22, 0], clamp);
   return (
     <AbsoluteFill style={{ background: `radial-gradient(ellipse at 50% 38%, #3a1a0c 0%, ${C.dark} 62%)` }}>
       <Glow color={C.orange} size={1300} y="40%" opacity={0.25 + 0.35 * open} />
@@ -57,7 +61,7 @@ const BoxShot: React.FC = () => {
       <AbsoluteFill style={{ opacity: fadeIn }}>
         <OffthreadVideo src={staticFile('box.webm')} transparent muted />
       </AbsoluteFill>
-      <AbsoluteFill style={{ background: '#fff2e0', opacity: flash, mixBlendMode: 'screen' }} />
+      <AbsoluteFill style={{ background: 'radial-gradient(ellipse at 50% 45%, #ffd9a8 0%, transparent 60%)', opacity: flash, mixBlendMode: 'screen' }} />
     </AbsoluteFill>
   );
 };
@@ -198,7 +202,7 @@ export const Reel: React.FC = () => {
         </Sequence>
       ))}
       <Sequence from={T.end}>
-        <EndCard />
+        <EndAlt v={END_VERSION} />
       </Sequence>
       <Audio src={staticFile('music.wav')} />
     </AbsoluteFill>

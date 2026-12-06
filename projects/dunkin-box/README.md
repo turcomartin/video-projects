@@ -4,6 +4,8 @@ A 19-second vertical video (1080 × 1920, 30 fps). A box drops in and opens to s
 
 **Spec work. Not made by or for Dunkin' Brands.**
 
+Final video: [`docs/dunkin-box.mp4`](docs/dunkin-box.mp4). End card: v6 (`END_VERSION` in `src/Reel.tsx`).
+
 ## Timeline (120 BPM, 1 beat = 15 frames)
 
 | Time | Scene | Music |
