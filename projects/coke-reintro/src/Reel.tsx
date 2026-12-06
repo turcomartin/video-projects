@@ -17,7 +17,11 @@ import { LOGO_PATHS, LOGO_TRANSFORM, LOGO_VIEWBOX, LOGO_X } from './logoPath';
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
 const fontFace = `
-@font-face { font-family: 'Work Sans'; src: url('${staticFile('fonts/WorkSans-Variable.ttf')}') format('truetype'); font-weight: 100 900; }`;
+@font-face { font-family: 'Work Sans'; src: url('${staticFile('fonts/WorkSans-Variable.ttf')}') format('truetype'); font-weight: 100 900; }
+@font-face { font-family: 'Playfair Display'; src: url('${staticFile('fonts/PlayfairDisplay-Variable.woff2')}') format('woff2'); font-weight: 400 900; font-style: normal; }
+@font-face { font-family: 'Playfair Display'; src: url('${staticFile('fonts/PlayfairDisplay-Italic-Variable.woff2')}') format('woff2'); font-weight: 400 900; font-style: italic; }`;
+
+const SERIF = "'Playfair Display', Georgia, serif";
 
 /** The script logo: glyph "C" of the Loki Cola pack font (cocacola.ttf), saved as SVG. */
 const Logo: React.FC<{ width: number; style?: React.CSSProperties }> = ({ width, style }) => (
@@ -222,7 +226,7 @@ const BottleShot: React.FC = () => {
 /* 19 - 22 s: end card over the cap, darkened */
 const EndCard: React.FC = () => {
   const f = useCurrentFrame();
-  const bg = interpolate(f, [0, 20], [1, 0.22], { ...clamp, easing: easeOut });
+  const bg = interpolate(f, [0, 20], [1, 0.12], { ...clamp, easing: easeOut });
   const blur = interpolate(f, [0, 20], [0, 18], clamp);
   return (
     <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center' }}>
@@ -232,31 +236,24 @@ const EndCard: React.FC = () => {
       />
       <Glow color={C.red} size={1000} y="44%" opacity={0.3 * (1 - bg)} />
       <Reveal at={6}>
-        <Logo width={700} style={{ marginBottom: 34 }} />
+        <Logo width={640} style={{ marginBottom: 56 }} />
       </Reveal>
       <Reveal at={14}>
-        <Headline size={84} style={{ marginTop: 10 }}>Re-introduced.</Headline>
-      </Reveal>
-      <Reveal at={22}>
-        <Label style={{ marginTop: 36, letterSpacing: '0.16em' }}>Available everywhere. It always was.</Label>
-      </Reveal>
-      <Reveal at={32}>
-        <div
-          style={{
-            marginTop: 80, padding: '24px 52px', borderRadius: 999, border: `2px solid ${C.red}`,
-            fontFamily: FONT, fontSize: 40, fontWeight: 550, color: C.ink, background: '#f4000922',
-          }}
-        >
-          Already in your fridge ↗
+        <div style={{ fontFamily: SERIF, fontSize: 96, fontWeight: 500, color: C.ink, letterSpacing: '-0.01em', lineHeight: 1.05, textAlign: 'center' }}>
+          It’s the Real Thing.
         </div>
       </Reveal>
-      <div style={{ position: 'absolute', top: 1450, width: '100%' }}>
-        <Reveal at={36}>
-          <Label style={{ fontSize: 20, letterSpacing: '0.12em', color: '#7d7874' }}>
-            Parody. Not affiliated with The Coca-Cola Company.
-          </Label>
-        </Reveal>
-      </div>
+      <Reveal at={22}>
+        <div style={{ fontFamily: SERIF, fontStyle: 'italic', fontSize: 96, fontWeight: 400, color: C.redHi, textShadow: '0 4px 24px #000a', lineHeight: 1.15, textAlign: 'center' }}>
+          Always was.
+        </div>
+      </Reveal>
+      <div
+        style={{
+          marginTop: 56, height: 2, background: C.red,
+          width: interpolate(f, [30, 46], [0, 160], { ...clamp, easing: easeOut }),
+        }}
+      />
     </AbsoluteFill>
   );
 };
