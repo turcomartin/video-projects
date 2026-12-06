@@ -97,14 +97,21 @@ for bar in range(5):
     arp = [ch[0] + 12, ch[1] + 12, ch[2] + 12, ch[1] + 24]
     for k in range(8): pluck(arp[k % 4], s + k * 0.25, 0.16, -0.4 if k % 2 else 0.4)
 # 15 - 17.5 s: crane up to the cap, riser; 17.5 s: hit + fizz on the top view
-riser(15.4, 17.45, 0.24)
-sub_boom(17.5, 60, 1.5, 0.55); shimmer([76, 81, 88], 17.5, 1.5, 0.06)
+riser(15.2, 16.45, 0.26)
+sub_boom(16.5, 60, 1.5, 0.55); shimmer([76, 81, 88], 16.5, 1.5, 0.06)
+def ting(start, gain):
+    # small bell: inharmonic partials, fast attack, long ring
+    n = int(2.5 * SR); t = np.arange(n) / SR; x = np.zeros(n)
+    for ratio, amp, dec in ((1.0, 1.0, 1.6), (2.76, 0.5, 2.6), (5.4, 0.25, 4.0), (8.9, 0.12, 6.0)):
+        x += amp * np.sin(2 * np.pi * hz(93) * ratio * t) * np.exp(-t * dec)
+    place(x * env(n, 0.002, 0.3), start, 0.2, gain); place(x * env(n, 0.002, 0.3), start + 0.015, -0.2, gain * 0.8)
+ting(16.5, 0.16)
 def fizz(start, length, gain):
     n = int(length * SR); x = rng.standard_normal(n); x = x - lowpass(x, 3500)
     crackle = (rng.random(n) < 0.002) * rng.standard_normal(n) * 4
     e = np.exp(-np.arange(n) / SR * 1.8) * env(n, 0.01, 0.4)
     place((x * 0.5 + crackle) * e, start, 0.15, gain); place((x * 0.5 + crackle) * e, start + 0.01, -0.15, gain)
-fizz(17.5, 1.5, 0.07)
+fizz(16.55, 1.8, 0.07)
 # 19 s: final chord, tail
 sub_boom(19.0, 55, 3.0, 0.8); shimmer([69, 76, 81], 19.0, 3.0, 0.07)
 pad([45, 57, 60, 64, 71], 19.0, 3.0, a=0.02, r=2.6, bright=1600)

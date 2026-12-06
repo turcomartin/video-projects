@@ -150,6 +150,40 @@ const Cap: React.FC<{ from: number; to: number; top: number; children: React.Rea
   </div>
 );
 
+/* The "ting": glow that hugs the crimped contour of the cap (per-frame masks from Blender),
+   a glint sweep clipped to the cap, and a star sparkle on the rim */
+const Ting: React.FC<{ at: number }> = ({ at }) => {
+  const f = useCurrentFrame() - at;
+  if (f < 0) return null;
+  const n = String(Math.min(299, 225 + f)).padStart(4, '0'); // 3D frame index (top view starts at 225)
+  const glow = interpolate(f, [0, 3, 16, 40], [0, 1, 0.5, 0.35], clamp);
+  const pulse = 1 + 0.06 * Math.sin(f / 6);
+  const sweep = interpolate(f, [1, 17], [-1.2, 1.2], { ...clamp, easing: easeInOut });
+  const star = interpolate(f, [2, 6, 18], [0, 1, 0], clamp);
+  const starScale = interpolate(f, [2, 8, 18], [0.3, 1.1, 0.6], clamp);
+  const mask = `url(${staticFile(`glow/m${n}.png`)})`;
+  return (
+    <AbsoluteFill style={{ pointerEvents: 'none' }}>
+      <Img src={staticFile(`glow/g${n}.png`)} style={{ position: 'absolute', width: 1080, height: 1920, opacity: glow * pulse, mixBlendMode: 'screen' }} />
+      <Img src={staticFile(`glow/g${n}.png`)} style={{ position: 'absolute', width: 1080, height: 1920, opacity: glow * 0.6, mixBlendMode: 'screen', filter: 'blur(18px)' }} />
+      <AbsoluteFill style={{ WebkitMaskImage: mask, maskImage: mask, WebkitMaskSize: '100% 100%', maskSize: '100% 100%', mixBlendMode: 'screen' }}>
+        <div
+          style={{
+            position: 'absolute', left: 540 - 700, top: 960 - 700, width: 1400, height: 1400,
+            background: 'linear-gradient(115deg, transparent 42%, #ffffffaa 50%, transparent 58%)',
+            transform: `translateX(${sweep * 50}%)`, opacity: interpolate(f, [0, 2, 15, 17], [0, 1, 1, 0], clamp),
+          }}
+        />
+      </AbsoluteFill>
+      <div style={{ position: 'absolute', left: 295 - 120, top: 723 - 120, width: 240, height: 240, opacity: star, transform: `scale(${starScale}) rotate(${f * 2}deg)`, mixBlendMode: 'screen' }}>
+        <div style={{ position: 'absolute', left: 0, top: 116, width: 240, height: 8, borderRadius: 4, background: 'linear-gradient(90deg, transparent, #fff, transparent)' }} />
+        <div style={{ position: 'absolute', left: 116, top: 0, width: 8, height: 240, borderRadius: 4, background: 'linear-gradient(180deg, transparent, #fff, transparent)' }} />
+        <div style={{ position: 'absolute', left: 90, top: 90, width: 60, height: 60, borderRadius: 30, background: 'radial-gradient(circle, #fff, #ffe6e088 40%, transparent 70%)' }} />
+      </div>
+    </AbsoluteFill>
+  );
+};
+
 /* 9 - 19 s: the 3D shot (Blender/Cycles), front view, then the crane up to the cap */
 const BottleShot: React.FC = () => {
   const f = useCurrentFrame();
@@ -158,9 +192,10 @@ const BottleShot: React.FC = () => {
   const top = T.capTop - T.bottle;
   return (
     <AbsoluteFill>
-      <OffthreadVideo src={staticFile('bottle.mp4')} style={{ width: 1080, height: 1920 }} muted />
-      {/* soft vignette so text stays readable */}
-      <AbsoluteFill style={{ background: 'linear-gradient(180deg, #000c 0%, #0000 26%, #0000 78%, #0009 100%)' }} />
+      <OffthreadVideo src={staticFile('bottle.mp4')} style={{ width: 1080, height: 1920, filter: 'contrast(1.05) brightness(1.03)' }} muted />
+      {/* vignette so white text stays readable on the icy backdrop */}
+      <AbsoluteFill style={{ background: 'linear-gradient(180deg, #000a 0%, #0004 20%, #0000 32%, #0000 70%, #0007 86%, #000a 100%)' }} />
+      <Ting at={top} />
       <Cap from={14} to={sec(3)} top={250}>
         <Headline size={96}>
           Now in <span style={gradientText}>glass.</span>
@@ -176,8 +211,8 @@ const BottleShot: React.FC = () => {
         </Headline>
       </Cap>
       <Cap from={top + 15} to={sec(10) + 20} top={1440}>
-        <Label style={{ color: C.ink }}>21 crimps. Hand-counted.</Label>
-        <Label style={{ marginTop: 18 }}>Twist-off? Never heard of her.</Label>
+        <Label style={{ color: C.ink, textShadow: '0 2px 12px #000' }}>21 crimps. Hand-counted.</Label>
+        <Label style={{ marginTop: 18, color: '#d6dde6', textShadow: '0 2px 12px #000' }}>Twist-off? Never heard of her.</Label>
       </Cap>
       <AbsoluteFill style={{ background: C.ink, opacity: flash, mixBlendMode: 'overlay' }} />
     </AbsoluteFill>

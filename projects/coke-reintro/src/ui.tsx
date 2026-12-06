@@ -72,6 +72,10 @@ export const gradientText: React.CSSProperties = {
   WebkitBackgroundClip: 'text',
   backgroundClip: 'text',
   color: 'transparent',
+  // room for descenders (g, y): background-clip text cuts anything outside the box
+  display: 'inline-block',
+  paddingBottom: '0.16em',
+  marginBottom: '-0.16em',
 };
 
 /** Soft colored light behind an object. */

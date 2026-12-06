@@ -11,7 +11,7 @@ export const T = {
   statement: sec(6),
   bottle: sec(9), // 3D clip starts (300 frames)
   crane: sec(15), // camera moves up to the cap (inside the 3D clip)
-  capTop: sec(17.5), // straight above the cap
+  capTop: sec(16.5), // straight above the cap: halo + glint + "ting"
   end: sec(19),
 };
 

@@ -18,6 +18,7 @@ ap.add_argument('--samples', type=int, default=48)
 ap.add_argument('--pct', type=int, default=100)
 ap.add_argument('--out', default=os.path.join(os.path.dirname(__file__), '..', 'public', 'frames'))
 ap.add_argument('--save', default='')
+ap.add_argument('--mask', action='store_true', help='render only the cap silhouette (for the glow overlay)')
 a = ap.parse_args(argv)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -43,7 +44,7 @@ cola, n, l, b = mat('Cola')
 set_in(b, 'Base Color', (1, 1, 1, 1)); set_in(b, 'Transmission Weight', 1.0)
 set_in(b, 'Roughness', 0.0); set_in(b, 'IOR', 1.34)
 vol = n.new('ShaderNodeVolumeAbsorption')
-vol.inputs['Color'].default_value = (0.62, 0.17, 0.05, 1); vol.inputs['Density'].default_value = 900
+vol.inputs['Color'].default_value = (0.74, 0.24, 0.06, 1); vol.inputs['Density'].default_value = 600
 l.new(vol.outputs[0], n['Material Output'].inputs['Volume'])
 
 water, _, _, b = mat('Water')
@@ -58,7 +59,20 @@ white, _, _, b = mat('WhitePaint')
 set_in(b, 'Base Color', (0.92, 0.92, 0.9, 1)); set_in(b, 'Roughness', 0.45)
 
 floor_m, _, _, b = mat('Floor')
-set_in(b, 'Base Color', (0.002, 0.002, 0.0025, 1)); set_in(b, 'Roughness', 0.22); set_in(b, 'Specular IOR Level', 0.12)
+set_in(b, 'Base Color', (0.002, 0.004, 0.008, 1)); set_in(b, 'Roughness', 0.12); set_in(b, 'Specular IOR Level', 0.5)
+# frosty cream floor that glows from below under the bottle, fading to red
+fn, fl = floor_m.node_tree.nodes, floor_m.node_tree.links
+ftc = fn.new('ShaderNodeTexCoord'); flen = fn.new('ShaderNodeVectorMath'); flen.operation = 'LENGTH'
+fl.new(ftc.outputs['Object'], flen.inputs[0])
+fmr = fn.new('ShaderNodeMapRange'); fmr.inputs['From Min'].default_value = 0.0; fmr.inputs['From Max'].default_value = 0.32
+fmr.inputs['To Min'].default_value = 1.0; fmr.inputs['To Max'].default_value = 0.0
+fl.new(flen.outputs['Value'], fmr.inputs['Value'])
+framp = fn.new('ShaderNodeValToRGB'); fe = framp.color_ramp.elements
+fe[0].position = 0.0; fe[0].color = (0.03, 0.0, 0.002, 1)
+fe[1].position = 1.0; fe[1].color = (0.95, 0.88, 0.76, 1)
+fmid = fe.new(0.5); fmid.color = (0.40, 0.03, 0.02, 1)
+fl.new(fmr.outputs['Result'], framp.inputs['Fac'])
+fl.new(framp.outputs['Color'], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.7
 
 # ---------------------------------------------------------------- geometry helpers
 def mesh_obj(name, verts, faces, material, smooth=True):
@@ -161,7 +175,7 @@ top = lat * ring
 for k in range(ring): ico_f.append(((lat - 1) * ring + k, (lat - 1) * ring + (k + 1) % ring, top))
 ico_v = np.array(ico_v)
 V, F = [], []
-ND = 1400
+ND = 2600
 for d in range(ND):
     z = rng.uniform(8, 140) * mm; t = rng.uniform(0, 2 * np.pi)
     s = rng.choice([0.35, 0.5, 0.7, 1.0, 1.5], p=[0.35, 0.3, 0.2, 0.1, 0.05]) * mm
@@ -186,10 +200,6 @@ cs = cap.modifiers.new('thick', 'SOLIDIFY'); cs.thickness = 0.3 * mm; cs.offset 
 ct = text_mesh('C', 7.2 * mm, white, extrude=0.06 * mm, font=SCRIPT)
 for v in ct.vertices: v.co = (v.co.x, v.co.y, 192.1 * mm + v.co.z + 0.01 * mm)
 cto = bpy.data.objects.new('CapText', ct); sc.collection.objects.link(cto)
-ct2 = text_mesh('RE-INTRODUCED', 1.6 * mm, white, extrude=0.04 * mm)
-for v in ct2.vertices: v.co = (v.co.x, v.co.y - 5.6 * mm, 192.1 * mm + v.co.z + 0.01 * mm)
-cto2 = bpy.data.objects.new('CapText2', ct2); sc.collection.objects.link(cto2)
-
 # everything that turns goes under one empty
 pivot = bpy.data.objects.new('Pivot', None); sc.collection.objects.link(pivot)
 for ob in list(sc.collection.objects):
@@ -208,8 +218,8 @@ def area(name, loc, size, energy, color=(1, 1, 1), target=(0, 0, 0.1), shape='RE
     return ob
 
 LIGHTS = [
-    area('RimL', (-0.26, 0.10, 0.11), (0.035, 0.55), 70, target=(0, 0, 0.11)),
-    area('RimR', (0.26, 0.10, 0.11), (0.035, 0.55), 70, target=(0, 0, 0.11)),
+    area('RimL', (-0.26, 0.10, 0.11), (0.035, 0.55), 70, color=(0.78, 0.9, 1.0), target=(0, 0, 0.11)),
+    area('RimR', (0.26, 0.10, 0.11), (0.035, 0.55), 70, color=(0.78, 0.9, 1.0), target=(0, 0, 0.11)),
     area('Back', (0, 0.40, 0.10), (0.35, 0.45), 22, color=(1, 0.93, 0.85), target=(0, 0, 0.10)),
     area('StripFL', (-0.13, -0.36, 0.11), (0.025, 0.45), 40, target=(0, 0, 0.10)),
     area('StripFR', (0.15, -0.34, 0.11), (0.02, 0.45), 22, target=(0, 0, 0.10)),
@@ -224,7 +234,25 @@ for l_ in LIGHTS:
     if l_.name != 'Key': l_.light_linking.receiver_collection = lit
 
 world = bpy.data.worlds.new('W'); world.use_nodes = True
-world.node_tree.nodes['Background'].inputs['Color'].default_value = (0, 0, 0, 1); sc.world = world
+sc.world = world
+# Brand backdrop: deep red all around, a bright Coke-red glow behind the bottle (+Y)
+wn, wl = world.node_tree.nodes, world.node_tree.links
+bg = wn['Background']; bg.inputs['Strength'].default_value = 1.0
+tc = wn.new('ShaderNodeTexCoord')
+dotb = wn.new('ShaderNodeVectorMath'); dotb.operation = 'DOT_PRODUCT'; dotb.inputs[1].default_value = (0, 0.97, 0.24)
+dotu = wn.new('ShaderNodeVectorMath'); dotu.operation = 'DOT_PRODUCT'; dotu.inputs[1].default_value = (0, 0, 1)
+wl.new(tc.outputs['Generated'], dotb.inputs[0]); wl.new(tc.outputs['Generated'], dotu.inputs[0])
+ramp = wn.new('ShaderNodeValToRGB'); e = ramp.color_ramp.elements
+e[0].position = 0.80; e[0].color = (0.035, 0.0, 0.002, 1)
+e[1].position = 0.995; e[1].color = (0.95, 0.03, 0.025, 1)
+mid = e.new(0.93); mid.color = (0.30, 0.002, 0.006, 1)
+wl.new(dotb.outputs['Value'], ramp.inputs['Fac'])
+up = wn.new('ShaderNodeMath'); up.operation = 'MULTIPLY_ADD'; up.inputs[1].default_value = 0.5; up.inputs[2].default_value = 0.5
+wl.new(dotu.outputs['Value'], up.inputs[0])
+upc = wn.new('ShaderNodeMix'); upc.data_type = 'RGBA'; upc.blend_type = 'ADD'
+upc.inputs['A'].default_value = (0, 0, 0, 1); upc.inputs['B'].default_value = (0.05, 0.004, 0.004, 1)
+wl.new(up.outputs[0], upc.inputs['Factor']); wl.new(ramp.outputs['Color'], upc.inputs['A'])
+wl.new(upc.outputs['Result'], bg.inputs['Color'])
 
 # ---------------------------------------------------------------- camera
 cd = bpy.data.cameras.new('Cam'); cd.lens = 50; cd.sensor_fit = 'VERTICAL'; cd.sensor_height = 36
@@ -246,13 +274,13 @@ def shot(f):
         pos = Vector((0, -dist, h)); turn = lerp(-38, 0, ease_out(u)); light = ease_out(f / 50)
         return pos, tgt, turn, light, 50
     # crane: arc around the cap from the side to straight above
-    u = ease((f - 180) / 80)
+    u = ease((f - 180) / 45)
     el = math.radians(lerp(math.degrees(math.atan2(0.075 - CAP_TOP, 0.40)), 89.95, u))
     rad = lerp(math.hypot(0.40, CAP_TOP - 0.075), 0.150, u)
-    tgt = Vector((0, 0, lerp(0.126, CAP_TOP, ease((f - 180) / 70))))
+    tgt = Vector((0, 0, lerp(0.126, CAP_TOP, ease((f - 180) / 40))))
     pos = Vector((0, -rad * math.cos(el), CAP_TOP + rad * math.sin(el)))
     turn = lerp(0, 0, u) + (max(0, f - 240) / 60) * 14 - 14 * ease((f - 240) / 60) * 0  # slow spin at the end
-    turn = 14 * ease((f - 230) / 70) - 14  # finishes upright... from -14 to 0
+    turn = 14 * ease((f - 225) / 74) - 14  # slow spin on the top view, ends upright
     lens = lerp(50, 60, u)
     return pos, tgt, turn, 1.0, lens
 
@@ -279,11 +307,17 @@ sc.render.image_settings.file_format = 'PNG'
 sc.render.threads_mode = 'AUTO'
 sc.render.use_persistent_data = True
 vs = sc.view_settings
-vs.exposure = -0.6
-try: vs.view_transform = 'AgX'; vs.look = 'AgX - Punchy'
+vs.exposure = -0.8
+try: vs.view_transform = 'Standard'; vs.look = 'None'  # keeps brand red saturated (AgX turns it salmon)
 except Exception:
     try: vs.view_transform = 'Filmic'; vs.look = 'High Contrast'
     except Exception: pass
+
+if a.mask:
+    for ob in sc.objects:
+        if ob.type == 'MESH' and ob.name != 'Cap': ob.hide_render = True
+    sc.render.film_transparent = True; cy.samples = 1; cy.use_denoising = False; cy.use_adaptive_sampling = False
+    cy.filter_width = 0.01
 
 if a.save: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.save))
 os.makedirs(a.out, exist_ok=True)
