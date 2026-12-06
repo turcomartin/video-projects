@@ -2,6 +2,7 @@ import React from 'react';
 import {
   AbsoluteFill,
   Audio,
+  Easing,
   Img,
   OffthreadVideo,
   Sequence,
@@ -11,6 +12,7 @@ import {
 } from 'remotion';
 import { C, FONT, T, TOTAL, easeInOut, easeOut, sec } from './theme';
 import { Glow, Headline, Label, Reveal, gradientText } from './ui';
+import { LOGO_PATHS, LOGO_TRANSFORM, LOGO_VIEWBOX, LOGO_X } from './logoPath';
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
@@ -52,27 +54,66 @@ const Intro: React.FC = () => {
   );
 };
 
-/* 2.5 - 6 s: light sweep reveals the logo */
-const NameReveal: React.FC = () => {
+/** The logo writes itself: outlines draw left to right behind a glowing pen tip, then the fill follows. */
+const WritingLogo: React.FC<{ width: number }> = ({ width }) => {
   const f = useCurrentFrame();
-  const sweep = interpolate(f, [0, 26], [-20, 120], { ...clamp, easing: easeInOut });
-  const lineOpacity = interpolate(f, [0, 6, 22, 34], [0, 1, 1, 0], clamp);
-  const out = interpolate(f, [sec(3.5) - 12, sec(3.5)], [1, 0], clamp);
-  const mask = `linear-gradient(90deg, #000 ${sweep - 15}%, transparent ${sweep}%)`;
+  const [, , vw, vh] = LOGO_VIEWBOX.split(' ').map(Number);
+  const height = (width * vh) / vw;
+  const W0 = 4; const W1 = 50; // pen travel, local frames
+  const pen = interpolate(f, [W0, W1], [-0.03, 1.03], { ...clamp, easing: Easing.bezier(0.45, 0, 0.55, 1) });
+  const fillEdge = interpolate(f, [W0 + 8, W1 + 10], [-5, 110], { ...clamp, easing: Easing.bezier(0.45, 0, 0.55, 1) });
+  const strokeFade = interpolate(f, [W1 - 4, W1 + 12], [1, 0], clamp);
+  const tip = interpolate(f, [W0, W0 + 4, W1 - 2, W1 + 6], [0, 1, 1, 0], clamp);
+  const mask = `linear-gradient(90deg, #000 ${fillEdge - 10}%, transparent ${fillEdge}%)`;
   return (
-    <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', opacity: out }}>
-      <Glow color={C.red} size={1000} opacity={0.45 * interpolate(f, [10, 40], [0, 1], clamp)} y="48%" />
-      <div style={{ WebkitMaskImage: mask, maskImage: mask, transform: `scale(${1 + f * 0.0006})` }}>
-        <Logo width={820} />
-      </div>
+    <div style={{ position: 'relative', width, height }}>
+      {/* fill, wiped in behind the pen */}
+      <svg viewBox={LOGO_VIEWBOX} style={{ position: 'absolute', inset: 0, width, height, WebkitMaskImage: mask, maskImage: mask }}>
+        <g transform={LOGO_TRANSFORM}>
+          {LOGO_PATHS.map((d, i) => (
+            <path key={i} d={d} fill={C.ink} />
+          ))}
+        </g>
+      </svg>
+      {/* outlines, each stroke starts when the pen reaches it */}
+      <svg viewBox={LOGO_VIEWBOX} style={{ position: 'absolute', inset: 0, width, height, opacity: strokeFade, overflow: 'visible' }}>
+        <g transform={LOGO_TRANSFORM}>
+          {LOGO_PATHS.map((d, i) => {
+            const start = W0 + (W1 - W0) * (LOGO_X[i] / vw) - 2;
+            const prog = interpolate(f, [start, start + 16], [0, 1], { ...clamp, easing: easeInOut });
+            return (
+              <path
+                key={i} d={d} fill="none" stroke={C.ink} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round"
+                pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - prog}
+                style={{ filter: `drop-shadow(0 0 10px ${C.red})` }}
+              />
+            );
+          })}
+        </g>
+      </svg>
+      {/* pen tip */}
       <div
         style={{
-          position: 'absolute', top: '50%', left: `${sweep}%`, width: 260, height: 4, marginLeft: -260, borderRadius: 4,
-          background: `linear-gradient(90deg, transparent, ${C.ink})`, boxShadow: `0 0 30px 8px ${C.red}`, opacity: lineOpacity,
+          position: 'absolute', left: pen * width - 40, top: height * 0.45 - 40, width: 80, height: 80, borderRadius: 40,
+          background: `radial-gradient(circle, #fff 0%, ${C.redHi} 25%, transparent 70%)`, opacity: tip, filter: 'blur(2px)',
         }}
       />
+    </div>
+  );
+};
+
+/* 2.5 - 6 s: the logo writes itself */
+const NameReveal: React.FC = () => {
+  const f = useCurrentFrame();
+  const out = interpolate(f, [sec(3.5) - 12, sec(3.5)], [1, 0], clamp);
+  return (
+    <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', opacity: out }}>
+      <Glow color={C.red} size={1000} opacity={0.45 * interpolate(f, [10, 60], [0, 1], clamp)} y="48%" />
+      <div style={{ transform: `scale(${1 + f * 0.0006})` }}>
+        <WritingLogo width={820} />
+      </div>
       <div style={{ position: 'absolute', top: 1240, width: '100%' }}>
-        <Reveal at={30}>
+        <Reveal at={62}>
           <Label>The all-new original.</Label>
         </Reveal>
       </div>
