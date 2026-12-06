@@ -13,7 +13,7 @@ Final video: [`docs/coke-reintro.mp4`](docs/coke-reintro.mp4)
 - **3D shot (9–19 s):** Blender 5.3 (Cycles, CPU) as a Python module, `blender/scene.py`. Bottle profile measured from a reference photo; glass, cola volume, condensation drops, painted crown cap with 21 crimps, gradient softboxes. Output: `public/bottle.mp4`.
 - **Cap glow:** `blender/glow.py` builds per-frame contour glow and masks (`public/glow/`) from cap silhouette renders (`scene.py --mask`).
 - **Edit, text, effects:** Remotion (`src/`).
-- **End card:** slogan mash-up of real past slogans: "It's the Real Thing" (1969), "Always" (1993), "Coke Is It!" (1982). Set in Playfair Display (OFL, `public/fonts/PlayfairDisplay-OFL.txt`).
+- **End card:** slogan mash-up of real past slogans: "It's the Real Thing" (1969), "Always" (1993). Set in Playfair Display (OFL, `public/fonts/PlayfairDisplay-OFL.txt`).
 - **Music:** `music/compose.py`, original, made with code. No third-party audio.
 - **Logo:** glyph "C" of `cocacola.ttf` from the free Loki Cola font pack (utopiafonts, free for personal and commercial use, see `public/fonts/cocacola-readme.txt`), saved as `public/logo.svg` / `src/logoPath.ts`.
 
@@ -46,6 +46,6 @@ Music is 120 BPM. One beat is 15 frames.
 | 9–15 s | 3D bottle, front view, light reveal (big hit at 9 s) |
 | 15–16.5 s | Camera cranes up to the cap |
 | 16.5–19 s | Cap top view: contour glow, glint, "ting" |
-| 19–22 s | End card: "It's the Real Thing. Always was." / "Coke is it. Coke was it. Relax." |
+| 19–22 s | End card: "It’s the Real Thing. Always was." |
 
 If you change a time in `src/theme.ts` (`T`), change the matching time in `music/compose.py` and the camera keys in `blender/scene.py`.

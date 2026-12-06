@@ -254,19 +254,6 @@ const EndCard: React.FC = () => {
           width: interpolate(f, [30, 46], [0, 160], { ...clamp, easing: easeOut }),
         }}
       />
-      <Reveal at={36}>
-        <div style={{ marginTop: 44, fontFamily: SERIF, fontStyle: 'italic', fontSize: 42, color: C.ink, opacity: 0.8, textAlign: 'center' }}>
-          Coke is it. Coke was it.{' '}
-          <span style={{ color: C.redHi, opacity: interpolate(f, [50, 56], [0, 1], clamp), fontWeight: 600 }}>Relax.</span>
-        </div>
-      </Reveal>
-      <div style={{ position: 'absolute', top: 1450, width: '100%' }}>
-        <Reveal at={36}>
-          <Label style={{ fontSize: 20, letterSpacing: '0.12em', color: '#7d7874' }}>
-            Parody. Not affiliated with The Coca-Cola Company.
-          </Label>
-        </Reveal>
-      </div>
     </AbsoluteFill>
   );
 };
