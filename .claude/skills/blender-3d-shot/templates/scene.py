@@ -1,4 +1,4 @@
-"""<Project> 3D shot. Blender as a Python module (bpy), Cycles CPU.
+"""3D shot template. Blender as a Python module (bpy), Cycles CPU. Replace the MODEL section with your object.
 
   python scene.py -- --start 0 --end 299 --samples 28 --pct 100 --out frames
   python scene.py -- --start 120 --end 120 --samples 16 --pct 50 --out preview   # quick look

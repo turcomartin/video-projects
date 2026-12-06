@@ -1,4 +1,4 @@
-"""Blend logo-region renders (scene.py --logo-region) into an existing bottle render.
+"""Blend region renders (scene.py --region ...) into an existing render.
 
   python patch.py base.mp4 regions_dir frames_out_dir
 Each region PNG (RGBA, transparent outside the box) is blended over the base frame
