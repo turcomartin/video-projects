@@ -38,7 +38,7 @@ def set_in(bsdf, key, val):
 
 glass, _, _, b = mat('Glass')
 set_in(b, 'Base Color', (0.80, 0.95, 0.87, 1)); set_in(b, 'Transmission Weight', 1.0)
-set_in(b, 'Roughness', 0.015); set_in(b, 'IOR', 1.5)
+set_in(b, 'Roughness', 0.04); set_in(b, 'IOR', 1.5)
 
 cola, n, l, b = mat('Cola')
 set_in(b, 'Base Color', (1, 1, 1, 1)); set_in(b, 'Transmission Weight', 1.0)
@@ -72,7 +72,7 @@ fe[0].position = 0.0; fe[0].color = (0.03, 0.0, 0.002, 1)
 fe[1].position = 1.0; fe[1].color = (0.95, 0.88, 0.76, 1)
 fmid = fe.new(0.5); fmid.color = (0.40, 0.03, 0.02, 1)
 fl.new(fmr.outputs['Result'], framp.inputs['Fac'])
-fl.new(framp.outputs['Color'], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.7
+fl.new(framp.outputs['Color'], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.25
 
 # ---------------------------------------------------------------- geometry helpers
 def mesh_obj(name, verts, faces, material, smooth=True):
@@ -218,11 +218,11 @@ def area(name, loc, size, energy, color=(1, 1, 1), target=(0, 0, 0.1), shape='RE
     return ob
 
 LIGHTS = [
-    area('RimL', (-0.26, 0.10, 0.11), (0.035, 0.55), 70, color=(0.78, 0.9, 1.0), target=(0, 0, 0.11)),
-    area('RimR', (0.26, 0.10, 0.11), (0.035, 0.55), 70, color=(0.78, 0.9, 1.0), target=(0, 0, 0.11)),
-    area('Back', (0, 0.40, 0.10), (0.35, 0.45), 22, color=(1, 0.93, 0.85), target=(0, 0, 0.10)),
-    area('StripFL', (-0.13, -0.36, 0.11), (0.025, 0.45), 40, target=(0, 0, 0.10)),
-    area('StripFR', (0.15, -0.34, 0.11), (0.02, 0.45), 22, target=(0, 0, 0.10)),
+    area('RimL', (-0.26, 0.10, 0.11), (0.035, 0.55), 32, color=(0.78, 0.9, 1.0), target=(0, 0, 0.11)),
+    area('RimR', (0.26, 0.10, 0.11), (0.035, 0.55), 32, color=(0.78, 0.9, 1.0), target=(0, 0, 0.11)),
+    area('Back', (0, 0.40, 0.10), (0.35, 0.45), 0, color=(1, 0.93, 0.85), target=(0, 0, 0.10)),
+    area('StripFL', (-0.13, -0.36, 0.11), (0.025, 0.45), 12, target=(0, 0, 0.10)),
+    area('StripFR', (0.15, -0.34, 0.11), (0.02, 0.45), 6, target=(0, 0, 0.10)),
     area('Key', (-0.22, -0.32, 0.26), (0.18, 0.18), 10, target=(0, 0, 0.12)),
     area('Top', (0.22, 0.16, 0.36), (0.16, 0.16), 8, target=(0, 0, 0.19)),
 ]
