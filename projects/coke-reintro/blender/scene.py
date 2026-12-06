@@ -18,12 +18,14 @@ ap.add_argument('--samples', type=int, default=48)
 ap.add_argument('--pct', type=int, default=100)
 ap.add_argument('--out', default=os.path.join(os.path.dirname(__file__), '..', 'public', 'frames'))
 ap.add_argument('--save', default='')
+ap.add_argument('--logo-region', action='store_true',
+                help='render only a box around the logos (to patch an existing render); writes box.txt per frame')
 ap.add_argument('--mask', action='store_true', help='render only the cap silhouette (for the glow overlay)')
 a = ap.parse_args(argv)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONT = os.path.join(HERE, '..', 'public', 'fonts', 'WorkSans-Variable.ttf')
-SCRIPT = os.path.join(HERE, '..', 'public', 'fonts', 'cocacola.ttf')  # Loki Cola pack, utopiafonts, free
+LOGO_SVG = os.path.join(HERE, '..', 'public', 'logo-source.svg')  # official vector, Wikimedia Commons "Coca-Cola_logo.svg"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 mm = 0.001
@@ -145,7 +147,58 @@ def text_mesh(body, size, material, extrude=0.12 * mm, font=FONT):
     me = bpy.data.meshes.new_from_object(ev); bpy.data.objects.remove(tmp)
     me.materials.append(material); return me
 
-me = text_mesh('C', 15 * mm, white, extrude=0.03 * mm, font=SCRIPT)  # 'C' = full logo glyph in this font
+def logo_mesh(width, material, extrude):
+    """Mesh of the OFFICIAL logo (all contours in one curve, so the holes stay open)."""
+    import xml.etree.ElementTree as ET
+    from fontTools.svgLib.path import parse_path
+    from fontTools.pens.recordingPen import RecordingPen
+    rec = RecordingPen()
+    for el in ET.parse(LOGO_SVG).getroot().iter():
+        if el.tag.split('}')[-1] == 'path':
+            parse_path(el.get('d'), rec)
+    contours, cur, start = [], [], None
+    for op, args in rec.value:
+        if op == 'moveTo':
+            start = args[0]; cur = [('L', start, start, start)]
+        elif op == 'lineTo':
+            cur.append(('L', cur[-1][3], args[0], args[0]))
+        elif op == 'curveTo':
+            cur.append(('C', args[0], args[1], args[2]))
+        elif op == 'qCurveTo':
+            p0, q, p1 = cur[-1][3], args[0], args[-1]
+            cur.append(('C', (p0[0] + 2 / 3 * (q[0] - p0[0]), p0[1] + 2 / 3 * (q[1] - p0[1])),
+                        (p1[0] + 2 / 3 * (q[0] - p1[0]), p1[1] + 2 / 3 * (q[1] - p1[1])), p1))
+        elif op in ('closePath', 'endPath'):
+            contours.append(cur); cur = []
+    pts = [p for c in contours for seg in c for p in seg[1:]]
+    xs_, ys_ = [p[0] for p in pts], [p[1] for p in pts]
+    cx, cy = (min(xs_) + max(xs_)) / 2, (min(ys_) + max(ys_)) / 2
+    k = width / (max(xs_) - min(xs_))
+    T_ = lambda p: ((p[0] - cx) * k, -(p[1] - cy) * k, 0)  # SVG y goes down
+    cu = bpy.data.curves.new('logo', 'CURVE'); cu.dimensions = '2D'; cu.fill_mode = 'BOTH'
+    cu.extrude = extrude; cu.resolution_u = 6
+    for c in contours:
+        segs = c[1:]
+        if not segs: continue
+        anchors = [c[0][3]] + [sg[3] for sg in segs]
+        if math.dist(anchors[0], anchors[-1]) < 1e-6: anchors = anchors[:-1]
+        n = len(anchors)
+        sp = cu.splines.new('BEZIER'); sp.bezier_points.add(n - 1); sp.use_cyclic_u = True
+        for i in range(n):
+            bp = sp.bezier_points[i]; bp.co = T_(anchors[i])
+            bp.handle_left_type = bp.handle_right_type = 'FREE'
+            bp.handle_left = bp.handle_right = bp.co
+        for j, sg in enumerate(segs):
+            a, b = j % n, (j + 1) % n
+            if sg[0] == 'C':
+                sp.bezier_points[a].handle_right = T_(sg[1]); sp.bezier_points[b].handle_left = T_(sg[2])
+    tmp = bpy.data.objects.new('tmp', cu); sc.collection.objects.link(tmp)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg)); bpy.data.objects.remove(tmp)
+    me.materials.append(material); return me
+
+LOGO_W = 51.4 * mm  # same width on the bottle as the old logo
+me = logo_mesh(LOGO_W, white, 0.03 * mm)
 Z0 = 97 * mm; R0 = float(np.interp(Z0, zs, rs)) + 0.05 * mm
 for v in me.vertices:  # follow the real bottle radius at each height (it bulges)
     x, y, z = v.co; t = x / R0; rr = float(np.interp(Z0 + y, zs, rs)) + 0.06 * mm + z
@@ -197,7 +250,7 @@ def crimp(z, r, th):
 cap = revolve('Cap', cprof, paint, seg=21 * 12, rfun=crimp, close_bottom=False, close_top=True)
 cs = cap.modifiers.new('thick', 'SOLIDIFY'); cs.thickness = 0.3 * mm; cs.offset = -1
 
-ct = text_mesh('C', 7.2 * mm, white, extrude=0.06 * mm, font=SCRIPT)
+ct = logo_mesh(24.7 * mm, white, 0.06 * mm)
 for v in ct.vertices: v.co = (v.co.x, v.co.y, 192.1 * mm + v.co.z + 0.01 * mm)
 cto = bpy.data.objects.new('CapText', ct); sc.collection.objects.link(cto)
 # everything that turns goes under one empty
@@ -354,5 +407,25 @@ for f in range(a.start, a.end + 1):
     path = os.path.join(a.out, f'f{f:04d}.png')
     if os.path.exists(path): continue
     t0 = time.time(); apply(f); sc.render.filepath = path
+    if a.logo_region:
+        from bpy_extras.object_utils import world_to_camera_view
+        bpy.context.view_layer.update()
+        xs, ys = [], []
+        cpos = sc.camera.matrix_world.translation
+        el = math.degrees(math.atan2(cpos.z - 150 * mm, math.hypot(cpos.x, cpos.y)))
+        obs = ([label] if el < 60 else []) + ([cto] if cpos.z > 193 * mm else [])
+        for ob in obs:
+            for c in ob.bound_box:
+                v = world_to_camera_view(sc, sc.camera, ob.matrix_world @ Vector(c))
+                if v.z > 0: xs.append(v.x); ys.append(v.y)
+        mx, my = 60 / 1080, 60 / 1920  # margin
+        x0, x1 = max(0, min(xs) - mx), min(1, max(xs) + mx)
+        y0, y1 = max(0, min(ys) - my), min(1, max(ys) + my)
+        if not xs or x0 >= x1 or y0 >= y1:
+            open(path + '.skip', 'w').close(); continue
+        r = sc.render; r.use_border = True; r.use_crop_to_border = False
+        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0, x1, y0, y1
+        with open(path[:-4] + '.box', 'w') as fh:  # pixel box, top-left origin
+            fh.write(f'{x0 * 1080:.0f} {(1 - y1) * 1920:.0f} {x1 * 1080:.0f} {(1 - y0) * 1920:.0f}')
     bpy.ops.render.render(write_still=True)
     print(f'frame {f} {time.time() - t0:.1f}s', flush=True)

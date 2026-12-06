@@ -59,8 +59,8 @@ Pass: IoU >= 0.90, same hole count, aspect within 2 %. Look at `diff.png` too: r
 
 Copy `templates/WritingLogo.tsx` next to `logoPath.ts`. How it works:
 
-1. Outlines draw with `pathLength={1}` + `strokeDashoffset`. Each contour draws while the pen crosses it (`LOGO_X` to `LOGO_X1`). Do not give every contour the same short duration: then a long swash is fully drawn before the pen arrives (the critique caught this).
-   - Limit: a contour draws from its own start point, which may not be its left end. If a stroke runs right to left, the critique will see it. Then reverse that contour or split the timing by hand.
+1. The outlines (one stroked path) are revealed by a hard-edged mask at the pen position. So no line can appear ahead of the pen.
+   - Do not dash-draw each contour (`strokeDashoffset`). We tried it twice. With a fixed duration, a long swash was fully drawn before the pen arrived. With timing per contour, the ribbon still drew from its right end, because an outline starts at an arbitrary point. Round caps at zero length also painted stray dots. The critique found all of this.
 2. A glowing pen tip travels in front of the strokes.
 3. The fill wipes in behind the pen with a moving gradient mask. Then the outlines fade out.
 4. Timing: about 1.5 s of pen travel. Put the end of the fill on a beat.
@@ -74,6 +74,8 @@ Keep the holes (Rule 2) in every layer: fill, strokes, masks.
 - Build the logo mesh from the same source (font glyph or SVG import). Not from a look-alike font.
 - Wrap it to the object's real surface. On a curved bottle, use the radius at each height (`np.interp(z, zs, rs)`). A single cylinder radius makes the logo sink into bulges.
 - Brand red: use the Standard view transform. AgX/Filmic shift red to salmon.
+- Build the mesh from ALL contours in ONE curve (2D, fill `BOTH`), so the holes stay open. Example: `logo_mesh()` in `projects/coke-reintro/blender/scene.py` (SVG → Bezier curve via fontTools).
+- Fixing the logo in a finished 3D render: do not re-render everything. Render only a box around the logo per frame (`scene.py --logo-region`: Cycles border render, box from the logo bounding box projected to the camera, plus 60 px). Then blend the boxes into the old frames with a feathered edge (`blender/patch.py`). Coke fix: about 6 s per frame instead of 30 s. Check: the edge ring of the box must match the old frame (mean difference < 3 of 255). Do not turn on `film_transparent` for the box: it removes the backdrop (our first try: difference 28).
 - Never add text to the product that the real product does not have (we put "RE-INTRODUCED" on the cap; the user removed it).
 
 ## 6. Critique by a separate agent (required)

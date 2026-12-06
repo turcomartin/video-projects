@@ -15,7 +15,7 @@ Final video: [`docs/coke-reintro.mp4`](docs/coke-reintro.mp4)
 - **Edit, text, effects:** Remotion (`src/`).
 - **End card:** slogan mash-up of real past slogans: "It's the Real Thing" (1969), "Always" (1993). Set in Playfair Display (OFL, `public/fonts/PlayfairDisplay-OFL.txt`).
 - **Music:** `music/compose.py`, original, made with code. No third-party audio.
-- **Logo:** glyph "C" of `cocacola.ttf` from the free Loki Cola font pack (utopiafonts, free for personal and commercial use, see `public/fonts/cocacola-readme.txt`), saved as `public/logo.svg` / `src/logoPath.ts`.
+- **Logo:** the official vector logo, `public/logo-source.svg` (Wikimedia Commons "Coca-Cola_logo.svg"; trademark of The Coca-Cola Company). Paths made with the `logo-write-on` skill (`src/logoPath.ts`, `src/WritingLogo.tsx`). The 3D bottle and cap use the same SVG (`logo_mesh()` in `blender/scene.py`). An earlier version used a fan-made logo font; it failed the compare (IoU 0.59) and was replaced.
 
 ## Commands
 
@@ -30,6 +30,10 @@ bv/bin/python blender/scene.py -- --start 0 --end 299 --samples 28 --pct 100 --o
 ffmpeg -framerate 30 -i frames/f%04d.png -c:v libx264 -crf 14 -pix_fmt yuv420p public/bottle.mp4
 bv/bin/python blender/scene.py -- --start 225 --end 299 --pct 75 --mask --out masks
 bv/bin/python blender/glow.py masks public/glow 225 299
+
+# Logo fix without a full re-render: render only the logo box, then blend it in
+bv/bin/python blender/scene.py -- --start 0 --end 299 --samples 28 --out regions --logo-region
+python3 blender/patch.py public/bottle.mp4 regions patched   # needs numpy + pillow; then encode patched/ to bottle.mp4
 ```
 
 Full quality is about 30 s per frame on 4 CPU cores. The frame range can be split across machines (`--start/--end`); the script skips frames that exist.
