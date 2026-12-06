@@ -52,8 +52,8 @@ set_in(b, 'Base Color', (1, 1, 1, 1)); set_in(b, 'Transmission Weight', 1.0)
 set_in(b, 'Roughness', 0.0); set_in(b, 'IOR', 1.33)
 
 paint, _, _, b = mat('CapRed')
-set_in(b, 'Base Color', (0.30, 0.0, 0.002, 1)); set_in(b, 'Metallic', 0.6)
-set_in(b, 'Roughness', 0.28); set_in(b, 'Coat Weight', 0.6); set_in(b, 'Coat Roughness', 0.08)
+set_in(b, 'Base Color', (0.55, 0.0, 0.004, 1)); set_in(b, 'Metallic', 0.12)  # painted tin: mostly paint, a hint of metal
+set_in(b, 'Roughness', 0.38); set_in(b, 'Coat Weight', 0.8); set_in(b, 'Coat Roughness', 0.06)
 
 white, _, _, b = mat('WhitePaint')
 set_in(b, 'Base Color', (0.92, 0.92, 0.9, 1)); set_in(b, 'Roughness', 0.45)
