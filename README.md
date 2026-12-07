@@ -13,6 +13,8 @@ Projects came from [turcomartin/mywww](https://github.com/turcomartin/mywww) (th
 
 ## Start a new video
 
+Start with the `video-producer` skill (`.claude/skills/video-producer/`, type `/video-producer`). It directs the shots, renders each segment separately, measures exposure and color (`scripts/qc_frames.py`), runs critique rounds and composites the final edit. It calls the skills below for the details.
+
 The `apple-show-video` skill (`.claude/skills/apple-show-video/`) has the steps, rules, and templates. In Claude Code, type `/apple-show-video` or ask for a "keynote-style reveal video".
 
 ```sh
