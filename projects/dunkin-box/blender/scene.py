@@ -18,7 +18,7 @@ from mathutils import Vector, Matrix, Euler
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 ap = argparse.ArgumentParser()
-ap.add_argument('--shot', default='box', choices=['box', 'spin', 'rest'])
+ap.add_argument('--shot', default='box', choices=['box', 'boxend', 'spin', 'rest'])
 ap.add_argument('--donut', type=int, default=0)
 ap.add_argument('--start', type=int, default=0); ap.add_argument('--end', type=int, default=0)
 ap.add_argument('--samples', type=int, default=32); ap.add_argument('--pct', type=int, default=100)
@@ -33,7 +33,7 @@ mm = 0.001
 
 # ------------------------------------------------------------------ PARAMETERS
 FPS = 30
-SPIN_FRAMES = 45                     # one turn = 1.5 s = 3 beats at 120 BPM
+SPIN_FRAMES = 60                     # one turn = 2.0 s = 4 beats at 120 BPM
 EXPOSURE = -0.35
 
 
@@ -266,7 +266,7 @@ def liner_mat():
 
 def build_box():
     m_or = mat('BoxWhite', BOX_WHITE, 0.5, coat=0.2, coat_rough=0.25)
-    m_card = bump(mat('Card', srgb('#e4dccf'), 0.85), 400, 0.1)
+    m_card = bump(mat('Card', srgb('#cfc5b6'), 0.85), 400, 0.1)
     tray = open_box('Tray', BX, BY, BZ, m_or, m_card)
     # printed liner on the floor: pink and orange on white (the real box has a pink/orange print inside)
     bpy.ops.mesh.primitive_plane_add(size=1); ln = bpy.context.object; ln.name = 'Liner'
@@ -312,6 +312,7 @@ def area(name, loc, size, energy, color=(1, 1, 1), target=(0, 0, 0.03)):
     ld = bpy.data.lights.new(name, 'AREA'); ld.size = size; ld.energy = energy; ld.color = color
     ob = bpy.data.objects.new(name, ld); sc.collection.objects.link(ob); ob.location = loc
     d = Vector(target) - Vector(loc); ob.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+    ob.visible_camera = False   # never see the softbox itself; reflections stay
     return ob
 
 
@@ -328,35 +329,68 @@ def look(pos, tgt):
     cam.location = pos; cam.rotation_euler = (Vector(tgt) - Vector(pos)).to_track_quat('-Z', 'Y').to_euler()
 
 
-if a.shot == 'box':
-    W, H = 1080, 1920
+BOX_FRAMES = 150                      # 5.0 s
+
+if a.shot in ('box', 'boxend'):
+    W, H = (1080, 1920) if a.shot == 'box' else (1200, 1200)
     tray, hinge, donuts = build_box()
-    bpy.ops.mesh.primitive_plane_add(size=6); floor = bpy.context.object; floor.name = 'Floor'
-    floor.is_shadow_catcher = True
-    area('Key', (-0.35, -0.25, 0.75), 0.9, 22, (1, 0.96, 0.9))
-    area('Fill', (0.5, -0.4, 0.4), 1.0, 6, (1, 0.9, 0.85))
-    area('RimO', (0.4, 0.6, 0.35), 0.6, 10, (1, 0.55, 0.2))
-    area('RimP', (-0.45, 0.55, 0.3), 0.6, 8, (1, 0.35, 0.6))
+    if a.shot == 'box':
+        # Cinematic set: dark glossy table, dark world, lights that come up from black.
+        world.node_tree.nodes['Background'].inputs[1].default_value = 0.0
+        bpy.ops.mesh.primitive_plane_add(size=8); floor = bpy.context.object; floor.name = 'Table'
+        tm = bump(mat('Table', srgb('#1b100a'), 0.32, coat=0.6, coat_rough=0.12), 60, 0.05, 4)
+        # the table falls off into black away from the box (no bright far edge behind it)
+        nt = tm.node_tree; bs = nt.nodes['Principled BSDF']
+        tc = nt.nodes.new('ShaderNodeTexCoord'); ln = nt.nodes.new('ShaderNodeVectorMath'); ln.operation = 'LENGTH'
+        mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 0.35; mr.inputs['From Max'].default_value = 0.9
+        mr.inputs['To Min'].default_value = 1.0; mr.inputs['To Max'].default_value = 0.0
+        mc = nt.nodes.new('ShaderNodeMix'); mc.data_type = 'RGBA'; mc.inputs['A'].default_value = (0, 0, 0, 1)
+        mc.inputs['B'].default_value = srgb('#1b100a')
+        nt.links.new(tc.outputs['Object'], ln.inputs[0]); nt.links.new(ln.outputs['Value'], mr.inputs['Value'])
+        nt.links.new(mr.outputs['Result'], mc.inputs['Factor']); nt.links.new(mc.outputs['Result'], bs.inputs['Base Color'])
+        nt.links.new(mr.outputs['Result'], bs.inputs['Coat Weight'])
+        sp = nt.nodes.new('ShaderNodeMath'); sp.operation = 'MULTIPLY'; sp.inputs[1].default_value = 0.5
+        nt.links.new(mr.outputs['Result'], sp.inputs[0]); nt.links.new(sp.outputs[0], bs.inputs['Specular IOR Level'])
+        floor.data.materials.append(tm)
+    else:
+        bpy.ops.mesh.primitive_plane_add(size=6); floor = bpy.context.object; floor.is_shadow_catcher = True
+    key = area('Key', (-0.4, -0.3, 0.7), 0.7, 22, (1, 0.95, 0.88))
+    fill = area('Fill', (0.55, -0.5, 0.3), 1.0, 4, (1, 0.9, 0.85))
+    rimo = area('RimO', (0.45, 0.65, 0.25), 0.8, 14, (1, 0.5, 0.15))
+    rimp = area('RimP', (-0.5, 0.6, 0.22), 0.8, 11, (1, 0.3, 0.6))
+    # warm light inside the box: comes up as the lid opens
+    inner = area('Inner', (0, -0.02, BZ * 1.6), 0.2, 0, (1, 0.8, 0.55), (0, 0, 0)); inner.data.size_y = 0.14
+    inner.data.shape = 'RECTANGLE'; inner.data.size = 0.28
+    inner.parent = tray
     cd.lens = 50
+    cd.dof.use_dof = True; cd.dof.aperture_fstop = 2.8 if a.shot == 'box' else 8
+    focus = bpy.data.objects.new('Focus', None); sc.collection.objects.link(focus); cd.dof.focus_object = focus
+    E = {k: o.data.energy for k, o in (('key', key), ('fill', fill), ('rimo', rimo), ('rimp', rimp))}
 
     def apply(f):
-        """Frame 0 = 0.0 s. 0-30 drop in, 30-45 settle, 45-75 lid opens (hit at 60 = 2.0 s), 75-134 push in."""
-        t = f / FPS
-        # drop: from above with a small turn, ease out, tiny bounce
-        u = eout(t / 1.0)
-        tray.location = (0, 0, lerp(0.35, 0, u) + 0.006 * math.sin(min(1, max(0, (t - 1.0) / 0.4)) * math.pi) * (t > 1.0))
-        tray.rotation_euler = (0, 0, lerp(-0.5, 0, u))
-        # lid opens around the hinge (X axis), 0 -> 118 deg, overshoot-free
-        o = ease((t - 1.5) / 1.0)
-        rot = Matrix.Rotation(tray.rotation_euler.z, 4, 'Z')
-        hinge.location = tray.location + rot @ Vector((0, BY / 2, BZ))
-        hinge.rotation_euler = (Matrix.Rotation(tray.rotation_euler.z, 4, 'Z') @ Matrix.Rotation(-math.radians(118) * o, 4, 'X')).to_euler()
-        # camera: high front view, slow push in, more top-down at the end
-        c = ease((t - 2.0) / 2.5)
-        dist = lerp(1.05, 0.80, c); pitch = math.radians(lerp(58, 72, c))
-        tgt = Vector((0, lerp(0.02, -0.005, c), lerp(0.03, 0.04, c)))
-        pos = tgt + Vector((0, -math.cos(pitch) * dist, math.sin(pitch) * dist))
+        """Frame 0 = 0.0 s. 0-1.2 s: rim lights then key come up from black (box 'shows up'), slow low dolly.
+        1.8-3.2 s: lid opens slowly, inner glow. 2.6-5.0 s: crane up and look into the box, focus on donuts."""
+        t = f / FPS if a.shot == 'box' else 5.0
+        rim_up = ease(t / 0.8); key_up = ease((t - 0.4) / 1.0)
+        rimo.data.energy = E['rimo'] * rim_up; rimp.data.energy = E['rimp'] * rim_up
+        key.data.energy = E['key'] * key_up; fill.data.energy = E['fill'] * key_up
+        o = ease((t - 1.8) / 1.4)
+        hinge.location = tray.location + Vector((0, BY / 2, BZ))
+        hinge.rotation_euler = (-math.radians(112) * o, 0, 0)
+        inner.data.energy = 0.5 * ease((t - 2.0) / 0.8)
+        if a.shot == 'boxend':
+            el = math.radians(40); dist = 0.86; tgt = Vector((0, 0.02, 0.06))
+            pos = tgt + Vector((-math.sin(0.42) * math.cos(el) * dist, -math.cos(0.42) * math.cos(el) * dist, math.sin(el) * dist))
+            cd.lens = 55; focus.location = tgt; look(pos, tgt); return
+        # camera: low (10 deg) and close, side drift; then crane to 62 deg looking down into the box
+        c1 = ease(t / 2.6); c2 = ease((t - 2.4) / 2.6)
+        el = math.radians(lerp(lerp(9, 16, c1), 62, c2))
+        dist = lerp(lerp(0.95, 0.82, c1), 0.86, c2)
+        az = lerp(lerp(-0.35, -0.12, c1), 0.0, c2)
+        tgt = Vector((0, lerp(0.0, -0.01, c2), lerp(0.035, 0.03, c2)))
+        pos = tgt + Vector((math.sin(az) * math.cos(el) * dist, -math.cos(az) * math.cos(el) * dist, math.sin(el) * dist))
         look(pos, tgt)
+        focus.location = Vector((0, lerp(-BY / 2, -0.02, c2), lerp(BZ, 0.03, c2)))   # front edge, then donuts
 elif a.shot == 'rest':
     # End card: donut lies on a table, 3/4 view from above, soft shadow (shadow catcher). One still per donut.
     W, H = 900, 900
@@ -375,22 +409,51 @@ elif a.shot == 'rest':
     def apply(f):
         pass
 else:
+    # Spin: each donut has its own camera move (slight variations, one idea each). SPIN_FRAMES per donut.
     W, H = 900, 900
-    spec = DONUTS[a.donut]
-    d = make_donut(spec, a.donut)
-    area('Key', (-0.25, -0.35, 0.3), 0.45, 6, (1, 0.97, 0.92), (0, 0, 0))
+    k = a.donut
+    d = make_donut(DONUTS[k], k)
+    key = area('Key', (-0.25, -0.35, 0.3), 0.45, 6, (1, 0.97, 0.92), (0, 0, 0))
     area('Fill', (0.35, -0.3, -0.05), 0.5, 2, (1, 0.92, 0.88), (0, 0, 0))
-    area('RimO', (0.3, 0.3, 0.15), 0.3, 6, (1, 0.5, 0.15), (0, 0, 0))
-    area('RimP', (-0.3, 0.3, 0.1), 0.3, 5, (1, 0.3, 0.6), (0, 0, 0))
+    area('RimO', (0.3, 0.3, 0.15), 0.3, 7, (1, 0.5, 0.15), (0, 0, 0))
+    area('RimP', (-0.3, 0.3, 0.1), 0.3, 6, (1, 0.3, 0.6), (0, 0, 0))
     cd.lens = 130
-    look(Vector((0, -0.62, 0.0)), Vector((0, 0, 0)))
+    cd.dof.use_dof = True; cd.dof.aperture_fstop = 2.8; cd.dof.focus_object = d
+
+    def orbit(dist, el, az, tgt=(0, 0, 0)):
+        t_ = Vector(tgt)
+        return t_ + Vector((math.sin(az) * math.cos(el) * dist, -math.cos(az) * math.cos(el) * dist, math.sin(el) * dist)), t_
 
     def apply(f):
-        """Donut stands up, top to the camera, tilted back 22 deg; one full turn around the vertical axis."""
-        u = (f % SPIN_FRAMES) / SPIN_FRAMES
-        u = u - math.sin(2 * math.pi * u) / (2 * math.pi) * 0.6     # slower at the face-on moment
-        d.rotation_euler = (Matrix.Rotation(2 * math.pi * u, 4, 'Z') @ Matrix.Rotation(math.radians(68), 4, 'X')).to_euler()
-        d.location = (0, 0, 0)
+        u = min(1, f / (SPIN_FRAMES - 1))
+        e = ease(u)                                       # spin with a slow start and end
+        stand = Matrix.Rotation(math.radians(68), 4, 'X')  # top of the donut to the camera
+        roll = 0.0
+        if k == 0:    # hero push-in, straight on
+            R = Matrix.Rotation(2 * math.pi * e, 4, 'Z') @ stand
+            pos, tgt = orbit(lerp(0.78, 0.56, ease(u)), math.radians(4), 0)
+        elif k == 1:  # low angle, camera orbits against the spin
+            R = Matrix.Rotation(2 * math.pi * e, 4, 'Z') @ stand
+            pos, tgt = orbit(0.62, math.radians(-14), lerp(0.6, -0.6, ease(u)))
+        elif k == 2:  # crane from above to the front, donut lies flat and turns (glaze highlights move)
+            R = Matrix.Rotation(2 * math.pi * e, 4, 'Z') @ Matrix.Rotation(math.radians(20), 4, 'X')
+            pos, tgt = orbit(0.6, math.radians(lerp(75, 22, ease(u))), 0)
+            key.location = (lerp(-0.35, 0.35, u), -0.3, 0.35); key.rotation_euler = (Vector((0, 0, 0)) - key.location).to_track_quat('-Z', 'Y').to_euler()
+        elif k == 3:  # tumble: one turn around the horizontal axis, side-on camera
+            R = Matrix.Rotation(2 * math.pi * e, 4, 'X') @ Matrix.Rotation(math.radians(90), 4, 'X')
+            pos, tgt = orbit(lerp(0.66, 0.58, u), math.radians(6), math.radians(35))
+        elif k == 4:  # dutch angle, donut drops into frame and spins like a coin
+            drop = (1 - eout(u / 0.35)) * 0.12
+            R = Matrix.Translation((0, 0, drop)) @ Matrix.Rotation(2 * math.pi * e, 4, 'Z') @ stand
+            pos, tgt = orbit(0.62, math.radians(8), math.radians(-12)); roll = math.radians(11)
+        else:         # macro on the sprinkles, pull out to the full donut
+            R = Matrix.Rotation(2 * math.pi * e, 4, 'Z') @ stand
+            pos, tgt = orbit(lerp(0.24, 0.62, ease(u / 0.8)), math.radians(lerp(25, 6, ease(u))), 0,
+                             (lerp(0.012, 0, ease(u / 0.8)), 0, lerp(0.02, 0, ease(u / 0.8))))
+            cd.dof.aperture_fstop = lerp(1.8, 2.8, u)
+        d.matrix_world = R
+        look(pos, tgt)
+        cam.rotation_euler = (cam.rotation_euler.to_matrix().to_4x4() @ Matrix.Rotation(roll, 4, 'Z')).to_euler()
 
 # ------------------------------------------------------------------ RENDER SETTINGS
 sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'
@@ -401,7 +464,7 @@ except Exception: pass
 cy.seed = 0; cy.use_animated_seed = False
 cy.max_bounces = 6; cy.transparent_max_bounces = 4
 sc.render.use_persistent_data = True
-sc.render.film_transparent = True
+sc.render.film_transparent = a.shot != 'box'   # box: real table and dark set in 3D; others: transparent for comp
 sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, H, a.pct
 sc.render.fps = FPS
 vs = sc.view_settings; vs.exposure = EXPOSURE

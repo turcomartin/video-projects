@@ -4,7 +4,7 @@ Grid: 120 BPM, one beat = 0.5 s = 15 frames at 30 fps."""
 import numpy as np, wave, os
 
 SR = 44100
-DUR = 19.0
+DUR = 22.5
 N = int(SR * DUR)
 BEAT = 0.5
 t_all = np.arange(N) / SR
@@ -72,41 +72,35 @@ def shimmer(notes, start, length=4.0, gain=0.08):
     for m in notes: x += np.sin(2 * np.pi * hz(m) * t)
     place(x * env(n, 0.02, length * 0.9) * np.exp(-t * 0.6), start, 0, gain)
 
-# Bright major key: C, Am, F, G (MIDI notes). Times match src/theme.ts (T).
+# Cinematic, warm, major key: C, Am, F, G (MIDI). Times match src/theme.ts (T): box 0-5 s, spins 5-17 s (2 s each), end 17 s.
 Cm, Am, F, G = [60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]
 
-# 0 - 1 s: warm drone, box falls in
-pad([48, 55], 0.0, 2.2, a=0.6, r=1.0, bright=500)
-riser(0.1, 0.95, 0.18)
-# 1.0 s: box lands (soft thump)
-kick(1.0, 0.9); sub_boom(1.0, 52, 1.2, 0.5)
-# 1.5 - 2.5 s: lid opens, 2.0 s: shimmer + hit
-for k in range(4): pluck([72, 76, 79, 84][k], 1.5 + k * 0.125, 0.12, -0.3 + 0.2 * k)
-sub_boom(2.0, 55, 2.0, 0.7); shimmer([72, 76, 79, 84], 2.0, 2.5, 0.08)
-pad(Cm, 2.0, 2.5, a=0.05, r=0.8, bright=1500)
-riser(3.4, 4.45, 0.22)
-# 4.5 - 13.5 s: groove, one bar per 2 s; accent on every donut cut (every 1.5 s)
-prog = [Cm, Am, F, G, Cm]
-for bar in range(5):
-    st = 4.5 + bar * 2.0
-    if st >= 13.5: break
-    ch = prog[bar]
-    pad(ch, st, min(2.0, 13.5 - st), a=0.03, r=0.3, bright=2000)
+# 0 - 1.2 s: lights come up from black: low swell + soft riser
+pad([36, 43, 48], 0.0, 3.2, a=1.4, r=1.2, bright=380)
+riser(0.0, 1.2, 0.12)
+sub_boom(1.2, 48, 1.8, 0.35)
+# 1.8 - 3.2 s: lid opens slowly; 2.6 s: warm shimmer as the light comes out
+for k in range(5): pluck([67, 72, 76, 79, 84][k], 1.8 + k * 0.2, 0.08, -0.4 + 0.2 * k)
+shimmer([72, 76, 79, 84, 88], 2.6, 3.0, 0.07)
+pad(Cm, 2.6, 2.6, a=0.6, r=1.0, bright=1100)
+riser(3.9, 4.95, 0.22)
+# 5 - 17 s: groove, one bar per 2 s = one donut; hit + "ding" on every donut
+prog = [Cm, Am, F, G, Am, G]
+for bar in range(6):
+    st = 5.0 + bar * 2.0; ch = prog[bar]
+    sub_boom(st, 52, 0.9, 0.45); shimmer([84, 91], st, 0.9, 0.045)
+    pad(ch, st, 2.0, a=0.04, r=0.35, bright=1900)
     for b in range(4):
         tb = st + b * BEAT
-        if tb >= 13.5: break
-        kick(tb, 0.7); tick(tb + 0.25, 0.14, 0.25)
-        tick(tb + 0.125, 0.05, -0.3); tick(tb + 0.375, 0.05, -0.3)
+        kick(tb, 0.62); tick(tb + 0.25, 0.12, 0.25)
+        tick(tb + 0.125, 0.04, -0.3); tick(tb + 0.375, 0.04, -0.3)
     arp = [ch[0] + 12, ch[1] + 12, ch[2] + 12, ch[1] + 24]
-    for k in range(8):
-        if st + k * 0.25 < 13.3: pluck(arp[k % 4], st + k * 0.25, 0.13, -0.4 if k % 2 else 0.4)
-for i in range(6):
-    shimmer([84, 91], 4.5 + i * 1.5, 0.8, 0.05)   # "ding" on each new donut
-riser(12.3, 13.45, 0.26)
-# 13.5 s: BIG hit, logo grows. 14.1 s on: one pluck per donut landing (every 5 frames)
-sub_boom(13.5, 50, 3.0, 1.0); shimmer([72, 79, 84, 88], 13.5, 4.0, 0.09)
-pad([48, 60, 64, 67, 74], 13.5, 5.5, a=0.02, r=3.5, bright=1700)
-for i in range(6): pluck([72, 74, 76, 79, 81, 84][i], 13.5 + (18 + i * 5) / 30, 0.16, -0.5 + 0.2 * i)
+    for k in range(8): pluck(arp[k % 4], st + k * 0.25, 0.11, -0.4 if k % 2 else 0.4)
+riser(15.9, 16.95, 0.26)
+# 17 s: big hit, logo; 17.4 - 18.5 s: box and text come in
+sub_boom(17.0, 48, 3.5, 1.0); shimmer([72, 79, 84, 88], 17.0, 4.5, 0.09)
+pad([48, 60, 64, 67, 74], 17.0, 5.5, a=0.02, r=3.8, bright=1600)
+pluck(79, 17.4, 0.12, -0.3); pluck(84, 17.9, 0.12, 0.3)
 
 # Reverb: FFT convolution with decaying noise
 ir_n = int(2.2 * SR); ti = np.arange(ir_n) / SR

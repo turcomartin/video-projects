@@ -2,15 +2,15 @@ import { Easing } from 'remotion';
 
 export const FPS = 30;
 export const sec = (s: number) => Math.round(s * FPS);
-export const TOTAL = sec(19);
+export const TOTAL = sec(22.5);
 
 // Scene starts, locked to the music (120 BPM, 1 beat = 15 frames).
 // The box shot (0-4.5 s) is a 3D render: blender/scene.py frame 0 = 0.0 s.
-export const SPIN = 45; // one donut turn = 1.5 s = 3 beats
+export const SPIN = 60; // one donut turn = 2 s = 4 beats
 export const T = {
-  box: 0, // box drops in (lands 1.0 s), lid opens 1.5-2.5 s
-  spins: sec(4.5), // 6 donuts, one turn each
-  end: sec(4.5) + 6 * SPIN, // 13.5 s: logo + donut row
+  box: 0, // lights come up on the box 0-1.2 s, lid opens 1.8-3.2 s, crane into the box until 5 s
+  spins: sec(5), // 6 donuts, one turn each, each with its own camera move and transition
+  end: sec(5) + 6 * SPIN, // 17 s: logo on top, open box + text below
 };
 
 // Donut order = box slots = spin renders (blender/scene.py DONUTS)
@@ -34,3 +34,6 @@ export const C = {
 export const FONT = 'Work Sans';
 export const easeOut = Easing.bezier(0.16, 1, 0.3, 1);
 export const easeInOut = Easing.bezier(0.65, 0, 0.35, 1);
+
+// End card text (right of the open box). Placeholder until the client sends the full line.
+export const END_TEXT = 'The world\u2026';
