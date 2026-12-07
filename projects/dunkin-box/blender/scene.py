@@ -45,7 +45,7 @@ def srgb(h):
 
 ORANGE = srgb('#ef6a00')             # logo orange (from the official SVG)
 PINK = srgb('#c63663')               # logo pink
-BOX_WHITE = srgb('#f4efe6')
+BOX_WHITE = srgb('#ebe3d4')  # uncoated white paperboard
 CARD = srgb('#d9c4a0')               # cardboard inside
 DOUGH = srgb('#b8742e'); DOUGH_BAND = srgb('#e8c48a')
 FROST = {
@@ -87,9 +87,36 @@ def bump(m, scale=900, strength=0.25, detail=6):
     return m
 
 
+def paper(m, tone=0.1, strength=0.8):
+    """Matte paperboard: fine fiber bump and a slight tone change (object coords)."""
+    nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    fib = nt.nodes.new('ShaderNodeTexNoise'); fib.inputs['Scale'].default_value = 1200
+    fib.inputs['Detail'].default_value = 8; fib.inputs['Roughness'].default_value = 0.7
+    mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1, 6, 1)  # stretched = fibers
+    nt.links.new(tc.outputs['Object'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], fib.inputs['Vector'])
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = strength
+    bp.inputs['Distance'].default_value = 0.0006
+    nt.links.new(fib.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+    # tone: big soft noise multiplies the base color
+    big = nt.nodes.new('ShaderNodeTexNoise'); big.inputs['Scale'].default_value = 14; big.inputs['Detail'].default_value = 6
+    nt.links.new(tc.outputs['Object'], big.inputs['Vector'])
+    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 1 - tone
+    nt.links.new(big.outputs['Fac'], mr.inputs['Value'])
+    mul = nt.nodes.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'
+    mul.inputs['Factor'].default_value = 1.0
+    link = b.inputs['Base Color'].links
+    if link: nt.links.new(link[0].from_socket, mul.inputs['A'])
+    else: mul.inputs['A'].default_value = b.inputs['Base Color'].default_value
+    nt.links.new(mr.outputs['Result'], mul.inputs['B'])
+    nt.links.new(mul.outputs['Result'], b.inputs['Base Color'])
+    return m
+
+
 def dough_mat(name, glaze=False):
     """Brown top and bottom, pale band at the middle (object-local Z)."""
-    m = mat(name, DOUGH, 0.75 if not glaze else 0.3, coat=1.0 if glaze else 0, coat_rough=0.08, sss=0.15)
+    m = mat(name, DOUGH, 0.88 if not glaze else 0.45, coat=0.45 if glaze else 0, coat_rough=0.25, sss=0.15,
+            spec=0.2 if not glaze else 0.35)
     nt = m.node_tree; b = nt.nodes['Principled BSDF']
     tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ')
     noise = nt.nodes.new('ShaderNodeTexNoise'); noise.inputs['Scale'].default_value = 60
@@ -108,11 +135,34 @@ def dough_mat(name, glaze=False):
     nt.links.new(noise.outputs['Fac'], mul.inputs[0])
     nt.links.new(absn.outputs[0], add.inputs[0]); nt.links.new(mul.outputs[0], add.inputs[1])
     nt.links.new(add.outputs[0], mr.inputs['Value']); nt.links.new(mr.outputs['Result'], ramp.inputs['Fac'])
-    nt.links.new(ramp.outputs['Color'], b.inputs['Base Color'])
-    return bump(m, 700, 0.35 if not glaze else 0.12)
+    # uneven browning: darker patches multiply the color
+    br = nt.nodes.new('ShaderNodeTexNoise'); br.inputs['Scale'].default_value = 45; br.inputs['Detail'].default_value = 4
+    nt.links.new(tc.outputs['Object'], br.inputs['Vector'])
+    brm = nt.nodes.new('ShaderNodeMapRange'); brm.inputs['From Min'].default_value = 0.35
+    brm.inputs['From Max'].default_value = 0.7; brm.inputs['To Min'].default_value = 0.72
+    nt.links.new(br.outputs['Fac'], brm.inputs['Value'])
+    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'
+    mix.inputs['Factor'].default_value = 1.0
+    nt.links.new(ramp.outputs['Color'], mix.inputs['A']); nt.links.new(brm.outputs['Result'], mix.inputs['B'])
+    nt.links.new(mix.outputs['Result'], b.inputs['Base Color'])
+    # pores (Voronoi dents) + crumb (noise), mixed into one height
+    vo = nt.nodes.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 420
+    vo.inputs['Randomness'].default_value = 1.0
+    cr = nt.nodes.new('ShaderNodeTexNoise'); cr.inputs['Scale'].default_value = 160; cr.inputs['Detail'].default_value = 10
+    nt.links.new(tc.outputs['Object'], vo.inputs['Vector']); nt.links.new(tc.outputs['Object'], cr.inputs['Vector'])
+    pm = nt.nodes.new('ShaderNodeMath'); pm.operation = 'MINIMUM'
+    pr = nt.nodes.new('ShaderNodeMath'); pr.operation = 'MULTIPLY'; pr.inputs[1].default_value = 5
+    nt.links.new(vo.outputs['Distance'], pr.inputs[0]); nt.links.new(pr.outputs[0], pm.inputs[0])
+    pm.inputs[1].default_value = 1.0
+    h = nt.nodes.new('ShaderNodeMath'); h.operation = 'ADD'
+    nt.links.new(pm.outputs[0], h.inputs[0]); nt.links.new(cr.outputs['Fac'], h.inputs[1])
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 1.0 if not glaze else 0.6
+    bp.inputs['Distance'].default_value = 0.0025 if not glaze else 0.0015
+    nt.links.new(h.outputs[0], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+    return m
 
 
-M_FROST = {k: bump(mat('Frost_' + k, v, 0.28, coat=0.35, coat_rough=0.15, sss=0.1), 120, 0.08, 3)
+M_FROST = {k: bump(mat('Frost_' + k, v, 0.38, coat=0.15, coat_rough=0.3, sss=0.1, spec=0.4), 120, 0.12, 4)
            for k, v in FROST.items()}
 M_SPR = [mat(f'Spr{i}', c, 0.35, coat=0.5) for i, c in enumerate(SPRINKLES)]
 
@@ -234,7 +284,7 @@ def open_box(name, x, y, z, m_out, m_in, flip=False):
 
 def logo_mat():
     """White card with the official logo printed on it (PNG made from public/logo-source.svg)."""
-    m = mat('LidPrint', BOX_WHITE, 0.45, coat=0.25, coat_rough=0.2)
+    m = mat('LidPrint', BOX_WHITE, 0.7, coat=0.08, coat_rough=0.35, spec=0.3)
     nt = m.node_tree; b = nt.nodes['Principled BSDF']
     img = nt.nodes.new('ShaderNodeTexImage')
     img.image = bpy.data.images.load(os.path.join(ROOT, 'public', 'logo-2400.png'))
@@ -244,11 +294,11 @@ def logo_mat():
     nt.links.new(img.outputs['Alpha'], mix.inputs['Factor'])
     nt.links.new(img.outputs['Color'], mix.inputs['B'])
     nt.links.new(mix.outputs['Result'], b.inputs['Base Color'])
-    return m
+    return paper(m)
 
 
 def liner_mat():
-    m = mat('Liner', BOX_WHITE, 0.7)
+    m = mat('Liner', BOX_WHITE, 0.88, spec=0.3)
     nt = m.node_tree; b = nt.nodes['Principled BSDF']
     tc = nt.nodes.new('ShaderNodeTexCoord')
     wv = nt.nodes.new('ShaderNodeTexWave'); wv.wave_type = 'BANDS'; wv.bands_direction = 'DIAGONAL'
@@ -261,11 +311,11 @@ def liner_mat():
     e = cr.elements.new(0.75); e.color = srgb('#f59a4a')
     nt.links.new(tc.outputs['UV'], wv.inputs['Vector'])
     nt.links.new(wv.outputs['Fac'], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], b.inputs['Base Color'])
-    return m
+    return paper(m, 0.05, 0.25)
 
 
 def build_box():
-    m_or = mat('BoxWhite', BOX_WHITE, 0.5, coat=0.2, coat_rough=0.25)
+    m_or = paper(mat('BoxWhite', BOX_WHITE, 0.82, spec=0.3))
     m_card = bump(mat('Card', srgb('#cfc5b6'), 0.85), 400, 0.1)
     tray = open_box('Tray', BX, BY, BZ, m_or, m_card)
     # printed liner on the floor: pink and orange on white (the real box has a pink/orange print inside)
