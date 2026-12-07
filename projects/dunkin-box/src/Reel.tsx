@@ -159,7 +159,7 @@ const Spin: React.FC<{ i: number }> = ({ i }) => {
   const labelOut = interpolate(f, [SPIN - 8, SPIN], [1, 0], clamp);
   const drift = interpolate(f, [0, SPIN], [1.0, 1.05], clamp); // slow push on the whole frame
   return (
-    <AbsoluteFill style={{ background: '#000' }}>
+    <AbsoluteFill style={{ background: i === 0 ? '#000' : LOOK[i - 1].bg }}>
       <AbsoluteFill style={wrap}>
         <AbsoluteFill style={{ background: L.bg, transform: `scale(${drift})` }}>
           <AbsoluteFill style={{ opacity: 0.15 }}>

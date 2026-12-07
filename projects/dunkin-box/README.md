@@ -1,30 +1,41 @@
 # Dunkin' half-dozen reveal
 
-A 19-second vertical video (1080 × 1920, 30 fps). A box drops in and opens to show 6 donuts. Each donut does one 360° turn in front of the logo. At the end, the logo grows and the 6 donuts line up below it.
+A 22.5-second vertical video (1080 × 1920, 30 fps), cinematic cut. Lights come up on a white box on a dark table. The lid opens and the camera cranes into the box. Each of the 6 donuts does one 360° turn in front of the logo, each with its own camera move and entrance. At the end, the logo is on top, and the open box and a short text are below it.
 
 **Spec work. Not made by or for Dunkin' Brands.**
 
-Final video: [`docs/dunkin-box.mp4`](docs/dunkin-box.mp4). End card: v6 (`END_VERSION` in `src/Reel.tsx`).
+Final video: [`docs/dunkin-box.mp4`](docs/dunkin-box.mp4). End card text: `END_TEXT` in `src/theme.ts` (placeholder "The world…" until the client sends the full line).
 
 ## Timeline (120 BPM, 1 beat = 15 frames)
 
 | Time | Scene | Music |
 | --- | --- | --- |
-| 0–1 s | Box drops in (3D) | Drone, riser |
-| 1 s | Box lands | Thump |
-| 1.5–2.5 s | Lid opens on the long side, light flash at 2 s | Plucks, hit, shimmer |
-| 2.5–4.5 s | Camera pushes in on the 6 donuts | Pad, riser |
-| 4.5–13.5 s | 6 donuts, 1.5 s each, one 360° turn, logo wall behind, name label | Groove, "ding" on each cut |
-| 13.5–19 s | Logo grows, donuts pop in one by one below it | Big hit, one pluck per donut |
+| 0–1.4 s | Lights come up on the box (3D, dark glossy table) | Swell, riser |
+| 1.8–3.2 s | Lid opens on the long side | Plucks, shimmer at 2.6 s |
+| 2.4–5 s | Camera cranes up and into the box, focus moves to the donuts | Riser |
+| 5–17 s | 6 donuts, 2 s each, one 360° turn, logo wall behind, name label | Groove, hit and "ding" on each cut |
+| 17–22.5 s | Logo on top; open box (left) and text (right) on a pink panel | Big hit, 2 plucks |
+
+Each donut has its own camera move (`blender/scene.py`, shot `spin`) and entrance (`LOOK` in `src/Reel.tsx`):
+
+| Donut | Camera | Entrance |
+| --- | --- | --- |
+| Strawberry Frosted | Hero push-in | Light sweep |
+| Chocolate Frosted | Low-angle orbit | Whip pan |
+| Glazed | Crane down, moving key light | Zoom from blur |
+| Boston Kreme | Tumble, side camera | Wipe up |
+| Vanilla Frosted | Dutch angle, drop-in, coin spin | Flash |
+| Chocolate Sprinkles | Macro pull-out | Iris |
 
 If you change a time in `src/theme.ts` (`T`), change the same time in `music/compose.py` and in `blender/scene.py` (box shot).
 
 ## How it is made
 
-- **3D (Blender 5.3, Cycles CPU, `blender/scene.py`)**: box, liner and donuts are built in code. All renders are transparent. The floor is a shadow catcher, so the box keeps its shadow on any background.
-  - `--shot box`: frames 0–134 → `public/box.webm`.
-  - `--shot spin --donut N`: 45 frames per donut → `public/spin/donutN.webm`.
-  - `--shot rest --donut N`: one still per donut, on a table, 3/4 view, own shadow → `public/spin/restN.png` (end card row).
+- **3D (Blender 5.3, Cycles CPU, `blender/scene.py`)**: box, liner and donuts are built in code. All renders except the box shot are transparent, with a shadow catcher floor.
+  - `--shot box`: frames 0–149, dark table, lights from black → `public/box.mp4`.
+  - `--shot spin --donut N`: 60 frames per donut, transparent → `public/spin/donutN.webm`.
+  - `--shot boxend`: open box still, own shadow → `public/box-open.png` (end card).
+  - `--shot rest --donut N`: one still per donut, 3/4 view → `public/spin/restN.png` (used by the end card alternatives).
 - **Box design**: based on a 2025 photo of a Dunkin' box (white box, lid hinged on the long side, pink and orange printed liner): [Wikimedia Commons, Caixa Dunkin Donuts.jpg](https://commons.wikimedia.org/wiki/File:Caixa_Dunkin_Donuts.jpg). The liner print is a simple stripe pattern, not a copy of the real print.
 - **Edit, text, logo wall, end card**: Remotion (`src/`).
 - **Music**: `music/compose.py`. Original, made with code. No third-party audio.
@@ -45,9 +56,9 @@ B=$(find /opt/pw-browsers -name chrome-headless-shell -type f | head -1)
 npx remotion render src/index.ts Reel out/reel.mp4 --browser-executable=$B
 ```
 
-Render time on 4 CPU cores: about 5 s per donut frame, about 45 s per box frame (about 2 hours in total).
+Render time on 4 CPU cores: about 10 s per donut frame, about 40 s per box frame (about 2.5 hours in total).
 
-## End card alternatives (`src/EndAlts.tsx`, composition `EndAlt`)
+## End card alternatives from the first cut (`src/EndAlts.tsx`, composition `EndAlt`)
 
 6 versions. Each one changes from the one before, after a separate critique agent reviewed it (score 1–10). `scripts/alt_sheet.sh <v> <dir>` renders a contact sheet.
 
