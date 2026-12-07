@@ -1,6 +1,6 @@
 ---
 name: video-producer
-description: Main skill to produce a short video (ad, reel, product or brand film) from brief to delivery. It directs the shots, cuts the work into segments that can be rendered again one at a time, measures and corrects exposure, color and saturation, runs critique rounds, and composites the final edit. Use at the start of any video request, and when a delivered video gets feedback. It calls blender-3d-shot (3D), logo-write-on (logos) and apple-show-video (Remotion edit, music) for the details.
+description: Main skill to produce a short video (ad, reel, product or brand film) from brief to delivery. It starts with a low-detail previz of the whole film, directs the shots, cuts the work into segments that can be rendered again one at a time, measures and corrects exposure, color and saturation, runs critique rounds, and composites the final edit. Use at the start of any video request, and when a delivered video gets feedback. It calls blender-3d-shot (3D), logo-write-on (logos) and apple-show-video (Remotion edit, music) for the details.
 ---
 
 # Video producer (direct, segment, measure, critique, composite)
@@ -15,7 +15,7 @@ You are the producer and the director. Other skills do the craft work:
 
 Script next to this file: `scripts/qc_frames.py` (exposure and color numbers for frames, frame folders and videos).
 
-The rule for every step: **change the cheapest thing first, and measure before you look.** A comp change costs seconds, a 3D still costs minutes, and a 3D shot costs hours.
+The rule for every step: **see the whole film rough before any part of it is fine (previz), change the cheapest thing first, and measure before you look.** A comp change costs seconds, a 3D still costs minutes, and a 3D shot costs hours.
 
 ## 1. Brief (one short message, then go)
 
@@ -62,21 +62,36 @@ Rules:
 - Keep text, graphics, grade and transitions out of the 3D renders (see `blender-3d-shot` section 1).
 - A table in the README lists each segment, its command, its render time and its output.
 
-## 4. Look development (before the long render)
+## 4. Previz first (low detail, the whole film)
+
+Get the direction right before you spend time on detail. A previz shows camera, timing, framing, light direction and the cuts. It does not show materials. Fine detail is expensive in every later render, so it comes last.
+
+1. **Grey or flat-color blockout.** Use simple shapes and plain materials (one color, roughness 0.5): no procedural textures, bumps, sprinkles or subsurface scattering. Add the real logo and brand colors only where they help you read the shot.
+2. **Render it fast.** Use EEVEE, or Cycles at 8 samples, 25–50 % size, every 2nd frame (hold each frame for 2 frames in the edit). Use the real camera moves and lens, and the real light directions with simple light power.
+3. **Cut the full edit with it.** Use the real music, text, transitions and end card. Every segment exists, even if it is rough.
+4. **Send it to the user as "previz".** Ask only about direction: story, order, camera, timing, framing, mood. Say clearly that materials and light quality come later.
+5. **Only after the user agrees, add detail in this order:** light (color, exposure, measured with section 7), then materials and textures, then fine detail (pores, grain, crumbs). Check each step on test frames (section 5), not on full renders.
+
+Detail costs render time, so plan for it:
+- Each procedural texture (noise, Voronoi) is calculated again for each light sample. In the Dunkin' box shot, a paper grain and dough pores made each frame about 30 % slower (40 s to 51 s per frame on 4 CPU cores). Before a long final render, bake heavy procedural textures to image textures, or turn them off on objects that are small or out of focus.
+- **Estimate time from the heaviest frames, not the first ones.** Render the frame with the most in view (open box, all products, shallow depth of field) and multiply. The first frames are often dark or simple, and they give a time that is too low.
+- Tell the user the time for each segment before you start. A background task stops after 2 h, so split longer renders (the resume rule in section 3 makes this safe).
+
+## 5. Look development (before the long render)
 
 1. Render 2–3 key frames of each changed segment (the first frame with content, the middle and the last) at `--pct 50` and low samples. Each one takes about 15–50 s.
-2. Measure them (section 6), then look at them in a side-by-side image (`ffmpeg ... hstack`).
+2. Measure them (section 7), then look at them in a side-by-side image (`ffmpeg ... hstack`).
 3. Test 2–3 options at once (for example, 3 exposures or 2 view transforms) and choose with numbers and the picture. Send the best test still to the user when the change is visible and the full render is long.
 4. Start the full render only after this. Tell the user the time it takes, and offer to stop it if they want a change.
 
-## 5. Materials and light (what users notice)
+## 6. Materials and light (what users notice)
 
 - **Too glossy = fake.** Paper and card: roughness 0.8 or more, no clear coat, specular about 0.3, a fine fiber bump and a slight tone variation. Baked food: roughness about 0.85, low specular, pores (Voronoi), crumb (noise) and uneven browning. Icing and chocolate: some sheen (roughness about 0.4, a light coat), not a mirror.
 - **Texture must be visible at the delivery size.** Check a crop at 100%. If you cannot see it, make the scale bigger and the bump distance larger.
 - **Food light is warm.** Key about (1, 0.80, 0.58) and inner or bounce light warmer. A white product reads as cream under warm light. That is correct, but measure that it does not clip.
 - **White objects clip first.** Light the scene for the white object, not for the dark one.
 
-## 6. Measure and correct (exposure, color, saturation)
+## 7. Measure and correct (exposure, color, saturation)
 
 Run on test frames, on each segment, and on the final video:
 
@@ -100,7 +115,7 @@ Where to fix:
 - Clipped highlights, wrong light direction or color: **3D** (render the segment again).
 - A small shift in brightness, contrast or saturation (±0.3 stop, ±15 % saturation) on data that is not clipped: **comp** (`filter: brightness() contrast() saturate()` in Remotion, or `eq` in ffmpeg). This takes seconds.
 
-## 7. Critique rounds (a separate agent)
+## 8. Critique rounds (a separate agent)
 
 After each full edit, start a new agent that has not seen your work or your reasons. Give it a contact sheet (one frame every 1–1.5 s), key stills and the brief, but not your conclusions. Ask for:
 - a score from 1 to 10,
@@ -109,10 +124,10 @@ After each full edit, start a new agent that has not seen your work or your reas
 Then:
 - Fix the cheap items (comp) at once.
 - Give the expensive items (3D) to the user as a short list with the time each one takes, and let them choose.
-- Run the numbers in section 6 on every item the critique calls "too bright", "dull" or "washed out", before you change anything.
+- Run the numbers in section 7 on every item the critique calls "too bright", "dull" or "washed out", before you change anything.
 - For design alternatives, run a chain: v1 → critique → v2 → critique → ... Keep each version in the code and rank them in the README.
 
-## 8. Compositing (the final edit)
+## 9. Compositing (the final edit)
 
 In Remotion (see `apple-show-video`):
 - Segments go in `Sequence` blocks that follow the shot list times. The times go in one `theme.ts`, and the music uses the same times.
@@ -122,7 +137,7 @@ In Remotion (see `apple-show-video`):
 - Text: one font (OFL), safe zone, a blur or letter-spacing entrance, no counters or UI unless the brief asks for them.
 - Audio: original music, cues on the cuts, true peak under -1 dBFS, about -14 LUFS for social platforms.
 
-## 9. Delivery checks
+## 10. Delivery checks
 
 1. `ffprobe`: duration, frame count, fps, size, audio stream.
 2. A contact sheet of the full video. Look at every frame for black or empty frames at the cuts.
@@ -131,11 +146,11 @@ In Remotion (see `apple-show-video`):
 5. Copy to `docs/<name>.mp4`, update the README (shot list, segments, commands, open items), commit and push.
 6. Send the video. In 3–5 short lines, say what changed and what is still open, with the time each open item takes.
 
-## 10. Feedback after delivery
+## 11. Feedback after delivery
 
 Sort each request:
 - **Comp** (text, layout, timing, grade, transitions): change it, render the edit again (about 10 min), deliver.
 - **3D still** (end card product, rest pose): render the still again (about 1–2 min), then the edit.
-- **3D segment** (light, material, camera): first look development (section 4) with numbers, then render only that segment again.
+- **3D segment** (light, material, camera): first look development (section 5) with numbers, then render only that segment again.
 
 If the user says a picture is "too white", "too dark" or "dull", measure first, then show the numbers in your reply. The user can then trust the fix.
