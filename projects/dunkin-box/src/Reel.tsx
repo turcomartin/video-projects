@@ -90,7 +90,7 @@ const LightLeak: React.FC<{ at: number; dur: number; x0: number; x1: number; y: 
 /* ------------------------------------------------------------------ 0 - 5 s: box (3D, dark set, its own camera) */
 const BoxShot: React.FC = () => {
   const f = useCurrentFrame();
-  const fadeIn = interpolate(f, [0, 12], [0, 1], clamp);
+  const fadeIn = 1; // the render already comes up from black
   const out = interpolate(f, [sec(4.75), sec(5)], [1, 0], clamp);
   return (
     <AbsoluteFill style={{ background: '#000' }}>
@@ -162,7 +162,7 @@ const Spin: React.FC<{ i: number }> = ({ i }) => {
     <AbsoluteFill style={{ background: i === 0 ? '#000' : LOOK[i - 1].bg }}>
       <AbsoluteFill style={wrap}>
         <AbsoluteFill style={{ background: L.bg, transform: `scale(${drift})` }}>
-          <AbsoluteFill style={{ opacity: 0.15 }}>
+          <AbsoluteFill style={{ opacity: 0.1 }}>
             <LogoWall angle={L.angle} speed={L.speed} blur={L.blur} />
           </AbsoluteFill>
           <AbsoluteFill
@@ -205,7 +205,7 @@ const FinalCard: React.FC = () => {
   const panel = interpolate(f, [4, 16], [1920, 960], { ...clamp, easing: easeOut });
   const box = interpolate(f, [12, 30], [0, 1], { ...clamp, easing: easeOut });
   const text = interpolate(f, [26, 44], [0, 1], { ...clamp, easing: easeOut });
-  const push = interpolate(f, [0, sec(5.5)], [1, 1.035], clamp);
+  const push = interpolate(f, [0, sec(5.5)], [1, 1.06], clamp);
   return (
     <AbsoluteFill style={{ background: C.orange, transform: `scale(${push})` }}>
       <AbsoluteFill style={{ opacity: 0.1, bottom: 960 }}>
@@ -238,24 +238,24 @@ const FinalCard: React.FC = () => {
         src={staticFile('box-open.png')}
         style={{
           position: 'absolute',
-          left: -40,
-          top: 830,
-          width: 680,
-          height: 680,
+          left: -10,
+          top: 790,
+          width: 820,
+          height: 820,
           opacity: box,
           transform: `translateY(${(1 - box) * 60}px)`,
-          WebkitMaskImage: 'radial-gradient(ellipse 58% 54% at 50% 50%, #000 80%, transparent 100%)',
-          maskImage: 'radial-gradient(ellipse 58% 54% at 50% 50%, #000 80%, transparent 100%)',
+          WebkitMaskImage: 'radial-gradient(ellipse 72% 72% at 50% 50%, #000 85%, transparent 100%)',
+          maskImage: 'radial-gradient(ellipse 72% 72% at 50% 50%, #000 85%, transparent 100%)',
         }}
       />
       <div
         style={{
           position: 'absolute',
-          left: 610,
-          width: 350,
-          top: 1080,
+          left: 700,
+          width: 300,
+          top: 1150,
           fontFamily: FONT,
-          fontSize: 64,
+          fontSize: 78,
           fontWeight: 700,
           lineHeight: 1.05,
           letterSpacing: '-0.035em',
