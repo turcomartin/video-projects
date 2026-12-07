@@ -40,7 +40,7 @@ KEY_COL = (1, 0.80, 0.58) if WARM else (1, 0.95, 0.88)
 FILL_COL = (1, 0.84, 0.66) if WARM else (1, 0.9, 0.85)
 INNER_COL = (1, 0.70, 0.40) if WARM else (1, 0.8, 0.55)
 BOX_EXP = float(os.environ.get('BOX_EXP', -1.5))  # box shot: measured with scripts/clip_check.py
-BOXEND_EXP = float(os.environ.get('BOXEND_EXP', -0.8))  # end card still: the white box needs less light
+BOXEND_EXP = float(os.environ.get('BOXEND_EXP', -1.1))  # end card still: the white box needs less light
 
 
 def srgb(h):
