@@ -253,7 +253,7 @@ const FinalCard: React.FC = () => {
           position: 'absolute',
           left: 700,
           width: 300,
-          top: 1150,
+          top: 1070,
           fontFamily: FONT,
           fontSize: 78,
           fontWeight: 700,

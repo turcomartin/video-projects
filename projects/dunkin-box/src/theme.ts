@@ -35,5 +35,5 @@ export const FONT = 'Work Sans';
 export const easeOut = Easing.bezier(0.16, 1, 0.3, 1);
 export const easeInOut = Easing.bezier(0.65, 0, 0.35, 1);
 
-// End card text (right of the open box). Placeholder until the client sends the full line.
-export const END_TEXT = 'The world\u2026';
+// End card text (right of the open box). Variant of the brand slogan "America Runs on Dunkin'".
+export const END_TEXT = "The world runs on Dunkin\u2019";
