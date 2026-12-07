@@ -35,6 +35,10 @@ mm = 0.001
 FPS = 30
 SPIN_FRAMES = 60                     # one turn = 2.0 s = 4 beats at 120 BPM
 EXPOSURE = -0.35
+WARM = os.environ.get('WARM', '1') == '1'  # warm tungsten-like light on the box (food looks better)
+KEY_COL = (1, 0.80, 0.58) if WARM else (1, 0.95, 0.88)
+FILL_COL = (1, 0.84, 0.66) if WARM else (1, 0.9, 0.85)
+INNER_COL = (1, 0.70, 0.40) if WARM else (1, 0.8, 0.55)
 BOX_EXP = float(os.environ.get('BOX_EXP', -1.5))  # box shot: measured with scripts/clip_check.py
 BOXEND_EXP = float(os.environ.get('BOXEND_EXP', -0.8))  # end card still: the white box needs less light
 
@@ -406,12 +410,12 @@ if a.shot in ('box', 'boxend'):
         floor.data.materials.append(tm)
     else:
         bpy.ops.mesh.primitive_plane_add(size=6); floor = bpy.context.object; floor.is_shadow_catcher = True
-    key = area('Key', (-0.4, -0.3, 0.7), 0.7, 22, (1, 0.95, 0.88))
-    fill = area('Fill', (0.55, -0.5, 0.3), 1.0, 4, (1, 0.9, 0.85))
+    key = area('Key', (-0.4, -0.3, 0.7), 0.7, 22, KEY_COL)
+    fill = area('Fill', (0.55, -0.5, 0.3), 1.0, 4, FILL_COL)
     rimo = area('RimO', (0.45, 0.65, 0.25), 0.8, 14, (1, 0.5, 0.15))
     rimp = area('RimP', (-0.5, 0.6, 0.22), 0.8, 11, (1, 0.3, 0.6))
     # warm light inside the box: comes up as the lid opens
-    inner = area('Inner', (0, -0.02, BZ * 1.6), 0.2, 0, (1, 0.8, 0.55), (0, 0, 0)); inner.data.size_y = 0.14
+    inner = area('Inner', (0, -0.02, BZ * 1.6), 0.2, 0, INNER_COL, (0, 0, 0)); inner.data.size_y = 0.14
     inner.data.shape = 'RECTANGLE'; inner.data.size = 0.28
     inner.parent = tray
     cd.lens = 50
