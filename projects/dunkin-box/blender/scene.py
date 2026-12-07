@@ -35,6 +35,7 @@ mm = 0.001
 FPS = 30
 SPIN_FRAMES = 60                     # one turn = 2.0 s = 4 beats at 120 BPM
 EXPOSURE = -0.35
+BOXEND_EXP = float(os.environ.get('BOXEND_EXP', -0.8))  # end card still: the white box needs less light
 
 
 def srgb(h):
@@ -517,7 +518,7 @@ sc.render.use_persistent_data = True
 sc.render.film_transparent = a.shot != 'box'   # box: real table and dark set in 3D; others: transparent for comp
 sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, H, a.pct
 sc.render.fps = FPS
-vs = sc.view_settings; vs.exposure = EXPOSURE
+vs = sc.view_settings; vs.exposure = EXPOSURE + (BOXEND_EXP if a.shot == 'boxend' else 0)
 try: vs.view_transform = 'Standard'; vs.look = 'None'
 except TypeError: pass
 sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'

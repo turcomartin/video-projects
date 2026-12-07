@@ -238,10 +238,10 @@ const FinalCard: React.FC = () => {
         src={staticFile('box-open.png')}
         style={{
           position: 'absolute',
-          left: -10,
-          top: 790,
-          width: 820,
-          height: 820,
+          left: 10,
+          top: 810,
+          width: 760,
+          height: 760,
           opacity: box,
           transform: `translateY(${(1 - box) * 60}px)`,
           WebkitMaskImage: 'radial-gradient(ellipse 72% 72% at 50% 50%, #000 85%, transparent 100%)',
@@ -251,11 +251,11 @@ const FinalCard: React.FC = () => {
       <div
         style={{
           position: 'absolute',
-          left: 700,
-          width: 300,
-          top: 1070,
+          left: 720,
+          width: 290,
+          top: 1060,
           fontFamily: FONT,
-          fontSize: 78,
+          fontSize: 74,
           fontWeight: 700,
           lineHeight: 1.05,
           letterSpacing: '-0.035em',
