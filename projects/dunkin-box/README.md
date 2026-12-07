@@ -4,7 +4,7 @@ A 22.5-second vertical video (1080 × 1920, 30 fps), cinematic cut. Lights come 
 
 **Spec work. Not made by or for Dunkin' Brands.**
 
-Final video: [`docs/dunkin-box.mp4`](docs/dunkin-box.mp4). End card text: `END_TEXT` in `src/theme.ts` (placeholder "The world…" until the client sends the full line).
+Final video: [`docs/dunkin-box.mp4`](docs/dunkin-box.mp4). End card text: `END_TEXT` in `src/theme.ts` ("The world runs on Dunkin'", a variant of the brand slogan).
 
 ## Timeline (120 BPM, 1 beat = 15 frames)
 
