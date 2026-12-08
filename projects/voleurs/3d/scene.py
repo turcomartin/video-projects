@@ -417,9 +417,10 @@ def lights_macro(target=(0, 0, 0.05)):
     area('Strip', (0.25, -0.12, 0.08), 0.06, 3 * KEY, (1, 0.9, 0.85), target)     # vertical reflection strip on lacquer
     area('CurtainWash', (0, 0.3, 0.9), 1.5, WASH, (1, 0.12, 0.12), target=(0, 0.9, 0.1))
 
-texture(M['velvet'], 'velour_velvet', 6.0, (1.0, 0.05, 0.08, 1), 0.5)
+texture(M['velvet'], 'velour_velvet', 6.0, (0.15, 0.005, 0.015, 1), 0.5)
 texture(M['plinth'], 'marble_01', 4.0, (0.08, 0.02, 0.025, 1), 0.2)
-texture(M['glove'], 'crepe_satin', 20.0, (0.03, 0.03, 0.035, 1), 0.3)
+# glossy black reads better than the satin maps
+# texture(M['glove'], 'crepe_satin', 20.0, (0.03, 0.03, 0.035, 1), 0.3)
 
 # ------------------------------------------------------------------ CAMERA
 cd = bpy.data.cameras.new('Cam'); cd.lens = 50; cd.sensor_fit = 'VERTICAL'; cd.sensor_height = 24 * 1.5
