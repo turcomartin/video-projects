@@ -473,9 +473,11 @@ def shot_heist():
         # no cover: 4-34 hand slides in from the right, 30-40 thumb + index close on the cap, hold, 50-89 lifts it out
         arriveB = 1 - ease_out(seg(f, 4, 34)); up = ease(seg(f, 50, 89)) * 0.22
         LS.location = (0, 0, up)
-        c = Vector((0, 0, 0.066 + up)) + Vector((0.24, 0.0, 0.11)) * arriveB
-        fwd = Vector((-0.30, 0.15, -1)).normalized()
-        gB.pose(wrist_matrix(c - fwd * 0.115, fwd, (0, -1, 0.15)), c, (-1, 0, 0), 0.0345,
+        # reference pose: forearm level from the right, back of the hand up, index bends down from the knuckle,
+        # thumb meets it under the palm (seen from the thumb side), other fingers tucked under the palm
+        c = Vector((0, 0, 0.068 + up)) + Vector((0.24, 0.0, 0.06)) * arriveB
+        fwd = Vector((-1, 0, -0.15)).normalized()
+        gB.pose(wrist_matrix(c + Vector((0.061, 0.017, 0.072)), fwd, (0, 0, 1)), c, Vector((-1, 0.15, 0)).normalized(), 0.0345,
                 curl=1.0, open_=1 - ease(seg(f, 30, 40)))
         k = ease(seg(f, 0, 40))   # push in for the steal
         place_cam(vlerp((0.0, -0.56, 0.12), (0.015, -0.40, 0.11), k),
