@@ -64,14 +64,18 @@ class Head:
         zc = zm + 4
         r = np.sqrt((xm / 37) ** 2 + (zc / np.where(zc > 0, 19.0, 30.0)) ** 2)   # smaller above (nose base)
         w = 1 - LM._ss((r - 0.8) / 0.4)
-        w *= LM._ss((-Nn[:, 1] - 0.1) / 0.4)                                    # smooth, no crease
+        core = np.maximum(1 - LM._ss((r - 0.6) / 0.2),                          # lip core: ignore normals (slit edges)
+                          (np.abs(xm) < LM.W + 5) * (np.abs(zm) < 4.0))           # ... along the whole mouth slit
+        w *= np.maximum(LM._ss((-Nn[:, 1] - 0.1) / 0.4), core)                  # smooth, no crease
         # only the front layer: the inner lip roll / mouth cavity stays where it is
         front = _bilinear(Hy, gx, gz, xm, zm)
         layer = 1 - LM._ss((V[:, 1] - front - 0.0015) / 0.002)
         # the head's own inner lip roll: push it deep into the mouth so it cannot show in the parted gap
-        hide = (w > 0.5) & (layer < 0.5)
+        w_reg = w.copy()
+        hide = (w > 0.5) & (layer < 0.98)
         V[hide, 1] += 0.012
-        w *= layer
+        self.hide = hide
+        w *= (layer >= 0.98)
         w *= (np.abs(xm) < 49) * (zm > -49) * (zm < 39)
         sel = w > 0
         # offset: lip-model protrusion on the fade ring = 0 change there
@@ -90,11 +94,14 @@ class Head:
         me.update()
         for k, arr in attrs.items():
             vals = np.zeros(n, np.float32)
-            vals[sel] = _bilinear(np.asarray(arr, float), xs, zs, xm[sel], zm[sel]) * (w[sel] > 0.98 if k in ('lip', 'inner', 'teeth', 'nostril') else 1)
+            vals[sel] = _bilinear(np.asarray(arr, float), xs, zs, xm[sel], zm[sel]) * (w_reg[sel] > 0.98 if k in ('lip', 'inner', 'teeth', 'nostril', 'crease') else 1)
             if k == 'upper': vals[sel] = (zm[sel] > np.interp(xm[sel], xs, m[0])).astype(np.float32)
+            if k == 'inner': vals[self.hide] = 1.0          # the mouth opening of the head reads as a dark line
+            if k in ('lip', 'teeth', 'wet'): vals[self.hide] = 0.0
             at = me.attributes.new(k, 'FLOAT', 'POINT'); at.data.foreach_set('value', vals)
         me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool))
         self.ob = link(bpy.data.objects.new('Head', me))
+        # (no mouth plug needed once the slit edges follow the lip surface)
         self.lips = material_from   # Lips instance (material + XL/XU)
         self.ob.data.materials.append(material_from.material)
         self.xs, self.zs, self.Y, self.Z, self.M, self.LIP = xs, zs, Y, Z, m, attrs['lip']

@@ -13,8 +13,8 @@ import numpy as np
 import bpy
 from mathutils import Vector
 
-W = float(__import__('os').environ.get('MOUTH_W', 28.0))   # half mouth width (28 fits the CC0 head)
-MATTE_RED = (0.14, 0.0, 0.012, 1)   # linear; deep blue-red, opaque matte
+W = float(__import__('os').environ.get('MOUTH_W', 30.0))   # half mouth width (30 = the CC0 head's mouth slit)
+MATTE_RED = (0.18, 0.002, 0.009, 1)  # linear; reference blood red, about sRGB #8C0A12
 STEP = 0.25       # grid step
 X0, X1, Z0, Z1 = -80.0, 80.0, -100.0, 64.0
 
@@ -32,10 +32,15 @@ def shape():
     sw = np.exp(-(X / 30) ** 2)                                  # smooth falloff to the cheeks (no crease)
     g = lambda v, c, w: np.exp(-((v - c) / w) ** 2)
     # mouth line: gull wing (tubercle pushes it down at the centre)
-    m = -0.9 * (X / W) ** 2 - 0.7 * g(X, 0, 4) * s + 0.25 * g(ax, 9, 4) * s
+    t = np.clip(ax / W, 0, 1)
+    # v5 proportions from the client reference (front view): upper 0.36 W, lower 0.53 W, bow peaks at 0.235 W
+    m = -0.04 * W * t ** 2 - 0.5 * g(X, 0, 4) * s                 # nearly straight mouth line, small tubercle dip
     # borders: tapered wedge corners, V-shaped Cupid's bow dip
-    U = m + 8.0 * s ** 0.85 + 1.4 * g(ax, 6.0, 3.2) * s - 1.2 * g(X, 0, 2.6)
-    L = m - 11.5 * s ** 0.65
+    tp = 0.235
+    side = np.clip((1 - t) / (1 - tp), 0, None) ** 0.95             # near-straight run from the peak to a sharp corner
+    bow = 1 - 0.2 * (1 - np.clip(t / tp, 0, 1) ** 2) ** 2           # soft rounded peaks, shallow dip
+    U = m + 0.36 * W * np.where(t > tp, side, bow)
+    L = m - 0.53 * W * np.clip(1 - t ** 2.2, 0, 1) ** 0.6           # full, rounded U
     D = X ** 2 / 105.0                                           # face curvature (mm back from front)
     # skin falloff follows a smooth border (the real border bends sharply at the corners -> vertical creases)
     Us = m + 8.0 * np.exp(-(X / 21) ** 2); Ls = m - 11.5 * np.exp(-(X / 21) ** 2)
@@ -55,7 +60,7 @@ def shape():
     nostril = _ss((Z - 20.5) / 1.5) * (1 - _ss((Z - 23.5) / 2.5)) * g(ax, 7.5, 2.6)
     nose -= 1.5 * nostril
     nose = nose * 0.0; nostril = nostril * 0.0   # nose is out of frame (frame top = nose base); kept for a wider crop later
-    gap = 1.8 * np.clip(1 - (X / 19) ** 2, 0, 1) ** 1.3          # parted at the centre, closed in the outer 6 mm
+    gap = float(__import__('os').environ.get('GAP', 0.0)) * np.clip(1 - (X / 19) ** 2, 0, 1) ** 1.3   # 0 = closed (reference)
     mu, ml = m + gap, m - gap
     tz = np.clip((Z - L) / np.maximum(U - L, 1e-3), 0, 1)
     skin_in = lerp_(4.5 * sw, 5.5 * sw + 0.9 * g(ax, 5.4, 1.9) * np.exp(-np.clip(U - Z, 0, None) / 1.2)
@@ -68,8 +73,8 @@ def shape():
     pu = 0.3 / 1.15; pl = 0.32 / 1.02
     fu = tu ** 0.3 * (1 - tu) ** 0.85 / (pu ** 0.3 * (1 - pu) ** 0.85)
     fl = tl ** 0.32 * (1 - tl) ** 0.7 / (pl ** 0.32 * (1 - pl) ** 0.7)
-    Au = 3.5 * s ** 0.6 + 1.5 * g(X, 0, 4.5) * s
-    Al = 4.5 * s ** 0.5 * (1 + 0.12 * g(ax, 8, 5) - 0.10 * g(X, 0, 3))   # two lobes
+    Au = 0.23 * W * s ** 0.45 + 1.0 * g(X, 0, 4.5) * s            # puffy, rounded upper lip (reference)
+    Al = 0.27 * W * s ** 0.45 * (1 + 0.08 * g(ax, 8, 5) - 0.06 * g(X, 0, 3))   # full, two soft lobes
     P += np.where((Z > m) & inside, Au * fu, 0) + np.where((Z <= m) & inside, Al * fl, 0)
     # white roll (thin raised band just outside each border)
     P += 0.35 * g(Z, U + 0.6, 0.6) * s ** 0.3 + 0.25 * g(Z, L - 0.6, 0.6) * s ** 0.3
@@ -88,12 +93,13 @@ def shape():
     teeth_f = teeth * np.clip(1 - (X / 16) ** 2, 0, 1) ** 0.8 * (1 - 0.7 * grooves.clip(0, 1)) * (0.4 + 0.6 * edge)
     P -= 0.6 * g(Z, m, 0.35) * np.clip(s * 4, 0, 1) * (1 - inner)   # contact crease where the lips close
     Y = D - P
-    lip = _sig((U - Z) / 0.08) * _sig((Z - L) / 0.1) * np.clip(s * 8, 0, 1) * (1 - inner)
+    lip = _sig((U - Z) / 0.18) * _sig((Z - L) / 0.2) * np.clip(s * 8, 0, 1) * (1 - inner)   # slightly soft edge (reference)
     upper = (Z > m).astype(float)
     wet = lip * (np.exp(-np.clip(Z - mu, 0, None) / 1.0) * (Z > m) + np.exp(-np.clip(ml - Z, 0, None) / 1.0) * (Z <= m))
     lineu = np.arctan2(X, np.abs(Z - m) + 18)
     tlip = np.where(Z > m, tu, tl)
-    attrs = {'lip': lip, 'upper': upper, 'inner': inner, 'teeth': teeth_f, 'wet': wet, 'lineu': lineu,
+    crease = np.exp(-((Z - m) / 0.4) ** 2) * np.clip(s * 6, 0, 1) * (gap.max() < 0.08 if np.ndim(gap) else 1)
+    attrs = {'crease': crease, 'lip': lip, 'upper': upper, 'inner': inner, 'teeth': teeth_f, 'wet': wet, 'lineu': lineu,
              'tlip': tlip, 'nostril': nostril}
     return xs, zs, X, Y, Z, m, attrs
 
@@ -153,20 +159,22 @@ class Lips:
         paint = op('ADD', op('MULTIPLY', low, op('SUBTRACT', 1.0, up)), op('MULTIPLY', upm, up))
         # lip lines: perpendicular to the mouth line, fanning out to the corners (~0.7 mm spacing)
         cmb = nd.new('ShaderNodeCombineXYZ')
-        L.new(op('MULTIPLY', lineu, 28.0, False), cmb.inputs[0]); L.new(op('MULTIPLY', sep.outputs['Z'], 150.0, False), cmb.inputs[1])
+        L.new(op('MULTIPLY', lineu, 22.0, False), cmb.inputs[0]); L.new(op('MULTIPLY', sep.outputs['Z'], 150.0, False), cmb.inputs[1])
         lines = nd.new('ShaderNodeTexNoise'); lines.inputs['Scale'].default_value = 1.0; lines.inputs['Detail'].default_value = 3
         L.new(cmb.outputs[0], lines.inputs['Vector'])
+        crisp = nd.new('ShaderNodeMapRange'); crisp.inputs['From Min'].default_value = 0.42; crisp.inputs['From Max'].default_value = 0.58
+        L.new(lines.outputs['Fac'], crisp.inputs['Value']); linesF = crisp.outputs['Result']
         # lines stronger in the middle of the lip body, fade at the border and the wet line
         body = op('MULTIPLY', op('MULTIPLY', tlip, 4.0), op('SUBTRACT', 1.0, tlip))
         lines_amt = op('MULTIPLY', op('MULTIPLY', lip, body), op('SUBTRACT', 1.0, op('MULTIPLY', paint, 0.5)))
         pores = nd.new('ShaderNodeTexNoise'); pores.inputs['Scale'].default_value = 6000; pores.inputs['Detail'].default_value = 2
         L.new(tc.outputs['Object'], pores.inputs['Vector'])
-        hgt = op('ADD', op('MULTIPLY', lines.outputs['Fac'], lines_amt, False),
-                 op('MULTIPLY', pores.outputs['Fac'], op('MULTIPLY', op('SUBTRACT', 1.0, lip), 0.3), False), False)
-        bump = nd.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.7; bump.inputs['Distance'].default_value = 0.00015
+        hgt = op('ADD', op('MULTIPLY', linesF, lines_amt, False),
+                 op('MULTIPLY', pores.outputs['Fac'], op('MULTIPLY', op('SUBTRACT', 1.0, lip), 0.55), False), False)
+        bump = nd.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 1.6; bump.inputs['Distance'].default_value = 0.00015
         L.new(hgt, bump.inputs['Height'])
         # skin
-        setv(skin, {'Base Color': (0.42, 0.23, 0.16, 1), 'Roughness': 0.46, 'Subsurface Weight': 1.0,
+        setv(skin, {'Base Color': (0.55, 0.34, 0.27, 1), 'Roughness': 0.46, 'Subsurface Weight': 1.0,
                     'Subsurface Radius': (1.0, 0.35, 0.2), 'Subsurface Scale': 0.0012, 'Specular IOR Level': 0.45})
         # bare lips: redder and darker near the mouth line, lighter inside the border
         bare = nd.new('ShaderNodeBsdfPrincipled')
@@ -174,7 +182,9 @@ class Lips:
         setv(bare, {'Roughness': 0.4, 'Subsurface Weight': 0.6, 'Subsurface Radius': (1.0, 0.3, 0.2), 'Subsurface Scale': 0.0015})
         # matte lipstick: opaque, velvety, pigment a bit darker in the line grooves
         red = nd.new('ShaderNodeBsdfPrincipled')
-        L.new(mixc(op('MULTIPLY', lines.outputs['Fac'], 0.5), MATTE_RED, (0.09, 0.0, 0.01, 1)), red.inputs['Base Color'])
+        L.new(mixc(op('MULTIPLY', linesF, 0.35), MATTE_RED, (0.12, 0.0, 0.006, 1)), red.inputs['Base Color'])
+        # matte upper lip, satin lower lip (reference)
+        L.new(op('ADD', op('MULTIPLY', up, 0.35), 0.35), red.inputs['Roughness'])   # glints in the lower-lip lines
         setv(red, {'Roughness': 0.75, 'Specular IOR Level': 0.15, 'Sheen Weight': 0.4, 'Sheen Roughness': 0.5,
                    'Sheen Tint': (1, 0.3, 0.3, 1), 'Subsurface Weight': 0.0})
         # wet band inside the lips (not under the lipstick)
@@ -191,6 +201,8 @@ class Lips:
         face = mixs(lip, skin.outputs[0], lipsurf)
         face = mixs(nostril, face, dark.outputs[0])
         mouth = mixs(teeth, dark.outputs[0], teethb.outputs[0])
+        crease = attr('crease')
+        face = mixs(op('MULTIPLY', crease, 0.9), face, dark.outputs[0])
         L.new(mixs(inner, face, mouth), out.inputs['Surface'])
         return m
 

@@ -505,7 +505,7 @@ def shot_lips():
     lipstick_state(bullet=1.0, show_cap=False)
     # moody beauty light: one soft key from above and the side, cheeks and chin fall off; red rim; faint fill
     t = (0, -0.01, 0)
-    area('Key', (-0.16, -0.20, 0.20), 0.12, 2.2 * LIPS_LIGHT, (1, 0.9, 0.82), t)
+    area('Key', (-0.07, -0.30, 0.14), 0.30, 3.0 * LIPS_LIGHT, (1, 0.93, 0.88), t)          # soft, near frontal (reference)
     area('RimR', (0.20, 0.14, 0.05), 0.10, 0.5 * LIPS_LIGHT, (1, 0.12, 0.1), t)
     area('Fill', (0.10, -0.30, -0.05), 0.30, 0.25 * LIPS_LIGHT, (1, 0.85, 0.8), t)
     LT = LIPSTICK_TIP - 1.5 * mm
@@ -527,9 +527,9 @@ def shot_lips():
         else:
             t = ease(seg(f, 116, 134)); place_ls(L.contact(U0, False) - ax_up.normalized() * 0.08 * t, ax_up); xl, xu = 0.03, -0.03
         L.XL.outputs[0].default_value = xl; L.XU.outputs[0].default_value = xu
-        a_ = math.radians(lerp(-28, -18, ease(f / 134)))
-        d = lerp(0.23, 0.21, ease(f / 134))   # frame: nose at the top, chin at the bottom
-        place_cam((d * math.sin(a_), -d * math.cos(a_), 0.0), (0.0, -0.008, -0.006), 70, 11.0)
+        a_ = math.radians(lerp(-10, -4, ease(f / 134)))
+        d = lerp(0.21, 0.19, ease(f / 134))   # mouth fills the width (reference)
+        place_cam((d * math.sin(a_), -d * math.cos(a_), 0.0), (0.0, -0.008, -0.003), 70, 11.0)
         cd.dof.focus_distance = (Vector((0.0, -0.011, 0.0)) - cam.location).length   # focus on the lip front
     return anim
 
