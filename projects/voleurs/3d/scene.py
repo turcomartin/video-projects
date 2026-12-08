@@ -1,0 +1,567 @@
+"""VOLEURS "Rouge Voleuse" — all 3D shots in one scene file. Blender as a Python module (bpy), Cycles CPU.
+
+  python scene.py -- --shot vault --step 2 --samples 8 --pct 50 --out ../frames/vault     # previz
+  python scene.py -- --shot lips --start 60 --end 60 --samples 16 --pct 50 --out ../preview
+  python scene.py -- --shot endcard --out ../frames/endcard                                  # one still, transparent
+
+Each shot has its own local frame 0. EDIT_START gives the time in the edit (keep in step with src/theme.ts).
+Frames that exist are skipped, so a stopped run resumes.
+"""
+import argparse, math, os, sys, time
+import bpy, bmesh
+from mathutils import Vector, Matrix
+
+argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+ap = argparse.ArgumentParser()
+ap.add_argument('--shot', required=True)
+ap.add_argument('--start', type=int, default=0); ap.add_argument('--end', type=int, default=-1)
+ap.add_argument('--step', type=int, default=1)
+ap.add_argument('--samples', type=int, default=8); ap.add_argument('--pct', type=int, default=50)
+ap.add_argument('--out', default='frames'); ap.add_argument('--save', default='')
+a = ap.parse_args(argv)
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene
+mm = 0.001
+
+# ------------------------------------------------------------------ PARAMETERS (change the look here)
+W, H, FPS = 1080, 1920, 30
+# frames per shot and start time in the edit (seconds). Cuts are on the 120 BPM grid (15 frames = 1 beat).
+SHOTS = {            # name: (frames, edit start s)
+    'vault':    (90, 0.0),
+    'glove':    (105, 3.0),
+    'heist':    (90, 6.5),
+    'uncap':    (75, 9.5),
+    'twist':    (120, 12.0),
+    'lips':     (135, 16.0),
+    'evidence': (60, 20.5),
+    'endcard':  (1, 22.5),
+}
+ROUGE = (0.22, 0.0, 0.008, 1)        # bullet red (linear). Target sRGB about #9E0E1C
+LACQUER = (0.008, 0.008, 0.01, 1)
+GOLD = (0.83, 0.55, 0.26, 1)
+VELVET = (0.06, 0.002, 0.006, 1)
+LASER = (1.0, 0.02, 0.03, 1)
+LASER_STRENGTH = float(os.environ.get('LASER', 10))
+EXPOSURE = float(os.environ.get('EXP', -0.3))
+KEY = float(os.environ.get('KEY', 1.0))   # multiplies all key/fill light power
+WASH = float(os.environ.get('WASH', 2.5))    # red light on the velvet curtain
+HDRI = float(os.environ.get('HDRI', 0.15)) # studio HDRI, seen only in reflections
+TEX = os.environ.get('TEX', '0') == '1'    # Poly Haven textures (off for previz)
+
+if a.shot not in SHOTS: sys.exit(f'unknown shot {a.shot}')
+NF = SHOTS[a.shot][0]
+END = NF - 1 if a.end < 0 else a.end
+
+# ------------------------------------------------------------------ HELPERS
+def mat(name, color, rough=0.4, metal=0.0, transmission=0.0, ior=1.45, coat=0.0, sheen=0.0,
+        emission=None, strength=0.0, spec=0.5):
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    b = m.node_tree.nodes['Principled BSDF']
+    vals = {'Base Color': color, 'Roughness': rough, 'Metallic': metal, 'Transmission Weight': transmission,
+            'IOR': ior, 'Coat Weight': coat, 'Sheen Weight': sheen, 'Specular IOR Level': spec}
+    if emission: vals.update({'Emission Color': emission, 'Emission Strength': strength})
+    for k, v in vals.items():
+        if k in b.inputs: b.inputs[k].default_value = v
+    return m
+
+def link(ob):
+    sc.collection.objects.link(ob); return ob
+
+def lathe(name, prof, segs=96, closed=False, material=None, smooth=True):
+    """Surface of revolution around Z. prof = [(r_mm, z_mm), ...]."""
+    bm = bmesh.new(); rings = []
+    for r, z in prof:
+        ring = [bm.verts.new((r * mm * math.cos(2 * math.pi * i / segs), r * mm * math.sin(2 * math.pi * i / segs), z * mm))
+                for i in range(segs)]
+        rings.append(ring)
+    pairs = list(zip(rings, rings[1:])) + ([(rings[-1], rings[0])] if closed else [])
+    for r1, r2 in pairs:
+        for i in range(segs):
+            j = (i + 1) % segs
+            try: bm.faces.new((r1[i], r1[j], r2[j], r2[i]))
+            except ValueError: pass
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    ob = link(bpy.data.objects.new(name, me))
+    if smooth:
+        for p in me.polygons: p.use_smooth = True
+    if material: me.materials.append(material)
+    return ob
+
+def look_at(ob, pos, tgt, roll_up=(0, 0, 1)):
+    ob.location = pos
+    ob.rotation_euler = (Vector(tgt) - Vector(pos)).to_track_quat('-Z', 'Y').to_euler()
+
+def frame_from_axes(z_axis, x_hint):
+    z = Vector(z_axis).normalized(); x = Vector(x_hint); x = (x - z * x.dot(z)).normalized(); y = z.cross(x)
+    return Matrix((x, y, z)).transposed().to_4x4()
+
+def ease(t): t = min(1, max(0, t)); return t * t * (3 - 2 * t)
+def ease_out(t): t = min(1, max(0, t)); return 1 - (1 - t) ** 3
+def lerp(x, y, t): return x + (y - x) * t
+def vlerp(p, q, t): return Vector(p).lerp(Vector(q), t)
+def seg(f, f0, f1): return (f - f0) / (f1 - f0)
+
+# ------------------------------------------------------------------ MATERIALS
+M = {
+    'lacquer': mat('Lacquer', LACQUER, 0.12, coat=1.0),
+    'gold': mat('Gold', GOLD, 0.22, metal=1.0),
+    'rouge': mat('Rouge', ROUGE, 0.35),
+    'glass': mat('Glass', (1, 1, 1, 1), 0.01, transmission=1.0, ior=1.5),
+    'velvet': mat('Velvet', VELVET, 0.85, sheen=1.0),
+    'plinth': mat('Plinth', (0.03, 0.006, 0.008, 1), 0.25, coat=0.6),
+    'floor': mat('Floor', (0.02, 0.004, 0.006, 1), 0.4),
+    'glove': mat('Glove', (0.012, 0.011, 0.013, 1), 0.38, sheen=0.2),
+    'laser': mat('Laser', (0, 0, 0, 1), 1.0, emission=LASER, strength=LASER_STRENGTH),
+    'skin': mat('Skin', (0.30, 0.15, 0.12, 1), 0.5),
+}
+sheen_tint = M['velvet'].node_tree.nodes['Principled BSDF'].inputs.get('Sheen Tint')
+if sheen_tint: sheen_tint.default_value = (0.9, 0.2, 0.25, 1)
+
+# ------------------------------------------------------------------ MODEL: lipstick (root empty 'LS', z = 0 at base bottom)
+def build_lipstick():
+    root = link(bpy.data.objects.new('LS', None))
+    parts = {
+        'base': lathe('LS_base', [(0, 0), (9.5, 0), (10, 0.5), (10, 39.5), (9.6, 40), (0, 40)], material=M['lacquer']),
+        'band': lathe('LS_band', [(0, 39.8), (10.1, 39.8), (10.25, 40.2), (10.25, 43.8), (10.1, 44.2), (0, 44.2)], material=M['gold']),
+        'collar': lathe('LS_collar', [(8.8, 44), (8.8, 53.6), (8.4, 54), (8.0, 53.6), (8.0, 44)], closed=True, material=M['gold']),
+        'cap': lathe('LS_cap', [(9.9, 44.4), (10.4, 44.4), (10.4, 77.4), (10.0, 78), (0, 78), (0, 77.2), (9.9, 77.2)],
+                     closed=True, material=M['lacquer']),
+    }
+    # cap gold ring at its top
+    parts['capband'] = lathe('LS_capband', [(10.35, 73), (10.5, 73.3), (10.5, 75.7), (10.35, 76)], closed=True, material=M['gold'])
+    # bullet: cylinder with a slanted tip (bisect), local z = 0 at its bottom
+    bul = lathe('LS_bullet', [(0, 0), (7, 0), (7, 26), (0, 26)], segs=96, material=M['rouge'])
+    bm = bmesh.new(); bm.from_mesh(bul.data)
+    n = Vector((math.sin(math.radians(38)), 0, math.cos(math.radians(38))))
+    res = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 19 * mm),
+                                 plane_no=n, clear_outer=True)
+    edges = [e for e in res['geom_cut'] if isinstance(e, bmesh.types.BMEdge)]
+    bmesh.ops.holes_fill(bm, edges=edges)
+    bm.to_mesh(bul.data); bm.free()
+    for p in bul.data.polygons: p.use_smooth = True
+    bv = bul.modifiers.new('bev', 'BEVEL'); bv.width = 1.2 * mm; bv.segments = 4; bv.limit_method = 'ANGLE'
+    bul.data.shade_auto_smooth() if hasattr(bul.data, 'shade_auto_smooth') else None
+    parts['bullet'] = bul
+    for p in parts.values(): p.parent = root
+    return root, parts
+
+LS, LP = build_lipstick()
+BULLET_REST, BULLET_UP = 26 * mm, 50 * mm     # bullet bottom z (hidden in collar / fully up)
+CAP_ON = 0.0
+def lipstick_state(bullet=0.0, cap=0.0, cap_tilt=0.0, show_cap=True):
+    """bullet 0..1 (down..up). cap = lift in metres."""
+    LP['bullet'].location.z = lerp(BULLET_REST, BULLET_UP, bullet)
+    for k in ('cap', 'capband'):
+        LP[k].location = (0, 0, cap); LP[k].rotation_euler = (0, cap_tilt, 0); LP[k].hide_render = not show_cap
+LIPSTICK_TIP = BULLET_UP + 26 * mm   # top of the bullet when up (local z)
+
+# ------------------------------------------------------------------ MODEL: vault set (pedestal, dome, lasers, velvet)
+def build_vault():
+    objs = {}
+    objs['plinth'] = lathe('Plinth', [(0, -900), (64, -900), (64, -14), (70, -12), (70, -2), (68, 0), (0, 0)], material=M['plinth'])
+    objs['dome'] = lathe('Dome', [(52, 0), (52, 95)] + [(52 * math.cos(t), 95 + 52 * math.sin(t)) for t in
+                         [i * math.pi / 2 / 12 for i in range(1, 13)]] + [(0, 147.5), (0, 145.5)] +
+                         [(50 * math.cos(t), 95 + 50 * math.sin(t)) for t in [i * math.pi / 2 / 12 for i in range(12, 0, -1)]] +
+                         [(50, 95), (50, 0)], closed=True, material=M['glass'])
+    objs['knob'] = lathe('Knob', [(0, 147), (5, 147), (6, 151), (5, 155), (0, 156)], material=M['gold'])
+    objs['knob'].parent = objs['dome']
+    # velvet curtain behind
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=160, y_subdivisions=8, size=3.0)
+    cur = bpy.context.object; cur.name = 'Curtain'; cur.rotation_euler = (math.radians(90), 0, 0); cur.location = (0, 0.9, 0.3)
+    tex = bpy.data.textures.new('folds', 'WOOD'); tex.wood_type = 'BANDS'; tex.noise_basis_2 = 'SIN'; tex.noise_scale = 0.12
+    d = cur.modifiers.new('folds', 'DISPLACE'); d.texture = tex; d.strength = 0.08; d.direction = 'Z'; d.texture_coords = 'LOCAL'
+    cur.modifiers.new('sub', 'SUBSURF').levels = 1
+    cur.data.materials.append(M['velvet']); bpy.ops.object.shade_smooth()
+    objs['curtain'] = cur
+    bpy.ops.mesh.primitive_plane_add(size=6, location=(0, 0, -0.9)); objs['floor'] = bpy.context.object
+    objs['floor'].data.materials.append(M['floor'])
+    return objs
+
+def build_lasers(clear_path=()):
+    """Static red beams in front of the dome. Beams move up/down until the hand path has clearance."""
+    specs = [  # (y, z at x=0, slope dz/dx)
+        (-0.11, 0.05, 0.35), (-0.11, 0.17, -0.30), (-0.17, 0.10, -0.15), (-0.17, 0.22, 0.25),
+        (-0.24, 0.03, 0.10), (-0.24, 0.15, -0.40), (-0.30, 0.20, 0.05), (-0.30, 0.08, 0.45),
+    ]
+    beams = []
+    for i, (y, z0, s) in enumerate(specs):
+        def dist(z0):
+            best = 9
+            for p in clear_path:
+                zline = z0 + s * p.x
+                if abs(p.y - y) < 0.03: best = min(best, abs(p.z - zline))
+            return best
+        k = 0
+        while dist(z0) < 0.045 and k < 40: z0 += 0.006 if i % 2 else -0.006; k += 1
+        p1 = Vector((-0.6, y, z0 - 0.6 * s)); p2 = Vector((0.6, y, z0 + 0.6 * s))
+        cd = bpy.data.curves.new(f'beam{i}', 'CURVE'); cd.dimensions = '3D'; cd.bevel_depth = 0.35 * mm; cd.bevel_resolution = 2
+        sp = cd.splines.new('POLY'); sp.points.add(1)
+        sp.points[0].co = (*p1, 1); sp.points[1].co = (*p2, 1)
+        ob = link(bpy.data.objects.new(f'Beam{i}', cd)); ob.data.materials.append(M['laser'])
+        ob.visible_shadow = False
+        beams.append(ob)
+    return beams
+
+# ------------------------------------------------------------------ MODEL: gloved hand (blockout). Fingers point +Y, palm down -Z.
+def capsule(name, r, length, material):
+    prof = [(0, 0)] + [(r * math.sin(t), r - r * math.cos(t)) for t in [i * math.pi / 2 / 6 for i in range(1, 7)]] + \
+           [(r * math.cos(t), length - r + r * math.sin(t)) for t in [i * math.pi / 2 / 6 for i in range(0, 7)]]
+    return lathe(name, [(p[0] / mm, p[1] / mm) for p in prof], segs=32, material=material)
+
+def build_hand(name):
+    root = link(bpy.data.objects.new(name, None))
+    palm = lathe(name + '_palm', [(0, -50), (22, -48), (26, -30), (26, 30), (22, 44), (0, 46)], segs=48, material=M['glove'])
+    palm.rotation_euler = (math.radians(-90), 0, 0); palm.scale = (1, 0.42, 1); palm.parent = root
+    cuff = lathe(name + '_cuff', [(0, -260), (30, -260), (30, -60), (24, -40), (0, -40)], segs=48, material=M['glove'])
+    cuff.rotation_euler = (math.radians(-90), 0, 0); cuff.scale = (1, 0.7, 1); cuff.parent = root
+    fingers = []
+    for i, (x, ln) in enumerate([(-15, 50), (-5, 58), (5, 56), (15, 46)]):
+        piv = link(bpy.data.objects.new(f'{name}_k{i}', None)); piv.parent = root; piv.location = (x * mm, 42 * mm, 0)
+        f = capsule(f'{name}_f{i}', 4.8 * mm, ln * mm, M['glove']); f.parent = piv
+        f.rotation_euler = (math.radians(-90), 0, 0)
+        fingers.append(piv)
+    piv = link(bpy.data.objects.new(f'{name}_kt', None)); piv.parent = root; piv.location = (-24 * mm, 0, -4 * mm)
+    piv.rotation_euler = (0, 0, math.radians(40))
+    th = capsule(f'{name}_thumb', 5.5 * mm, 50 * mm, M['glove']); th.parent = piv; th.rotation_euler = (math.radians(-90), 0, 0)
+    fingers.append(piv)
+    return root, fingers
+
+def pose_hand(root, fingers, pos, fwd, curl=0.15, up=(0, 0, 1)):
+    """Place hand at pos, fingers along fwd, palm normal close to -up. curl 0 (flat) .. 1 (fist)."""
+    y = Vector(fwd).normalized(); x = y.cross(Vector(up)).normalized(); z = x.cross(y)
+    root.matrix_world = Matrix.Translation(Vector(pos)) @ Matrix((x, y, z)).transposed().to_4x4()
+    for f in fingers[:4]: f.rotation_euler = (-curl * math.radians(95), 0, 0)
+    fingers[4].rotation_euler = (-curl * math.radians(40), 0, math.radians(40 - 25 * curl))
+
+# ------------------------------------------------------------------ MODEL: stylized lips
+def build_lips():
+    def lip(name, zc, rz, ry, yc, nu=80, nv=40):
+        bm = bmesh.new(); rings = []
+        for i in range(nu):
+            u = -1 + 2 * i / (nu - 1); s = max(0.0, 1 - u * u)
+            ring = []
+            for j in range(nv):
+                v = 2 * math.pi * j / nv
+                ring.append(bm.verts.new((0.026 * u, yc(u, s) + ry(u, s) * math.sin(v), zc(u, s) + rz(u, s) * math.cos(v))))
+            rings.append(ring)
+        for r1, r2 in zip(rings, rings[1:]):
+            for j in range(nv):
+                k = (j + 1) % nv
+                try: bm.faces.new((r1[j], r1[k], r2[k], r2[j]))
+                except ValueError: pass
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+        ob = link(bpy.data.objects.new(name, me))
+        for p in me.polygons: p.use_smooth = True
+        ob.modifiers.new('sub', 'SUBSURF').levels = 1
+        return ob
+    g = lambda u, c, w: math.exp(-((u - c) / w) ** 2)
+    lower = lip('LipLower',
+                zc=lambda u, s: -0.0042 * s ** 0.8,
+                rz=lambda u, s: 0.0044 * s ** 0.55,
+                ry=lambda u, s: 0.0058 * s ** 0.5 + 1e-5,
+                yc=lambda u, s: -0.0018 * s)
+    upper = lip('LipUpper',
+                zc=lambda u, s: 0.0040 * s ** 0.7 + 0.0002 - 0.0011 * g(u, 0, 0.09),
+                rz=lambda u, s: 0.0037 * s ** 0.55 * (1 + 0.22 * g(abs(u), 0.22, 0.12)),
+                ry=lambda u, s: 0.0050 * s ** 0.5 + 1e-5,
+                yc=lambda u, s: -0.0014 * s)
+    # face surface behind (a curved shell), stylized porcelain skin
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=120, y_subdivisions=120, size=0.16)
+    face = bpy.context.object; face.name = 'Face'; face.rotation_euler = (math.radians(90), 0, 0)
+    bpy.ops.object.transform_apply(rotation=True)
+    for v in face.data.vertices:
+        x, z = v.co.x, v.co.z
+        v.co.y = 0.0015 + 3.2 * x * x + 1.2 * max(0, -z) ** 2 * 3 + 0.8 * max(0, z) ** 2
+        v.co.y -= 0.0025 * math.exp(-(x / 0.004) ** 2) * math.exp(-((z - 0.012) / 0.006) ** 2)   # philtrum
+    face.data.materials.append(M['skin']); bpy.ops.object.shade_smooth()
+    # lip material: bare satin rose mixed with rouge by an animated sweep mask
+    lm = bpy.data.materials.new('LipPaint'); lm.use_nodes = True; nt = lm.node_tree; nd = nt.nodes
+    bare = nd['Principled BSDF']; out = nd['Material Output']
+    for k, v in {'Base Color': (0.42, 0.13, 0.13, 1), 'Roughness': 0.5}.items(): bare.inputs[k].default_value = v
+    red = nd.new('ShaderNodeBsdfPrincipled')
+    for k, v in {'Base Color': ROUGE, 'Roughness': 0.22, 'Coat Weight': 0.35, 'Coat Roughness': 0.15}.items():
+        if k in red.inputs: red.inputs[k].default_value = v
+    tc = nd.new('ShaderNodeTexCoord'); sep = nd.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sep.inputs[0])
+    def val(name):
+        n = nd.new('ShaderNodeValue'); n.name = name; n.label = name; return n
+    xl, xu = val('XL'), val('XU')
+    def math_node(op, i0, i1, clamp=True):
+        n = nd.new('ShaderNodeMath'); n.operation = op; n.use_clamp = clamp
+        for k, s in enumerate((i0, i1)):
+            if isinstance(s, (int, float)): n.inputs[k].default_value = s
+            else: nt.links.new(s, n.inputs[k])
+        return n.outputs[0]
+    soft = 0.0025
+    # lower lip: painted where x < XL ; upper: where x > XU (strokes go left->right, then right->left)
+    low = math_node('DIVIDE', math_node('SUBTRACT', xl.outputs[0], sep.outputs['X'], False), soft)
+    up = math_node('DIVIDE', math_node('SUBTRACT', sep.outputs['X'], xu.outputs[0], False), soft)
+    is_up = math_node('GREATER_THAN', sep.outputs['Z'], 0.0002)
+    is_low = math_node('SUBTRACT', 1.0, is_up)
+    mask = math_node('ADD', math_node('MULTIPLY', low, is_low), math_node('MULTIPLY', up, is_up))
+    mix = nd.new('ShaderNodeMixShader'); nt.links.new(mask, mix.inputs[0])
+    nt.links.new(bare.outputs[0], mix.inputs[1]); nt.links.new(red.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs['Surface'])
+    for ob in (lower, upper): ob.data.materials.append(lm)
+    return {'lower': lower, 'upper': upper, 'face': face, 'XL': xl, 'XU': xu}
+
+# ------------------------------------------------------------------ KISS PRINT texture (for the evidence shot)
+def kiss_texture(path):
+    """Procedural lip print with streaks, RGBA. Made with numpy, no external asset."""
+    import numpy as np
+    w, h = 768, 512; yy, xx = np.mgrid[0:h, 0:w]; u = (xx - w / 2) / (w / 2); v = (yy - h / 2) / (h / 2)
+    s = np.clip(1 - u * u, 0, 1)
+    upper = (v < 0) & (-v < 0.55 * s ** 0.7 - 0.12 * np.exp(-(u / 0.1) ** 2)) & (-v > 0.03)
+    lower = (v >= 0) & (v < 0.62 * s ** 0.8) & (v > 0.04 * s)
+    m = (upper | lower).astype(float)
+    rng = np.random.default_rng(3)
+    streak = np.zeros(w);
+    for _ in range(70): c = rng.uniform(-1, 1); streak += np.exp(-((np.linspace(-1, 1, w) - c) / rng.uniform(0.004, 0.012)) ** 2)
+    streak = np.clip(streak, 0, 1)[None, :] * np.abs(np.sin(v * 3.0)) ** 0.5
+    noise = rng.random((h, w)) * 0.35
+    alpha = np.clip(m * (1.0 - 0.5 * streak - 0.6 * noise), 0, 1)
+    img = bpy.data.images.new('kiss', w, h, alpha=True)
+    px = np.zeros((h, w, 4)); px[..., 0] = 0.30; px[..., 1] = 0.0; px[..., 2] = 0.01; px[..., 3] = alpha
+    img.pixels.foreach_set(px[::-1].ravel().astype(np.float32))
+    return img
+
+def build_kiss_decal(dome_r=0.0525, z=0.105, angle=-0.25):
+    img = kiss_texture(None)
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=40, y_subdivisions=4, size=1)
+    ob = bpy.context.object; ob.name = 'Kiss'
+    # wrap the 54 x 36 mm plane on the dome cylinder, facing -y
+    for vtx in ob.data.vertices:
+        x, y = vtx.co.x * 0.054, vtx.co.y * 0.036; th = x / dome_r + angle
+        vtx.co = (dome_r * math.sin(th), -dome_r * math.cos(th), z + y)
+    m = bpy.data.materials.new('KissMat'); m.use_nodes = True; nt = m.node_tree; nd = nt.nodes
+    b = nd['Principled BSDF']; b.inputs['Base Color'].default_value = (0.30, 0.0, 0.01, 1); b.inputs['Roughness'].default_value = 0.35
+    t = nd.new('ShaderNodeTexImage'); t.image = img
+    nt.links.new(t.outputs['Alpha'], b.inputs['Alpha'])
+    m.blend_method = 'HASHED' if hasattr(m, 'blend_method') else None
+    ob.data.materials.append(m)
+    return ob
+
+# ------------------------------------------------------------------ LIGHT
+world = bpy.data.worlds.new('W'); sc.world = world; world.use_nodes = True
+world.node_tree.nodes['Background'].inputs[0].default_value = (0.002, 0.0, 0.0005, 1)
+def hdri_world():
+    nt = world.node_tree; nd = nt.nodes; bg = nd['Background']
+    env = nd.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(os.path.join(HERE, '..', 'assets', 'photo_studio_01_2k.hdr'))
+    nt.links.new(env.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = HDRI
+    dark = nd.new('ShaderNodeBackground'); dark.inputs[0].default_value = (0.002, 0.0, 0.0005, 1)
+    lp = nd.new('ShaderNodeLightPath'); mx = nd.new('ShaderNodeMixShader')
+    nt.links.new(lp.outputs['Is Camera Ray'], mx.inputs[0]); nt.links.new(bg.outputs[0], mx.inputs[1]); nt.links.new(dark.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], nd['World Output'].inputs['Surface'])
+hdri_world()
+
+def texture(m, folder, scale=1.0, tint=(1, 1, 1, 1), bump=0.3):
+    """Poly Haven PBR maps (CC0) onto a material; tint multiplies the diffuse map."""
+    if not TEX: return
+    nt = m.node_tree; nd = nt.nodes; b = nd['Principled BSDF']; base = os.path.join(HERE, '..', 'assets', folder)
+    tc = nd.new('ShaderNodeTexCoord'); mp = nd.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (scale,) * 3
+    nt.links.new(tc.outputs['Object'], mp.inputs[0])
+    def img(suffix, data):
+        t = nd.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(base, f'{folder}_{suffix}_2k.jpg'))
+        if data: t.image.colorspace_settings.name = 'Non-Color'
+        t.projection = 'BOX'; t.projection_blend = 0.3; nt.links.new(mp.outputs[0], t.inputs[0]); return t
+    d = img('diff', False); mul = nd.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'
+    mul.inputs['Factor'].default_value = 1.0; mul.inputs[7].default_value = tint
+    nt.links.new(d.outputs[0], mul.inputs[6]); nt.links.new(mul.outputs[2], b.inputs['Base Color'])
+    r = img('rough', True); nt.links.new(r.outputs[0], b.inputs['Roughness'])
+    n = img('nor_gl', True); nm = nd.new('ShaderNodeNormalMap'); nm.inputs[0].default_value = bump
+    nt.links.new(n.outputs[0], nm.inputs[1]); nt.links.new(nm.outputs[0], b.inputs['Normal'])
+def area(name, loc, size, energy, color=(1, 1, 1), target=(0, 0, 0.06)):
+    ld = bpy.data.lights.new(name, 'AREA'); ld.size = size; ld.energy = energy; ld.color = color
+    ob = link(bpy.data.objects.new(name, ld)); look_at(ob, loc, target); return ob
+def spot(name, loc, energy, angle, color=(1, 0.9, 0.8), target=(0, 0, 0.0)):
+    ld = bpy.data.lights.new(name, 'SPOT'); ld.energy = energy; ld.spot_size = math.radians(angle); ld.spot_blend = 0.6
+    ld.color = color; ld.shadow_soft_size = 0.05
+    ob = link(bpy.data.objects.new(name, ld)); look_at(ob, loc, target); return ob
+
+def lights_vault():
+    spot('Museum', (0.0, -0.05, 0.9), 60 * KEY, 22)                                    # top spot on the dome
+    area('RimL', (-0.5, 0.45, 0.45), 0.6, 40, (1, 0.08, 0.07))                         # red rims from behind
+    area('RimR', (0.55, 0.4, 0.25), 0.6, 30, (1, 0.1, 0.08))
+    area('Fill', (0.4, -0.8, 0.3), 1.0, 6 * KEY, (1, 0.8, 0.75))
+    area('CurtainWash', (0, 0.3, 0.9), 1.5, WASH, (1, 0.12, 0.12), target=(0, 0.9, 0.1))
+
+def lights_macro(target=(0, 0, 0.05)):
+    area('Key', (-0.25, -0.3, 0.3), 0.35, 9 * KEY, (1, 0.86, 0.78), target)
+    area('RimL', (-0.25, 0.25, 0.2), 0.3, 18, (1, 0.08, 0.07), target)
+    area('RimR', (0.28, 0.2, 0.25), 0.3, 22, (1, 0.12, 0.1), target)
+    area('Strip', (0.25, -0.12, 0.08), 0.06, 3 * KEY, (1, 0.9, 0.85), target)     # vertical reflection strip on lacquer
+    area('CurtainWash', (0, 0.3, 0.9), 1.5, WASH, (1, 0.12, 0.12), target=(0, 0.9, 0.1))
+
+texture(M['velvet'], 'velour_velvet', 6.0, (1.0, 0.05, 0.08, 1), 0.5)
+texture(M['plinth'], 'marble_01', 4.0, (0.08, 0.02, 0.025, 1), 0.2)
+texture(M['glove'], 'crepe_satin', 20.0, (0.03, 0.03, 0.035, 1), 0.3)
+
+# ------------------------------------------------------------------ CAMERA
+cd = bpy.data.cameras.new('Cam'); cd.lens = 50; cd.sensor_fit = 'VERTICAL'; cd.sensor_height = 24 * 1.5
+cam = link(bpy.data.objects.new('Cam', cd)); sc.camera = cam
+cd.clip_start = 0.005
+def dof(dist, fstop):
+    cd.dof.use_dof = True; cd.dof.focus_distance = dist; cd.dof.aperture_fstop = fstop
+def place_cam(pos, tgt, lens, fstop=4.0, focus=None):
+    cd.lens = lens; look_at(cam, pos, tgt)
+    dof(focus if focus else (Vector(tgt) - Vector(pos)).length, fstop)
+
+# ------------------------------------------------------------------ SHOTS (each: build set, return animate(f))
+DOME_Z = 0.0
+HAND_PATH = [Vector(p) for p in [(0.42, -0.55, 0.20), (0.22, -0.34, 0.16), (0.10, -0.20, 0.135), (0.05, -0.10, 0.12)]]
+def path_point(t):
+    t = min(1, max(0, t)) * (len(HAND_PATH) - 1); i = min(int(t), len(HAND_PATH) - 2); u = t - i
+    p0 = HAND_PATH[max(0, i - 1)]; p1 = HAND_PATH[i]; p2 = HAND_PATH[i + 1]; p3 = HAND_PATH[min(len(HAND_PATH) - 1, i + 2)]
+    return 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3)
+CLEAR = [path_point(i / 60) for i in range(61)]
+
+def shot_vault():
+    V = build_vault(); build_lasers(CLEAR); lights_vault(); lipstick_state()
+    def anim(f):
+        u = ease(f / 89)
+        place_cam(vlerp((0.06, -1.05, 0.16), (0.02, -0.72, 0.12), u), (0, 0, 0.085), 50, 5.6)
+    return anim
+
+def shot_glove():
+    V = build_vault(); build_lasers(CLEAR); lights_vault(); lipstick_state()
+    hand, fing = build_hand('HandB')
+    def anim(f):
+        t = ease(f / 104) * 0.92
+        p = path_point(t); d = path_point(min(1, t + 0.03)) - path_point(max(0, t - 0.03))
+        tilt = math.sin(f / 104 * math.pi * 2) * 0.25          # rolls a little to slip between beams
+        pose_hand(hand, fing, p, d, curl=0.1, up=(tilt, 0, 1))
+        tgt = vlerp((0.2, -0.3, 0.15), (0.06, -0.12, 0.12), ease(f / 104))
+        place_cam(vlerp((0.34, -0.78, 0.24), (0.24, -0.52, 0.2), ease(f / 104)), tgt, 65, 2.8, focus=(p - cam.location).length if f else None)
+        cd.dof.focus_distance = (p - cam.location).length
+    return anim
+
+def shot_heist():
+    V = build_vault(); build_lasers(CLEAR); lights_vault(); lipstick_state()
+    hA, fA = build_hand('HandA'); hB, fB = build_hand('HandB')
+    dome = V['dome']
+    def anim(f):
+        # 0-14 hand A comes onto the knob, 14-50 lifts the dome away (up and out of frame)
+        lift = ease(seg(f, 14, 50)) * 0.42
+        dome.location = (0, 0, lift)
+        pa = vlerp((0.0, -0.06, 0.37), (0.0, -0.03, 0.172), ease(seg(f, 0, 14))) + Vector((0, 0, lift))
+        pose_hand(hA, fA, pa, (0, 1, -0.25), curl=0.55)
+        # 46-66 hand B reaches in, grabs at 66, 66-89 lifts the lipstick up and out
+        reach = ease_out(seg(f, 46, 66)); up = ease(seg(f, 68, 89)) * 0.35
+        grip = Vector((0.018, -0.005, 0.03))
+        pb = vlerp((0.35, -0.35, 0.16), grip, reach) + Vector((0, 0, up))
+        pose_hand(hB, fB, pb, (-1, 0.35, -0.1), curl=0.15 + 0.6 * ease(seg(f, 62, 68)), up=(0, -0.3, 1))
+        LS.location = (0, 0, up)
+        place_cam(vlerp((0.0, -0.62, 0.12), (0.0, -0.50, 0.12), ease(f / 89)), (0, 0, 0.09), 55, 4.0)
+    return anim
+
+def shot_uncap():
+    V = build_vault(); V['plinth'].hide_render = True; V['dome'].hide_render = True; V['floor'].hide_render = True
+    lights_macro(); hB, fB = build_hand('HandB')
+    LS.rotation_euler = (0, 0, math.radians(20))
+    def anim(f):
+        c = ease(seg(f, 14, 58)); lipstick_state(cap=c * 0.09, cap_tilt=c * 0.35)
+        pose_hand(hB, fB, (0.03, 0.0, 0.012), (-1, -0.15, 0), curl=0.75, up=(0, -1, 0.2))
+        a_ = math.radians(lerp(-18, 6, ease(f / 74)))
+        pos = Vector((0.24 * math.sin(a_), -0.24 * math.cos(a_), lerp(0.06, 0.075, ease(f / 74))))
+        place_cam(pos, (0, 0, lerp(0.07, 0.085, ease(f / 74))), 70, 2.8)
+    return anim
+
+def shot_twist():
+    V = build_vault(); V['plinth'].hide_render = True; V['dome'].hide_render = True; V['floor'].hide_render = True
+    lights_macro((0, 0, 0.065))
+    def anim(f):
+        b = ease(seg(f, 8, 100)); lipstick_state(bullet=b, show_cap=False)
+        LS.rotation_euler = (0, 0, math.radians(lerp(-40, 70, ease(f / 119))))
+        LP['base'].rotation_euler = (0, 0, math.radians(-200 * b))   # the twist
+        z = lerp(0.045, 0.085, ease(f / 119))
+        a_ = math.radians(lerp(10, -12, ease(f / 119)))
+        place_cam((0.2 * math.sin(a_), -0.2 * math.cos(a_), z + 0.012), (0, 0, z), 100, 3.2)
+    return anim
+
+def shot_lips():
+    V = build_vault()
+    for k in ('plinth', 'dome', 'floor'): V[k].hide_render = True
+    lights_macro((0, 0, 0)); L = build_lips(); lipstick_state(bullet=1.0, show_cap=False)
+    for ob in sc.objects:   # move lights for the lip scale
+        if ob.type == 'LIGHT' and ob.name != 'CurtainWash': ob.location *= 0.8; ob.data.energy *= 0.3
+    LT = LIPSTICK_TIP - 2 * mm
+    def front(u, lower):
+        s = max(0.0, 1 - u * u)
+        if lower: return Vector((0.026 * u, -0.0018 * s - (0.0058 * s ** 0.5), -0.0042 * s ** 0.8 + 0.0018 * s))
+        return Vector((0.026 * u, -0.0014 * s - (0.0050 * s ** 0.5), 0.0040 * s ** 0.7 - 0.0012 * s))
+    def place_ls(contact, axis, side):
+        M_ = frame_from_axes(axis, side)
+        LS.matrix_world = Matrix.Translation(contact - Vector(axis).normalized() * LT) @ M_
+    def anim(f):
+        # 0-12 approach, 12-58 lower lip L->R, 58-70 switch, 70-116 upper lip R->L, 116-134 away
+        ax_low = Vector((-0.75, 0.35, 0.45)); ax_up = Vector((-0.75, 0.35, -0.45))
+        if f < 12:
+            c = front(-0.85, True) - ax_low.normalized() * 0.05 * (1 - ease_out(f / 12)); place_ls(c, ax_low, (0, 1, 0))
+            xl, xu = -0.03, 0.03
+        elif f < 58:
+            u = lerp(-0.85, 0.85, ease(seg(f, 12, 58))); place_ls(front(u, True), ax_low, (0, 1, 0)); xl, xu = 0.026 * u, 0.03
+        elif f < 70:
+            t = ease(seg(f, 58, 70)); c = front(0.85, True).lerp(front(0.85, False), t) - Vector((0, 0.012, 0)) * math.sin(t * math.pi)
+            place_ls(c, ax_low.lerp(ax_up, t), (0, 1, 0)); xl, xu = 0.03, 0.03
+        elif f < 116:
+            u = lerp(0.85, -0.85, ease(seg(f, 70, 116))); place_ls(front(u, False), ax_up, (0, 1, 0)); xl, xu = 0.03, 0.026 * u
+        else:
+            t = ease(seg(f, 116, 134)); place_ls(front(-0.85, False) - ax_up.normalized() * 0.08 * t, ax_up, (0, 1, 0))
+            xl, xu = 0.03, -0.03
+        L['XL'].outputs[0].default_value = xl; L['XU'].outputs[0].default_value = xu
+        a_ = math.radians(lerp(-30, -20, ease(f / 134)))
+        d = lerp(0.20, 0.16, ease(f / 134))
+        place_cam((d * math.sin(a_), -d * math.cos(a_), 0.02), (0.002, 0, -0.001), 90, 4.0)
+    return anim
+
+def shot_evidence():
+    V = build_vault(); build_lasers(CLEAR); lights_vault(); LS.hide_render = True
+    for ob in LP.values(): ob.hide_render = True
+    build_kiss_decal()
+    def anim(f):
+        u = ease(f / 59)
+        place_cam(vlerp((-0.13, -0.50, 0.15), (-0.07, -0.34, 0.12), u), vlerp((0, 0, 0.10), (0.005, -0.04, 0.105), u), 70, 4.0,
+                  focus=(Vector((0.01, -0.05, 0.105)) - cam.location).length if f else None)
+        cd.dof.focus_distance = (Vector((0.01, -0.05, 0.105)) - cam.location).length
+    return anim
+
+def shot_endcard():
+    lights_macro((0, 0, 0.05)); sc.render.film_transparent = True
+    lipstick_state(bullet=1.0, show_cap=False)
+    LS.rotation_euler = (0, math.radians(0), math.radians(-25))
+    def anim(f):
+        place_cam((0.0, -0.36, 0.10), (0, 0, 0.052), 85, 8.0)
+    return anim
+
+anim = globals()['shot_' + a.shot]()
+
+# ------------------------------------------------------------------ RENDER SETTINGS
+sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'
+cy.samples = a.samples; cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.03
+cy.use_denoising = True
+try: cy.denoiser = 'OPENIMAGEDENOISE'
+except Exception: pass
+cy.max_bounces = 8; cy.transmission_bounces = 8; cy.glossy_bounces = 4; cy.diffuse_bounces = 2
+cy.caustics_reflective = False; cy.caustics_refractive = False
+cy.seed = 0; cy.use_animated_seed = False
+sc.render.use_persistent_data = True
+sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, H, a.pct
+sc.render.fps = FPS
+vs = sc.view_settings; vs.exposure = EXPOSURE
+try: vs.view_transform = 'Standard'; vs.look = 'None'
+except TypeError: pass
+sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
+
+if a.save: anim(a.start); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.save))
+os.makedirs(a.out, exist_ok=True)
+for f in range(a.start, min(END, NF - 1) + 1, a.step):
+    path = os.path.join(a.out, f'f{f:04d}.png')
+    if os.path.exists(path): continue
+    t0 = time.time(); anim(f); bpy.context.view_layer.update(); sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    print(f'{a.shot} frame {f} {time.time() - t0:.1f}s', flush=True)
