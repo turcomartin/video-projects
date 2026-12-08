@@ -52,7 +52,7 @@ KEY = float(os.environ.get('KEY', 1.0))   # multiplies all key/fill light power
 WASH = float(os.environ.get('WASH', 2.5))    # red light on the velvet curtain
 HDRI = float(os.environ.get('HDRI', 0.15)) # studio HDRI, seen only in reflections
 TEX = os.environ.get('TEX', '0') == '1'
-LIPS_LIGHT = float(os.environ.get('LIPS_LIGHT', 0.3))    # Poly Haven textures (off for previz)
+LIPS_LIGHT = float(os.environ.get('LIPS_LIGHT', 0.22))    # Poly Haven textures (off for previz)
 
 if a.shot not in SHOTS: sys.exit(f'unknown shot {a.shot}')
 NF = SHOTS[a.shot][0]
@@ -520,8 +520,8 @@ def shot_lips():
             t = ease(seg(f, 116, 134)); place_ls(L.contact(U0, False) - ax_up.normalized() * 0.08 * t, ax_up); xl, xu = 0.03, -0.03
         L.XL.outputs[0].default_value = xl; L.XU.outputs[0].default_value = xu
         a_ = math.radians(lerp(-28, -18, ease(f / 134)))
-        d = lerp(0.20, 0.165, ease(f / 134))
-        place_cam((d * math.sin(a_), -d * math.cos(a_), 0.002), (-0.004, -0.006, -0.004), 85, 4.0)
+        d = lerp(0.225, 0.195, ease(f / 134))
+        place_cam((d * math.sin(a_), -d * math.cos(a_), 0.002), (0.0, -0.006, -0.004), 85, 4.0)
     return anim
 
 def shot_evidence():
