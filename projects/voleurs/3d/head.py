@@ -73,8 +73,9 @@ class Head:
         # the head's own inner lip roll: push it deep into the mouth so it cannot show in the parted gap
         w_reg = w.copy()
         hide = (w > 0.5) & (layer < 0.98)
-        V[hide, 1] += 0.012
-        self.hide = hide
+        slit = hide & (np.abs(xm) < LM.W) & (np.abs(zm) < 3.0)   # slit edges: moved onto the lip surface below (lips touch)
+        V[hide & ~slit, 1] += 0.012                              # rest of the inner roll: deep inside the mouth
+        self.hide = hide; self.slit = slit
         w *= (layer >= 0.98)
         w *= (np.abs(xm) < 49) * (zm > -49) * (zm < 39)
         sel = w > 0
@@ -86,6 +87,7 @@ class Head:
         self._target_y = target_y
         ty = target_y(xm[sel], zm[sel])
         V[sel, 1] = V[sel, 1] * (1 - w[sel]) + ty * w[sel]
+        V[slit, 1] = target_y(xm[slit], zm[slit]) + 0.0004 + 0.0012 * (np.abs(xm[slit]) > LM.W - 6)   # just behind the front surface
         # move the head so the mouth centre is at the origin (same place as the lips-only model)
         j0 = int(np.argmin(np.abs(xs))); i0 = int(np.argmin(np.abs(zs - 4.0)))
         self.dy = float(target_y(np.array([0.0]), np.array([4.0]))[0]) - Y[i0, j0] * 1e-3
@@ -96,8 +98,8 @@ class Head:
             vals = np.zeros(n, np.float32)
             vals[sel] = _bilinear(np.asarray(arr, float), xs, zs, xm[sel], zm[sel]) * (w_reg[sel] > 0.98 if k in ('lip', 'inner', 'teeth', 'nostril', 'crease') else 1)
             if k == 'upper': vals[sel] = (zm[sel] > np.interp(xm[sel], xs, m[0])).astype(np.float32)
-            if k == 'inner': vals[self.hide] = 1.0          # the mouth opening of the head reads as a dark line
-            if k in ('lip', 'teeth', 'wet'): vals[self.hide] = 0.0
+            if k in ('inner', 'teeth', 'wet'): vals[self.hide] = 0.0
+            if k == 'lip': vals[self.slit] = _bilinear(np.asarray(arr, float), xs, zs, xm[self.slit], zm[self.slit])
             at = me.attributes.new(k, 'FLOAT', 'POINT'); at.data.foreach_set('value', vals)
         me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool))
         self.ob = link(bpy.data.objects.new('Head', me))

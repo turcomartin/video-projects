@@ -100,7 +100,7 @@ def shape():
     wet = lip * (np.exp(-np.clip(Z - mu, 0, None) / 1.0) * (Z > m) + np.exp(-np.clip(ml - Z, 0, None) / 1.0) * (Z <= m))
     lineu = np.arctan2(X, np.abs(Z - m) + 18)
     tlip = np.where(Z > m, tu, tl)
-    crease = np.exp(-((Z - m) / 0.4) ** 2) * np.clip(s * 6, 0, 1) * (gap.max() < 0.08 if np.ndim(gap) else 1)
+    crease = 0.55 * np.exp(-((Z - m) / 0.3) ** 2) * np.clip(s * 6, 0, 1) * (gap.max() < 0.08 if np.ndim(gap) else 1)
     attrs = {'crease': crease, 'lip': lip, 'upper': upper, 'inner': inner, 'teeth': teeth_f, 'wet': wet, 'lineu': lineu,
              'tlip': tlip, 'nostril': nostril}
     return xs, zs, X, Y, Z, m, attrs
