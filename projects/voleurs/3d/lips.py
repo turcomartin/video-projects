@@ -34,7 +34,9 @@ def shape():
     # mouth line: gull wing (tubercle pushes it down at the centre)
     t = np.clip(ax / W, 0, 1)
     # v5 proportions from the client reference (front view): upper 0.36 W, lower 0.53 W, bow peaks at 0.235 W
-    m = -0.04 * W * t ** 2 - 0.5 * g(X, 0, 4) * s                 # nearly straight mouth line, small tubercle dip
+    # mouth line = the CC0 head's own slit (measured), so only one dark line shows
+    m = np.interp(np.abs(X), [0, 4, 8, 12, 16, 18, 20, 24, 26, 28, 30, 40, 80],
+                  [0, 0, 0.4, 0.8, 1.0, 1.0, 0.6, 0.2, 0.0, -0.4, -0.8, -2.0, -2.0])
     # borders: tapered wedge corners, V-shaped Cupid's bow dip
     tp = 0.235
     side = np.clip((1 - t) / (1 - tp), 0, None) ** 0.95             # near-straight run from the peak to a sharp corner
@@ -171,7 +173,7 @@ class Lips:
         L.new(tc.outputs['Object'], pores.inputs['Vector'])
         hgt = op('ADD', op('MULTIPLY', linesF, lines_amt, False),
                  op('MULTIPLY', pores.outputs['Fac'], op('MULTIPLY', op('SUBTRACT', 1.0, lip), 0.55), False), False)
-        bump = nd.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 1.6; bump.inputs['Distance'].default_value = 0.00015
+        bump = nd.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 1.0; bump.inputs['Distance'].default_value = 0.00015
         L.new(hgt, bump.inputs['Height'])
         # skin
         setv(skin, {'Base Color': (0.55, 0.34, 0.27, 1), 'Roughness': 0.46, 'Subsurface Weight': 1.0,
@@ -184,7 +186,7 @@ class Lips:
         red = nd.new('ShaderNodeBsdfPrincipled')
         L.new(mixc(op('MULTIPLY', linesF, 0.35), MATTE_RED, (0.12, 0.0, 0.006, 1)), red.inputs['Base Color'])
         # matte upper lip, satin lower lip (reference)
-        L.new(op('ADD', op('MULTIPLY', up, 0.35), 0.35), red.inputs['Roughness'])   # glints in the lower-lip lines
+        L.new(op('ADD', op('MULTIPLY', up, 0.25), 0.5), red.inputs['Roughness'])   # glints in the lower-lip lines
         setv(red, {'Roughness': 0.75, 'Specular IOR Level': 0.15, 'Sheen Weight': 0.4, 'Sheen Roughness': 0.5,
                    'Sheen Tint': (1, 0.3, 0.3, 1), 'Subsurface Weight': 0.0})
         # wet band inside the lips (not under the lipstick)

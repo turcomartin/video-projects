@@ -460,13 +460,17 @@ def shot_heist():
         dome.location = (0, 0, lift)
         arrive = 1 - ease_out(seg(f, 0, 12))
         pinch_from_above(gA, (0, 0, 0.151 + lift), 0.028, open_=arrive, approach=Vector((0.06, -0.02, 0.18)) * arrive)
-        # 44-64 hand B comes down from the top right, pinches the cap at 64, 68-89 lifts the lipstick out
-        arriveB = 1 - ease_out(seg(f, 44, 64)); up = ease(seg(f, 68, 89)) * 0.35
+        # 42-62 hand B slides in from the right, 58-66 thumb + index close on the cap, hold, 72-89 lifts it out
+        arriveB = 1 - ease_out(seg(f, 42, 62)); up = ease(seg(f, 72, 89)) * 0.16
         LS.location = (0, 0, up)
         gB.ob.hide_render = f < 40
-        pinch_from_above(gB, (0, 0, 0.062 + up), 0.0345, open_=1 - ease(seg(f, 58, 66)),
-                         approach=Vector((0.16, -0.04, 0.25)) * arriveB)
-        place_cam(vlerp((0.0, -0.62, 0.12), (0.0, -0.50, 0.12), ease(f / 89)), (0, 0, 0.09), 55, 4.0)
+        c = Vector((0, 0, 0.066 + up)) + Vector((0.22, 0.0, 0.10)) * arriveB
+        fwd = Vector((-0.30, 0.15, -1)).normalized()
+        gB.pose(wrist_matrix(c - fwd * 0.115, fwd, (0, -1, 0.15)), c, (-1, 0, 0), 0.0345,
+                curl=1.0, open_=1 - ease(seg(f, 58, 66)))
+        k = ease(seg(f, 38, 64))   # push in for the steal
+        place_cam(vlerp(vlerp((0.0, -0.62, 0.12), (0.0, -0.54, 0.12), ease(min(f, 38) / 38)), (0.015, -0.40, 0.11), k),
+                  vlerp(Vector((0, 0, 0.09)), Vector((0.01, 0, 0.075 + up * 0.7)), k), 55, 4.0 + 4.0 * k)
     return anim
 
 def shot_uncap():
