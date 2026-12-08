@@ -49,6 +49,7 @@ Tools: bpy 5.3.1 (Blender as a Python module, Cycles CPU), Remotion 4, ffmpeg.
 | `marble_01` | Poly Haven | CC0 | Pedestal, tinted dark wine |
 | `crepe_satin` | Poly Haven | CC0 | Glove satin |
 | `photo_studio_01` HDRI | Poly Haven | CC0 | Reflections only (camera sees black) |
+| Human Base Meshes v1.4.1 (realistic head) | Blender Studio (download.blender.org) | CC0 | Head for the lips shot; lips grafted from `3d/lips.py` (`3d/head.py`) |
 | Bodoni Moda, Jost | Fontsource (npm) | OFL 1.1 | Wordmark, captions |
 | Music | `music/compose.py` (original, numpy) | Own | Soundtrack |
 | Lipstick, dome, lasers, glove, lips, kiss print | Made in code (`3d/scene.py`) | Own | — |

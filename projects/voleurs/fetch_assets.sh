@@ -10,3 +10,8 @@ for a in velour_velvet marble_01 crepe_satin; do
 done
 get -o assets/photo_studio_01_2k.hdr https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/photo_studio_01_2k.hdr
 echo done
+# Blender Studio "Human Base Meshes" v1.4.1 (CC0): realistic head for the lips shot (3d/head.py)
+mkdir -p assets/hbm
+curl -sfL -o assets/hbm/hbm.zip https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip
+python3 -c "import zipfile; zipfile.ZipFile('assets/hbm/hbm.zip').extractall('assets/hbm')"
+echo done hbm

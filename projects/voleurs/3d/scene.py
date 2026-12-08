@@ -52,7 +52,7 @@ KEY = float(os.environ.get('KEY', 1.0))   # multiplies all key/fill light power
 WASH = float(os.environ.get('WASH', 2.5))    # red light on the velvet curtain
 HDRI = float(os.environ.get('HDRI', 0.15)) # studio HDRI, seen only in reflections
 TEX = os.environ.get('TEX', '0') == '1'
-LIPS_LIGHT = float(os.environ.get('LIPS_LIGHT', 0.22))    # Poly Haven textures (off for previz)
+LIPS_LIGHT = float(os.environ.get('LIPS_LIGHT', 1.0))    # Poly Haven textures (off for previz)
 
 if a.shot not in SHOTS: sys.exit(f'unknown shot {a.shot}')
 NF = SHOTS[a.shot][0]
@@ -497,9 +497,17 @@ def shot_twist():
 def shot_lips():
     V = build_vault()
     for k in ('plinth', 'dome', 'floor'): V[k].hide_render = True
-    lights_macro((0, -0.008, 0)); L = Lips(ROUGE, link); lipstick_state(bullet=1.0, show_cap=False)
-    for ob in sc.objects:   # lights for the lip scale
-        if ob.type == 'LIGHT' and ob.name != 'CurtainWash': ob.location *= 0.8; ob.data.energy *= LIPS_LIGHT
+    if os.environ.get('HEAD', '1') == '1':           # CC0 head + grafted lips (default)
+        from head import Head
+        L = Lips(ROUGE, link, mesh=False); Hd = Head(link, L); L.contact = Hd.contact
+    else:
+        L = Lips(ROUGE, link)
+    lipstick_state(bullet=1.0, show_cap=False)
+    # moody beauty light: one soft key from above and the side, cheeks and chin fall off; red rim; faint fill
+    t = (0, -0.01, 0)
+    area('Key', (-0.16, -0.20, 0.20), 0.12, 2.2 * LIPS_LIGHT, (1, 0.9, 0.82), t)
+    area('RimR', (0.20, 0.14, 0.05), 0.10, 0.5 * LIPS_LIGHT, (1, 0.12, 0.1), t)
+    area('Fill', (0.10, -0.30, -0.05), 0.30, 0.25 * LIPS_LIGHT, (1, 0.85, 0.8), t)
     LT = LIPSTICK_TIP - 1.5 * mm
     def place_ls(contact, axis):
         LS.matrix_world = Matrix.Translation(contact - Vector(axis).normalized() * LT) @ frame_from_axes(axis, (0, 1, 0))
@@ -520,8 +528,9 @@ def shot_lips():
             t = ease(seg(f, 116, 134)); place_ls(L.contact(U0, False) - ax_up.normalized() * 0.08 * t, ax_up); xl, xu = 0.03, -0.03
         L.XL.outputs[0].default_value = xl; L.XU.outputs[0].default_value = xu
         a_ = math.radians(lerp(-28, -18, ease(f / 134)))
-        d = lerp(0.225, 0.195, ease(f / 134))
-        place_cam((d * math.sin(a_), -d * math.cos(a_), 0.002), (0.0, -0.006, -0.004), 85, 4.0)
+        d = lerp(0.23, 0.21, ease(f / 134))   # frame: nose at the top, chin at the bottom
+        place_cam((d * math.sin(a_), -d * math.cos(a_), 0.0), (0.0, -0.008, -0.006), 70, 11.0)
+        cd.dof.focus_distance = (Vector((0.0, -0.011, 0.0)) - cam.location).length   # focus on the lip front
     return anim
 
 def shot_evidence():

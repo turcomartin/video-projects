@@ -1,20 +1,27 @@
-"""Realistic woman's lips as one sculpted heightfield of the lower face (lips, philtrum, mouth corners, chin groove).
+"""Realistic adult female lips as one sculpted heightfield of the lower face.
 
 All shape values in mm. The face looks toward -Y. Mouth line centre is at the origin.
-Attributes on the mesh: 'lip' (1 on the vermilion, soft edge), 'upper' (1 above the mouth line).
+v3: changes from the anatomy review (profiles, gull-wing mouth line, tapered and tucked corners,
+lower-lip lobes, white roll, converging philtral columns, separate teeth, mentolabial groove, nose base)
+and from the art-director review (true matte, crisp border, fanned lip lines, wet line, finer pores).
+
+Attributes on the mesh: lip, upper, inner (mouth opening), teeth, wet (wet band), lineu (lip-line angle),
+tlip (0 at the mouth line .. 1 at the border), nostril.
 """
 import math
 import numpy as np
 import bpy
 from mathutils import Vector
 
-W = 25.0          # half mouth width
-MATTE_RED = (0.17, 0.0, 0.008, 1)   # linear; deep blue-red
+W = float(__import__('os').environ.get('MOUTH_W', 28.0))   # half mouth width (28 fits the CC0 head)
+MATTE_RED = (0.14, 0.0, 0.012, 1)   # linear; deep blue-red, opaque matte
 STEP = 0.25       # grid step
-X0, X1, Z0, Z1 = -80.0, 80.0, -62.0, 64.0
+X0, X1, Z0, Z1 = -80.0, 80.0, -100.0, 64.0
 
 
-def _sig(v): return 1 / (1 + np.exp(-v))
+def _sig(v): return 1 / (1 + np.exp(-np.clip(v, -60, 60)))
+def _ss(v): v = np.clip(v, 0, 1); return v * v * (3 - 2 * v)
+def lerp_(a, b, t): return a + (b - a) * t
 
 
 def shape():
@@ -22,59 +29,81 @@ def shape():
     X, Z = np.meshgrid(xs, zs)            # rows = z, cols = x
     ax = np.abs(X)
     s = np.clip(1 - (X / W) ** 2, 0, 1)
-    sw = np.clip(1 - (X / 34) ** 2, 0, 1)
+    sw = np.exp(-(X / 30) ** 2)                                  # smooth falloff to the cheeks (no crease)
     g = lambda v, c, w: np.exp(-((v - c) / w) ** 2)
-    m = -0.9 * (X / W) ** 2 + 0.35 * g(X, 0, 3.0) * s          # mouth line, small tubercle dip
-    U = m + 8.2 * s ** 0.5 + 1.0 * g(ax, 5.4, 3.2) * s - 0.9 * g(X, 0, 2.6)    # upper border, defined but soft Cupid's bow
-    L = m - 11.6 * s ** 0.5                                      # lower border (fuller, wider lower lip)
-    # skin around the lips
+    # mouth line: gull wing (tubercle pushes it down at the centre)
+    m = -0.9 * (X / W) ** 2 - 0.7 * g(X, 0, 4) * s + 0.25 * g(ax, 9, 4) * s
+    # borders: tapered wedge corners, V-shaped Cupid's bow dip
+    U = m + 8.0 * s ** 0.85 + 1.4 * g(ax, 6.0, 3.2) * s - 1.2 * g(X, 0, 2.6)
+    L = m - 11.5 * s ** 0.65
     D = X ** 2 / 105.0                                           # face curvature (mm back from front)
-    up_sk = 3.2 * sw * np.exp(-np.clip(Z - U, 0, None) / 13) \
-        + 0.9 * g(ax, 5.4, 1.9) * np.exp(-np.clip(Z - U, 0, None) / 12) * (Z > U) \
-        - 0.6 * g(X, 0, 2.4) * np.exp(-np.clip(Z - U, 0, None) / 15) * (Z > U)
-    lo_sk = 2.6 * sw * np.exp(-np.clip(L - Z, 0, None) / 6) - 2.2 * g(Z, L - 9.5, 4.0) * np.clip(1 - (X / 26) ** 2, 0, 1) \
-        + 4.0 * g(Z, L - 26, 12) * np.clip(1 - (X / 30) ** 2, 0, 1)
-    nose = 0.0
-    gap = 1.45 * s ** 1.4                                         # lips parted, teeth show
+    # skin falloff follows a smooth border (the real border bends sharply at the corners -> vertical creases)
+    Us = m + 8.0 * np.exp(-(X / 21) ** 2); Ls = m - 11.5 * np.exp(-(X / 21) ** 2)
+    k = 1.5   # smooth max / min (no kink where the two borders cross)
+    above = np.clip(Z - k * np.logaddexp(U / k, Us / k), 0, None)
+    below = np.clip(-k * np.logaddexp(-L / k, -Ls / k) - Z, 0, None)
+    col_c = 5.6 - 0.15 * np.clip(above, 0, 15)                   # philtral columns converge upward
+    up_sk = 5.5 * sw * np.exp(-above / 13) \
+        + 0.9 * g(ax, col_c, 1.9) * np.exp(-above / 12) * (Z > U) \
+        - 0.6 * g(X, 0, 2.4) * np.exp(-above / 15) * (Z > U)
+    lo_sk = 4.5 * sw * np.exp(-below / 6) - 2.8 * g(Z, L - 6.5, 3.5) * np.exp(-(X / 20) ** 2) \
+        + 4.0 * g(Z, L - 22, 10) * np.exp(-(X / 24) ** 2)
+    # nose base (top of frame, mostly in shadow): columella, alar wings, nostrils
+    lift = _ss((Z - 20) / 14)
+    nose = 15 * lift * np.exp(-(X / (8 + 0.35 * np.clip(Z - 20, 0, None))) ** 2) \
+        + 7 * _ss((Z - 19) / 7) * g(ax, 13.5, 5.0) * np.exp(-np.clip(Z - 26, 0, None) / 6)   # alar wings
+    nostril = _ss((Z - 20.5) / 1.5) * (1 - _ss((Z - 23.5) / 2.5)) * g(ax, 7.5, 2.6)
+    nose -= 1.5 * nostril
+    nose = nose * 0.0; nostril = nostril * 0.0   # nose is out of frame (frame top = nose base); kept for a wider crop later
+    gap = 1.8 * np.clip(1 - (X / 19) ** 2, 0, 1) ** 1.3          # parted at the centre, closed in the outer 6 mm
     mu, ml = m + gap, m - gap
-    # inside the lips the skin term blends from the lower to the upper border value
     tz = np.clip((Z - L) / np.maximum(U - L, 1e-3), 0, 1)
-    skin_in = lerp_(2.6 * sw, 3.2 * sw + 0.9 * g(ax, 5.4, 1.9) - 0.6 * g(X, 0, 2.4), tz)
+    skin_in = lerp_(4.5 * sw, 5.5 * sw + 0.9 * g(ax, 5.4, 1.9) * np.exp(-np.clip(U - Z, 0, None) / 1.2)
+                    - 0.6 * g(X, 0, 2.4), tz)
     inside = (Z <= U) & (Z >= L)
     P = np.where(Z > U, up_sk, np.where(Z < L, lo_sk, skin_in)) + nose
-    # lip volumes
+    # lip volumes: soft rise from the border, upper lip ahead of the lower
     tu = np.clip((Z - mu) / np.maximum(U - mu, 1e-3), 0, 1)
     tl = np.clip((ml - Z) / np.maximum(ml - L, 1e-3), 0, 1)
-    fu = tu ** 0.35 * (1 - tu) ** 0.42; fu /= 0.35 ** 0.35 * 0.65 ** 0.42 * 1.0 + 1e-9
-    fl = tl ** 0.32 * (1 - tl) ** 0.5; fl /= (0.39 ** 0.32 * 0.61 ** 0.5) + 1e-9
-    Au = 5.8 * s ** 0.45 + 0.7 * g(X, 0, 4.0) * s
-    Al = 7.6 * s ** 0.45
+    pu = 0.3 / 1.15; pl = 0.32 / 1.02
+    fu = tu ** 0.3 * (1 - tu) ** 0.85 / (pu ** 0.3 * (1 - pu) ** 0.85)
+    fl = tl ** 0.32 * (1 - tl) ** 0.7 / (pl ** 0.32 * (1 - pl) ** 0.7)
+    Au = 3.5 * s ** 0.6 + 1.5 * g(X, 0, 4.5) * s
+    Al = 4.5 * s ** 0.5 * (1 + 0.12 * g(ax, 8, 5) - 0.10 * g(X, 0, 3))   # two lobes
     P += np.where((Z > m) & inside, Au * fu, 0) + np.where((Z <= m) & inside, Al * fl, 0)
-    inner = ((Z < mu) & (Z > ml)).astype(float) * (s > 0.02)
-    # upper teeth in the upper part of the gap (central incisors 8.5 mm, laterals 6.5 mm), dark mouth elsewhere
+    # white roll (thin raised band just outside each border)
+    P += 0.35 * g(Z, U + 0.6, 0.6) * s ** 0.3 + 0.25 * g(Z, L - 0.6, 0.6) * s ** 0.3
+    # corners: lower lip tucks under the upper; modiolus
+    P -= 0.8 * g(ax, W - 2, 2.5) * (Z < m) * g(Z, m, 3.0)      # local to the corner
+    P -= 1.4 * g(Z, m, 1.2) * g(ax, W + 0.5, 2.5)
+    P += 1.0 * g(ax, W + 10, 5) * g(Z, m - 2, 8)
+    # mouth opening: upper teeth in the upper part, dark elsewhere
+    inner = ((Z < mu) & (Z > ml) & (gap > 0.08)).astype(float)
     tz_in = np.clip((Z - ml) / np.maximum(mu - ml, 1e-3), 0, 1)
-    teeth = inner * (ax < 17) * (tz_in > 0.32)
-    grooves = sum(np.exp(-((X - k) / 0.45) ** 2) for k in (0.0, -8.5, 8.5, -15.0, 15.0))
-    P = np.where(teeth > 0, skin_in - 2.3 - 0.6 * grooves - 0.004 * X ** 2, np.where(inner > 0, skin_in - 6.0, P))
-    teeth_f = teeth * np.clip(1 - (X / 18) ** 2, 0, 1) ** 0.7 * (1 - 0.6 * grooves.clip(0, 1))
-    # mouth line crease and corners
-    P -= 1.1 * g(Z, m, 0.45) * np.clip(s * 4, 0, 1)
-    P -= 1.6 * g(Z, m, 1.4) * g(ax, W + 1.0, 3.0)
-    P += 1.0 * g(ax, W + 6, 5) * g(Z, m, 8)                       # cheek bulge beside the corners
+    teeth = inner * (ax < 15) * (tz_in > 0.30)
+    grooves = sum(np.exp(-((X - k) / 0.6) ** 2) for k in (0.0, -8.5, 8.5, -15.0, 15.0))
+    edge = _ss((tz_in - 0.30) / 0.25)                             # rounded incisal edge
+    P = np.where(teeth > 0, skin_in - 2.6 - 1.0 * grooves - 0.03 * X ** 2 - 0.8 * (1 - edge),
+                 np.where(inner > 0, skin_in - 6.0, P))
+    teeth_f = teeth * np.clip(1 - (X / 16) ** 2, 0, 1) ** 0.8 * (1 - 0.7 * grooves.clip(0, 1)) * (0.4 + 0.6 * edge)
+    P -= 0.6 * g(Z, m, 0.35) * np.clip(s * 4, 0, 1) * (1 - inner)   # contact crease where the lips close
     Y = D - P
-    lip = _sig((U - Z) / 0.18) * _sig((Z - L) / 0.25) * np.clip(s * 6, 0, 1)
+    lip = _sig((U - Z) / 0.08) * _sig((Z - L) / 0.1) * np.clip(s * 8, 0, 1) * (1 - inner)
     upper = (Z > m).astype(float)
-    lip = lip * (1 - inner)
-    return xs, zs, X, Y, Z, lip, upper, m, inner, teeth_f
-
-
-def lerp_(a, b, t): return a + (b - a) * t
+    wet = lip * (np.exp(-np.clip(Z - mu, 0, None) / 1.0) * (Z > m) + np.exp(-np.clip(ml - Z, 0, None) / 1.0) * (Z <= m))
+    lineu = np.arctan2(X, np.abs(Z - m) + 18)
+    tlip = np.where(Z > m, tu, tl)
+    attrs = {'lip': lip, 'upper': upper, 'inner': inner, 'teeth': teeth_f, 'wet': wet, 'lineu': lineu,
+             'tlip': tlip, 'nostril': nostril}
+    return xs, zs, X, Y, Z, m, attrs
 
 
 class Lips:
-    def __init__(self, rouge, link):
-        xs, zs, X, Y, Z, lip, upper, m, inner, teeth = shape()
-        self.xs, self.zs, self.X, self.Y, self.Z, self.LIP, self.M = xs, zs, X, Y, Z, lip, m
+    def __init__(self, rouge, link, mesh=True):
+        self.material = self._material()
+        if not mesh: return
+        xs, zs, X, Y, Z, m, attrs = shape()
+        self.xs, self.zs, self.X, self.Y, self.Z, self.LIP, self.M = xs, zs, X, Y, Z, attrs['lip'], m
         nz, nx = X.shape
         verts = np.stack([X, Y, Z], -1).reshape(-1, 3) * 0.001
         idx = np.arange(nz * nx).reshape(nz, nx)
@@ -86,71 +115,83 @@ class Lips:
         me.polygons.foreach_set('loop_total', np.full(len(faces), 4, np.int32))
         me.update(calc_edges=True); me.validate()
         me.polygons.foreach_set('use_smooth', np.ones(len(faces), bool))
-        for name, arr in (('lip', lip), ('upper', upper), ('inner', inner), ('teeth', teeth)):
-            at = me.attributes.new(name, 'FLOAT', 'POINT'); at.data.foreach_set('value', arr.astype(np.float32).ravel())
+        for name, arr in attrs.items():
+            at = me.attributes.new(name, 'FLOAT', 'POINT'); at.data.foreach_set('value', np.asarray(arr, np.float32).ravel())
         self.ob = link(bpy.data.objects.new('Mouth', me))
-        if me.polygons[0].normal.y > 0: me.flip_normals()
-        self.ob.data.materials.append(self._material(rouge))
+        self.ob.data.materials.append(self.material)
 
-    def _material(self, rouge):
+    def _material(self):
         m = bpy.data.materials.new('MouthMat'); m.use_nodes = True; nt = m.node_tree; nd = nt.nodes; L = nt.links
         out = nd['Material Output']; skin = nd['Principled BSDF']
         def setv(b, d):
             for k, v in d.items():
                 if k in b.inputs: b.inputs[k].default_value = v
-        setv(skin, {'Base Color': (0.42, 0.23, 0.16, 1), 'Roughness': 0.46, 'Subsurface Weight': 1.0,
-                    'Subsurface Radius': (1.0, 0.35, 0.2), 'Subsurface Scale': 0.0012, 'Specular IOR Level': 0.45})
-        bare = nd.new('ShaderNodeBsdfPrincipled')
-        setv(bare, {'Base Color': (0.40, 0.14, 0.12, 1), 'Roughness': 0.3, 'Coat Weight': 0.25, 'Subsurface Weight': 0.6,
-                    'Subsurface Radius': (1.0, 0.3, 0.2), 'Subsurface Scale': 0.0015, 'Coat Weight': 0.08})
-        red = nd.new('ShaderNodeBsdfPrincipled')
-        # matte velvet red (reference: matte deep blue-red)
-        setv(red, {'Base Color': MATTE_RED, 'Roughness': 0.55, 'Sheen Weight': 0.25, 'Sheen Tint': (1, 0.2, 0.25, 1),
-                   'Specular IOR Level': 0.3})
-        tc = nd.new('ShaderNodeTexCoord'); sep = nd.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Object'], sep.inputs[0])
-        a_lip = nd.new('ShaderNodeAttribute'); a_lip.attribute_name = 'lip'
-        a_up = nd.new('ShaderNodeAttribute'); a_up.attribute_name = 'upper'
-        def val(name):
-            n = nd.new('ShaderNodeValue'); n.name = name; n.label = name; return n
-        self.XL, self.XU = val('XL'), val('XU')
+        def attr(name):
+            a = nd.new('ShaderNodeAttribute'); a.attribute_name = name; return a.outputs['Fac']
         def op(o, a, b, clamp=True):
             n = nd.new('ShaderNodeMath'); n.operation = o; n.use_clamp = clamp
             for k, s in enumerate((a, b)):
                 if isinstance(s, (int, float)): n.inputs[k].default_value = s
                 else: L.new(s, n.inputs[k])
             return n.outputs[0]
+        def mixc(fac, a, b):
+            n = nd.new('ShaderNodeMix'); n.data_type = 'RGBA'
+            for sock, v in ((0, fac), (6, a), (7, b)):
+                if isinstance(v, (tuple, int, float)): n.inputs[sock].default_value = v
+                else: L.new(v, n.inputs[sock])
+            return n.outputs[2]
+        lip, up, inner, teeth, wet, lineu, tlip, nostril = (attr(k) for k in
+            ('lip', 'upper', 'inner', 'teeth', 'wet', 'lineu', 'tlip', 'nostril'))
+        tc = nd.new('ShaderNodeTexCoord'); sep = nd.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Object'], sep.inputs[0])
+        # paint sweep (animated): lower lip where x < XL, upper lip where x > XU
+        def val(name):
+            n = nd.new('ShaderNodeValue'); n.name = name; n.label = name; return n
+        self.XL, self.XU = val('XL'), val('XU')
         soft = 0.0025
         low = op('DIVIDE', op('SUBTRACT', self.XL.outputs[0], sep.outputs['X'], False), soft)
-        up = op('DIVIDE', op('SUBTRACT', sep.outputs['X'], self.XU.outputs[0], False), soft)
-        paint = op('ADD', op('MULTIPLY', low, op('SUBTRACT', 1.0, a_up.outputs['Fac'])), op('MULTIPLY', up, a_up.outputs['Fac']))
-        # lip lines: vertical fine grooves (stretched noise)
-        mp = nd.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1500, 1, 160)
-        L.new(tc.outputs['Object'], mp.inputs[0])
-        nz = nd.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1.0; nz.inputs['Detail'].default_value = 3
-        L.new(mp.outputs[0], nz.inputs['Vector'])
-        pores = nd.new('ShaderNodeTexNoise'); pores.inputs['Scale'].default_value = 3500; pores.inputs['Detail'].default_value = 2
+        upm = op('DIVIDE', op('SUBTRACT', sep.outputs['X'], self.XU.outputs[0], False), soft)
+        paint = op('ADD', op('MULTIPLY', low, op('SUBTRACT', 1.0, up)), op('MULTIPLY', upm, up))
+        # lip lines: perpendicular to the mouth line, fanning out to the corners (~0.7 mm spacing)
+        cmb = nd.new('ShaderNodeCombineXYZ')
+        L.new(op('MULTIPLY', lineu, 28.0, False), cmb.inputs[0]); L.new(op('MULTIPLY', sep.outputs['Z'], 150.0, False), cmb.inputs[1])
+        lines = nd.new('ShaderNodeTexNoise'); lines.inputs['Scale'].default_value = 1.0; lines.inputs['Detail'].default_value = 3
+        L.new(cmb.outputs[0], lines.inputs['Vector'])
+        # lines stronger in the middle of the lip body, fade at the border and the wet line
+        body = op('MULTIPLY', op('MULTIPLY', tlip, 4.0), op('SUBTRACT', 1.0, tlip))
+        lines_amt = op('MULTIPLY', op('MULTIPLY', lip, body), op('SUBTRACT', 1.0, op('MULTIPLY', paint, 0.5)))
+        pores = nd.new('ShaderNodeTexNoise'); pores.inputs['Scale'].default_value = 6000; pores.inputs['Detail'].default_value = 2
         L.new(tc.outputs['Object'], pores.inputs['Vector'])
-        # bump height: lip lines on the lips (less under lipstick), pores on the skin
-        lines_amt = op('MULTIPLY', a_lip.outputs['Fac'], op('SUBTRACT', 1.0, op('MULTIPLY', paint, 0.45)))
-        hgt = op('ADD', op('MULTIPLY', nz.outputs['Fac'], lines_amt, False),
-                 op('MULTIPLY', pores.outputs['Fac'], op('SUBTRACT', 1.0, a_lip.outputs['Fac'])), False)
-        bump = nd.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.6; bump.inputs['Distance'].default_value = 0.0003
+        hgt = op('ADD', op('MULTIPLY', lines.outputs['Fac'], lines_amt, False),
+                 op('MULTIPLY', pores.outputs['Fac'], op('MULTIPLY', op('SUBTRACT', 1.0, lip), 0.3), False), False)
+        bump = nd.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.7; bump.inputs['Distance'].default_value = 0.00015
         L.new(hgt, bump.inputs['Height'])
-        for b in (skin, bare, red): L.new(bump.outputs[0], b.inputs['Normal'])
-        lipmix = nd.new('ShaderNodeMixShader'); L.new(paint, lipmix.inputs[0])
-        L.new(bare.outputs[0], lipmix.inputs[1]); L.new(red.outputs[0], lipmix.inputs[2])
-        final = nd.new('ShaderNodeMixShader'); L.new(a_lip.outputs['Fac'], final.inputs[0])
-        L.new(skin.outputs[0], final.inputs[1]); L.new(lipmix.outputs[0], final.inputs[2])
+        # skin
+        setv(skin, {'Base Color': (0.42, 0.23, 0.16, 1), 'Roughness': 0.46, 'Subsurface Weight': 1.0,
+                    'Subsurface Radius': (1.0, 0.35, 0.2), 'Subsurface Scale': 0.0012, 'Specular IOR Level': 0.45})
+        # bare lips: redder and darker near the mouth line, lighter inside the border
+        bare = nd.new('ShaderNodeBsdfPrincipled')
+        L.new(mixc(tlip, (0.36, 0.08, 0.08, 1), (0.48, 0.15, 0.13, 1)), bare.inputs['Base Color'])
+        setv(bare, {'Roughness': 0.4, 'Subsurface Weight': 0.6, 'Subsurface Radius': (1.0, 0.3, 0.2), 'Subsurface Scale': 0.0015})
+        # matte lipstick: opaque, velvety, pigment a bit darker in the line grooves
+        red = nd.new('ShaderNodeBsdfPrincipled')
+        L.new(mixc(op('MULTIPLY', lines.outputs['Fac'], 0.5), MATTE_RED, (0.09, 0.0, 0.01, 1)), red.inputs['Base Color'])
+        setv(red, {'Roughness': 0.75, 'Specular IOR Level': 0.15, 'Sheen Weight': 0.4, 'Sheen Roughness': 0.5,
+                   'Sheen Tint': (1, 0.3, 0.3, 1), 'Subsurface Weight': 0.0})
+        # wet band inside the lips (not under the lipstick)
+        wetb = nd.new('ShaderNodeBsdfPrincipled')
+        setv(wetb, {'Base Color': (0.30, 0.07, 0.07, 1), 'Roughness': 0.15, 'Subsurface Weight': 0.3})
+        teethb = nd.new('ShaderNodeBsdfPrincipled')
+        setv(teethb, {'Base Color': (0.70, 0.64, 0.56, 1), 'Roughness': 0.22, 'Subsurface Weight': 0.4, 'Subsurface Scale': 0.001})
         dark = nd.new('ShaderNodeBsdfDiffuse'); dark.inputs[0].default_value = (0.012, 0.002, 0.002, 1)
-        a_in = nd.new('ShaderNodeAttribute'); a_in.attribute_name = 'inner'
-        tb = nd.new('ShaderNodeBsdfPrincipled')
-        setv(tb, {'Base Color': (0.62, 0.56, 0.48, 1), 'Roughness': 0.25, 'Subsurface Weight': 0.4, 'Subsurface Scale': 0.001})
-        a_t = nd.new('ShaderNodeAttribute'); a_t.attribute_name = 'teeth'
-        insd = nd.new('ShaderNodeMixShader'); L.new(a_t.outputs['Fac'], insd.inputs[0])
-        L.new(dark.outputs[0], insd.inputs[1]); L.new(tb.outputs[0], insd.inputs[2])
-        mouth = nd.new('ShaderNodeMixShader'); L.new(a_in.outputs['Fac'], mouth.inputs[0])
-        L.new(final.outputs[0], mouth.inputs[1]); L.new(insd.outputs[0], mouth.inputs[2])
-        L.new(mouth.outputs[0], out.inputs['Surface'])
+        for b in (skin, bare, red, wetb, teethb): L.new(bump.outputs[0], b.inputs['Normal'])
+        def mixs(fac, a, b):
+            n = nd.new('ShaderNodeMixShader'); L.new(fac, n.inputs[0]); L.new(a, n.inputs[1]); L.new(b, n.inputs[2]); return n.outputs[0]
+        bare_wet = mixs(wet, bare.outputs[0], wetb.outputs[0])
+        lipsurf = mixs(paint, bare_wet, red.outputs[0])
+        face = mixs(lip, skin.outputs[0], lipsurf)
+        face = mixs(nostril, face, dark.outputs[0])
+        mouth = mixs(teeth, dark.outputs[0], teethb.outputs[0])
+        L.new(mixs(inner, face, mouth), out.inputs['Surface'])
         return m
 
     def contact(self, x_mm, lower):
