@@ -21,6 +21,9 @@ ap.add_argument('--out', default='frames'); ap.add_argument('--save', default=''
 a = ap.parse_args(argv)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from glove import Glove, wrist_matrix   # metaball satin glove, index + thumb pinch
+from lips import Lips                   # sculpted lower face with realistic lips
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 mm = 0.001
@@ -48,7 +51,8 @@ EXPOSURE = float(os.environ.get('EXP', -0.3))
 KEY = float(os.environ.get('KEY', 1.0))   # multiplies all key/fill light power
 WASH = float(os.environ.get('WASH', 2.5))    # red light on the velvet curtain
 HDRI = float(os.environ.get('HDRI', 0.15)) # studio HDRI, seen only in reflections
-TEX = os.environ.get('TEX', '0') == '1'    # Poly Haven textures (off for previz)
+TEX = os.environ.get('TEX', '0') == '1'
+LIPS_LIGHT = float(os.environ.get('LIPS_LIGHT', 0.3))    # Poly Haven textures (off for previz)
 
 if a.shot not in SHOTS: sys.exit(f'unknown shot {a.shot}')
 NF = SHOTS[a.shot][0]
@@ -429,43 +433,50 @@ def shot_vault():
 
 def shot_glove():
     V = build_vault(); build_lasers(CLEAR); lights_vault(); lipstick_state()
-    hand, fing = build_hand('HandB')
+    g = Glove('HandB', M['glove'], link)
     def anim(f):
         t = ease(f / 104) * 0.92
         p = path_point(t); d = path_point(min(1, t + 0.03)) - path_point(max(0, t - 0.03))
         tilt = math.sin(f / 104 * math.pi * 2) * 0.25          # rolls a little to slip between beams
-        pose_hand(hand, fing, p, d, curl=0.1, up=(tilt, 0, 1))
-        tgt = vlerp((0.2, -0.3, 0.15), (0.06, -0.12, 0.12), ease(f / 104))
-        place_cam(vlerp((0.34, -0.78, 0.24), (0.24, -0.52, 0.2), ease(f / 104)), tgt, 65, 2.8, focus=(p - cam.location).length if f else None)
-        cd.dof.focus_distance = (p - cam.location).length
+        g.pose(wrist_matrix(p, d, (tilt, 0, 1)), curl=0.5, open_=0.6)
+        tgt = vlerp((0.16, -0.3, 0.15), (0.03, -0.1, 0.12), ease(f / 104))
+        place_cam(vlerp((-0.32, -0.72, 0.22), (-0.24, -0.50, 0.18), ease(f / 104)), tgt, 60, 2.8)
+        cd.dof.focus_distance = (p + d.normalized() * 0.08 - cam.location).length
     return anim
+
+PINCH_FWD = Vector((-0.35, 0.15, -1)).normalized()   # pinch from above, back of the hand toward the camera
+def pinch_from_above(g, c, gap, open_=0.0, approach=Vector((0, 0, 0))):
+    c = Vector(c) + approach
+    g.pose(wrist_matrix(c - PINCH_FWD * 0.115 + Vector((0, -0.02, 0)), PINCH_FWD, (0, -1, 0.2)), c, (-1, 0, 0), gap,
+           curl=0.45, open_=open_)
 
 def shot_heist():
     V = build_vault(); build_lasers(CLEAR); lights_vault(); lipstick_state()
-    hA, fA = build_hand('HandA'); hB, fB = build_hand('HandB')
+    gA = Glove('HandA', M['glove'], link); gB = Glove('HandB', M['glove'], link)
     dome = V['dome']
     def anim(f):
-        # 0-14 hand A comes onto the knob, 14-50 lifts the dome away (up and out of frame)
+        # 0-14 hand A pinches the knob, 14-50 lifts the dome up and out of frame
         lift = ease(seg(f, 14, 50)) * 0.42
         dome.location = (0, 0, lift)
-        pa = vlerp((0.0, -0.06, 0.37), (0.0, -0.03, 0.172), ease(seg(f, 0, 14))) + Vector((0, 0, lift))
-        pose_hand(hA, fA, pa, (0, 1, -0.25), curl=0.55)
-        # 46-66 hand B reaches in, grabs at 66, 66-89 lifts the lipstick up and out
-        reach = ease_out(seg(f, 46, 66)); up = ease(seg(f, 68, 89)) * 0.35
-        grip = Vector((0.018, -0.005, 0.03))
-        pb = vlerp((0.35, -0.35, 0.16), grip, reach) + Vector((0, 0, up))
-        pose_hand(hB, fB, pb, (-1, 0.35, -0.1), curl=0.15 + 0.6 * ease(seg(f, 62, 68)), up=(0, -0.3, 1))
+        arrive = 1 - ease_out(seg(f, 0, 12))
+        pinch_from_above(gA, (0, 0, 0.151 + lift), 0.028, open_=arrive, approach=Vector((0.06, -0.02, 0.18)) * arrive)
+        # 44-64 hand B comes down from the top right, pinches the cap at 64, 68-89 lifts the lipstick out
+        arriveB = 1 - ease_out(seg(f, 44, 64)); up = ease(seg(f, 68, 89)) * 0.35
         LS.location = (0, 0, up)
+        gB.ob.hide_render = f < 40
+        pinch_from_above(gB, (0, 0, 0.062 + up), 0.0345, open_=1 - ease(seg(f, 58, 66)),
+                         approach=Vector((0.16, -0.04, 0.25)) * arriveB)
         place_cam(vlerp((0.0, -0.62, 0.12), (0.0, -0.50, 0.12), ease(f / 89)), (0, 0, 0.09), 55, 4.0)
     return anim
 
 def shot_uncap():
     V = build_vault(); V['plinth'].hide_render = True; V['dome'].hide_render = True; V['floor'].hide_render = True
-    lights_macro(); hB, fB = build_hand('HandB')
+    lights_macro(); g = Glove('HandB', M['glove'], link)
     LS.rotation_euler = (0, 0, math.radians(20))
+    fwd = Vector((-1, 0.25, -0.1)).normalized(); c = Vector((0, 0, 0.02))
+    g.pose(wrist_matrix(c - fwd * 0.115, fwd, (0, -0.2, 1)), c, (0, 1, 0), 0.0345, curl=0.6)
     def anim(f):
-        c = ease(seg(f, 14, 58)); lipstick_state(cap=c * 0.09, cap_tilt=c * 0.35)
-        pose_hand(hB, fB, (0.03, 0.0, 0.012), (-1, -0.15, 0), curl=0.75, up=(0, -1, 0.2))
+        k = ease(seg(f, 14, 58)); lipstick_state(cap=k * 0.09, cap_tilt=k * 0.35)
         a_ = math.radians(lerp(-18, 6, ease(f / 74)))
         pos = Vector((0.24 * math.sin(a_), -0.24 * math.cos(a_), lerp(0.06, 0.075, ease(f / 74))))
         place_cam(pos, (0, 0, lerp(0.07, 0.085, ease(f / 74))), 70, 2.8)
@@ -486,37 +497,31 @@ def shot_twist():
 def shot_lips():
     V = build_vault()
     for k in ('plinth', 'dome', 'floor'): V[k].hide_render = True
-    lights_macro((0, 0, 0)); L = build_lips(); lipstick_state(bullet=1.0, show_cap=False)
-    for ob in sc.objects:   # move lights for the lip scale
-        if ob.type == 'LIGHT' and ob.name != 'CurtainWash': ob.location *= 0.8; ob.data.energy *= 0.3
-    LT = LIPSTICK_TIP - 2 * mm
-    def front(u, lower):
-        s = max(0.0, 1 - u * u)
-        if lower: return Vector((0.026 * u, -0.0018 * s - (0.0058 * s ** 0.5), -0.0042 * s ** 0.8 + 0.0018 * s))
-        return Vector((0.026 * u, -0.0014 * s - (0.0050 * s ** 0.5), 0.0040 * s ** 0.7 - 0.0012 * s))
-    def place_ls(contact, axis, side):
-        M_ = frame_from_axes(axis, side)
-        LS.matrix_world = Matrix.Translation(contact - Vector(axis).normalized() * LT) @ M_
+    lights_macro((0, -0.008, 0)); L = Lips(ROUGE, link); lipstick_state(bullet=1.0, show_cap=False)
+    for ob in sc.objects:   # lights for the lip scale
+        if ob.type == 'LIGHT' and ob.name != 'CurtainWash': ob.location *= 0.8; ob.data.energy *= LIPS_LIGHT
+    LT = LIPSTICK_TIP - 1.5 * mm
+    def place_ls(contact, axis):
+        LS.matrix_world = Matrix.Translation(contact - Vector(axis).normalized() * LT) @ frame_from_axes(axis, (0, 1, 0))
+    U0, U1 = -21.0, 21.0   # stroke range (mm)
     def anim(f):
         # 0-12 approach, 12-58 lower lip L->R, 58-70 switch, 70-116 upper lip R->L, 116-134 away
         ax_low = Vector((-0.75, 0.35, 0.45)); ax_up = Vector((-0.75, 0.35, -0.45))
         if f < 12:
-            c = front(-0.85, True) - ax_low.normalized() * 0.05 * (1 - ease_out(f / 12)); place_ls(c, ax_low, (0, 1, 0))
-            xl, xu = -0.03, 0.03
+            place_ls(L.contact(U0, True) - ax_low.normalized() * 0.05 * (1 - ease_out(f / 12)), ax_low); xl, xu = -0.03, 0.03
         elif f < 58:
-            u = lerp(-0.85, 0.85, ease(seg(f, 12, 58))); place_ls(front(u, True), ax_low, (0, 1, 0)); xl, xu = 0.026 * u, 0.03
+            x = lerp(U0, U1, ease(seg(f, 12, 58))); place_ls(L.contact(x, True), ax_low); xl, xu = x * mm, 0.03
         elif f < 70:
-            t = ease(seg(f, 58, 70)); c = front(0.85, True).lerp(front(0.85, False), t) - Vector((0, 0.012, 0)) * math.sin(t * math.pi)
-            place_ls(c, ax_low.lerp(ax_up, t), (0, 1, 0)); xl, xu = 0.03, 0.03
+            t = ease(seg(f, 58, 70)); c = L.contact(U1, True).lerp(L.contact(U1, False), t) - Vector((0, 0.012, 0)) * math.sin(t * math.pi)
+            place_ls(c, ax_low.lerp(ax_up, t)); xl, xu = 0.03, 0.03
         elif f < 116:
-            u = lerp(0.85, -0.85, ease(seg(f, 70, 116))); place_ls(front(u, False), ax_up, (0, 1, 0)); xl, xu = 0.03, 0.026 * u
+            x = lerp(U1, U0, ease(seg(f, 70, 116))); place_ls(L.contact(x, False), ax_up); xl, xu = 0.03, x * mm
         else:
-            t = ease(seg(f, 116, 134)); place_ls(front(-0.85, False) - ax_up.normalized() * 0.08 * t, ax_up, (0, 1, 0))
-            xl, xu = 0.03, -0.03
-        L['XL'].outputs[0].default_value = xl; L['XU'].outputs[0].default_value = xu
-        a_ = math.radians(lerp(-30, -20, ease(f / 134)))
-        d = lerp(0.20, 0.16, ease(f / 134))
-        place_cam((d * math.sin(a_), -d * math.cos(a_), 0.02), (0.002, 0, -0.001), 90, 4.0)
+            t = ease(seg(f, 116, 134)); place_ls(L.contact(U0, False) - ax_up.normalized() * 0.08 * t, ax_up); xl, xu = 0.03, -0.03
+        L.XL.outputs[0].default_value = xl; L.XU.outputs[0].default_value = xu
+        a_ = math.radians(lerp(-28, -18, ease(f / 134)))
+        d = lerp(0.20, 0.165, ease(f / 134))
+        place_cam((d * math.sin(a_), -d * math.cos(a_), 0.002), (-0.004, -0.006, -0.004), 85, 4.0)
     return anim
 
 def shot_evidence():
