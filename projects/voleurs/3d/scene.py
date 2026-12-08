@@ -45,6 +45,7 @@ ROUGE = (0.22, 0.0, 0.008, 1)        # bullet red (linear). Target sRGB about #9
 LACQUER = (0.008, 0.008, 0.01, 1)
 GOLD = (0.83, 0.55, 0.26, 1)
 VELVET = (0.06, 0.002, 0.006, 1)
+BACK = float(os.environ.get('BACK', 1.0))
 LASER = (1.0, 0.02, 0.03, 1)
 LASER_STRENGTH = float(os.environ.get('LASER', 10))
 EXPOSURE = float(os.environ.get('EXP', -0.3))
@@ -173,6 +174,7 @@ def build_vault():
                          [(50, 95), (50, 0)], closed=True, material=M['glass'])
     objs['knob'] = lathe('Knob', [(0, 147), (5, 147), (6, 151), (5, 155), (0, 156)], material=M['gold'])
     objs['knob'].parent = objs['dome']
+    objs['dome'].hide_render = objs['knob'].hide_render = True     # no glass cover (lipstick stands free)
     # velvet curtain behind
     bpy.ops.mesh.primitive_grid_add(x_subdivisions=160, y_subdivisions=8, size=3.0)
     cur = bpy.context.object; cur.name = 'Curtain'; cur.rotation_euler = (math.radians(90), 0, 0); cur.location = (0, 0.9, 0.3)
@@ -338,12 +340,13 @@ def build_kiss_decal(dome_r=0.0525, z=0.105, angle=-0.25):
     img = kiss_texture(None)
     bpy.ops.mesh.primitive_grid_add(x_subdivisions=40, y_subdivisions=4, size=1)
     ob = bpy.context.object; ob.name = 'Kiss'
-    # wrap the 54 x 36 mm plane on the dome cylinder, facing -y
+    # 54 x 36 mm print lying flat on the platform top, where the lipstick stood (no glass cover)
     for vtx in ob.data.vertices:
-        x, y = vtx.co.x * 0.054, vtx.co.y * 0.036; th = x / dome_r + angle
-        vtx.co = (dome_r * math.sin(th), -dome_r * math.cos(th), z + y)
+        x, y = vtx.co.x * 0.054, vtx.co.y * 0.036
+        ca, sa = math.cos(angle), math.sin(angle)
+        vtx.co = (x * ca - y * sa, x * sa + y * ca, 0.0004)
     m = bpy.data.materials.new('KissMat'); m.use_nodes = True; nt = m.node_tree; nd = nt.nodes
-    b = nd['Principled BSDF']; b.inputs['Base Color'].default_value = (0.30, 0.0, 0.01, 1); b.inputs['Roughness'].default_value = 0.35
+    b = nd['Principled BSDF']; b.inputs['Base Color'].default_value = (0.20, 0.0, 0.008, 1); b.inputs['Roughness'].default_value = 0.8
     t = nd.new('ShaderNodeTexImage'); t.image = img
     nt.links.new(t.outputs['Alpha'], b.inputs['Alpha'])
     m.blend_method = 'HASHED' if hasattr(m, 'blend_method') else None
@@ -393,6 +396,19 @@ def lights_vault():
     area('RimR', (0.55, 0.4, 0.25), 0.6, 30, (1, 0.1, 0.08))
     area('Fill', (0.4, -0.8, 0.3), 1.0, 6 * KEY, (1, 0.8, 0.75))
     area('CurtainWash', (0, 0.3, 0.9), 1.5, WASH, (1, 0.12, 0.12), target=(0, 0.9, 0.1))
+    backlight()
+
+def backlight():
+    """Backlight for the lipstick on the platform: a hot rim from behind + a glow on the curtain behind it."""
+    b = area('Back', (0.0, 0.16, 0.10), 0.06, 30 * BACK, (1, 0.6, 0.5), target=(0, 0, 0.05))
+    if hasattr(b, 'light_linking'):        # rim on the lipstick only: no hot spot on the platform top
+        col = bpy.data.collections.get('LipstickOnly') or bpy.data.collections.new('LipstickOnly')
+        for o in [LS] + list(LP.values()):
+            if o.name not in col.objects: col.objects.link(o)
+        b.light_linking.receiver_collection = col
+    h = spot('Halo', (0.0, 0.10, 0.0), 40 * BACK, 18, (1, 0.3, 0.22), target=(0, 0.9, 0.22))
+    for o in (b, h):
+        if hasattr(o, 'visible_camera'): o.visible_camera = False
 
 def lights_macro(target=(0, 0, 0.05)):
     area('Key', (-0.25, -0.3, 0.3), 0.35, 9 * KEY, (1, 0.86, 0.78), target)
@@ -452,25 +468,18 @@ def pinch_from_above(g, c, gap, open_=0.0, approach=Vector((0, 0, 0))):
 
 def shot_heist():
     V = build_vault(); build_lasers(CLEAR); lights_vault(); lipstick_state()
-    gA = Glove('HandA', M['glove'], link); gB = Glove('HandB', M['glove'], link)
-    dome = V['dome']
+    gB = Glove('HandB', M['glove'], link)
     def anim(f):
-        # 0-14 hand A pinches the knob, 14-50 lifts the dome up and out of frame
-        lift = ease(seg(f, 14, 50)) * 0.42
-        dome.location = (0, 0, lift)
-        arrive = 1 - ease_out(seg(f, 0, 12))
-        pinch_from_above(gA, (0, 0, 0.151 + lift), 0.028, open_=arrive, approach=Vector((0.06, -0.02, 0.18)) * arrive)
-        # 42-62 hand B slides in from the right, 58-66 thumb + index close on the cap, hold, 72-89 lifts it out
-        arriveB = 1 - ease_out(seg(f, 42, 62)); up = ease(seg(f, 72, 89)) * 0.16
+        # no cover: 4-34 hand slides in from the right, 30-40 thumb + index close on the cap, hold, 50-89 lifts it out
+        arriveB = 1 - ease_out(seg(f, 4, 34)); up = ease(seg(f, 50, 89)) * 0.22
         LS.location = (0, 0, up)
-        gB.ob.hide_render = f < 40
-        c = Vector((0, 0, 0.066 + up)) + Vector((0.22, 0.0, 0.10)) * arriveB
+        c = Vector((0, 0, 0.066 + up)) + Vector((0.24, 0.0, 0.11)) * arriveB
         fwd = Vector((-0.30, 0.15, -1)).normalized()
         gB.pose(wrist_matrix(c - fwd * 0.115, fwd, (0, -1, 0.15)), c, (-1, 0, 0), 0.0345,
-                curl=1.0, open_=1 - ease(seg(f, 58, 66)))
-        k = ease(seg(f, 38, 64))   # push in for the steal
-        place_cam(vlerp(vlerp((0.0, -0.62, 0.12), (0.0, -0.54, 0.12), ease(min(f, 38) / 38)), (0.015, -0.40, 0.11), k),
-                  vlerp(Vector((0, 0, 0.09)), Vector((0.01, 0, 0.075 + up * 0.7)), k), 55, 4.0 + 4.0 * k)
+                curl=1.0, open_=1 - ease(seg(f, 30, 40)))
+        k = ease(seg(f, 0, 40))   # push in for the steal
+        place_cam(vlerp((0.0, -0.56, 0.12), (0.015, -0.40, 0.11), k),
+                  vlerp(Vector((0, 0, 0.085)), Vector((0.01, 0, 0.075 + up * 0.7)), k), 55, 4.0 + 4.0 * k)
     return anim
 
 def shot_uncap():
@@ -540,12 +549,10 @@ def shot_lips():
 def shot_evidence():
     V = build_vault(); build_lasers(CLEAR); lights_vault(); LS.hide_render = True
     for ob in LP.values(): ob.hide_render = True
-    build_kiss_decal()
+    build_kiss_decal(angle=-0.15)
     def anim(f):
         u = ease(f / 59)
-        place_cam(vlerp((-0.13, -0.50, 0.15), (-0.07, -0.34, 0.12), u), vlerp((0, 0, 0.10), (0.005, -0.04, 0.105), u), 70, 4.0,
-                  focus=(Vector((0.01, -0.05, 0.105)) - cam.location).length if f else None)
-        cd.dof.focus_distance = (Vector((0.01, -0.05, 0.105)) - cam.location).length
+        place_cam(vlerp((-0.10, -0.36, 0.30), (-0.05, -0.20, 0.20), u), vlerp((0, 0, 0.01), (0, -0.005, 0.0), u), 70, 4.0)
     return anim
 
 def shot_endcard():
