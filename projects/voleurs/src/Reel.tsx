@@ -50,6 +50,33 @@ const Leak: React.FC<{ at: number; len?: number }> = ({ at, len = 8 }) => {
   return <AbsoluteFill style={{ background: `linear-gradient(110deg, rgba(0,0,0,0) 20%, ${C.rouge} 55%, rgba(255,120,90,0.9) 70%, rgba(0,0,0,0) 95%)`, mixBlendMode: 'screen', opacity: o }} />;
 };
 
+// Mist that rolls over the pedestal and hides the vanish (comp: cheap and easy to retime).
+const Mist: React.FC<{ from: number; peak: number; to: number }> = ({ from, peak, to }) => {
+  const f = useCurrentFrame();
+  if (f < from || f >= to) return null;
+  const o = interpolate(f, [from, peak - 4, peak + 4, to], [0, 1, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.inOut(Easing.quad) });
+  const core = interpolate(f, [peak - 10, peak - 1, peak + 2, peak + 14], [0, 1, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });  // dense at the vanish
+  const layer = (seed: number, freq: number, speed: number, top: number, h: number, alpha: number, blur: number) => (
+    <div key={seed} style={{ position: 'absolute', left: -1080 + ((f - from) * speed) % 1080, top, width: 3240, height: h, opacity: alpha, filter: `blur(${blur}px)`,
+      WebkitMaskImage: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, #000 30%, #000 70%, rgba(0,0,0,0) 100%)' }}>
+      <svg width="3240" height={h}>
+        <filter id={`m${seed}`}><feTurbulence type="fractalNoise" baseFrequency={`${freq} ${freq * 2.2}`} numOctaves={4} seed={seed} stitchTiles="stitch" />
+          <feColorMatrix values="0 0 0 0 0.85  0 0 0 0 0.62  0 0 0 0 0.62  0 0 0 2.4 -0.5" /></filter>
+        <rect width="3240" height={h} filter={`url(#m${seed})`} />
+      </svg>
+    </div>
+  );
+  return (
+    <AbsoluteFill style={{ opacity: o, mixBlendMode: 'screen' }}>
+      {layer(3, 0.0022, 2.2, 700, 900, 0.75, 10)}
+      {layer(7, 0.0035, -3.4, 820, 760, 0.6, 6)}
+      {layer(11, 0.0016, 1.3, 560, 1100, 0.45, 18)}
+      <AbsoluteFill style={{ opacity: core, filter: 'blur(40px)',
+        background: 'radial-gradient(ellipse 55% 30% at 50% 45%, rgba(225,170,165,0.95) 0%, rgba(160,80,80,0.7) 45%, rgba(0,0,0,0) 100%)' }} />
+    </AbsoluteFill>
+  );
+};
+
 const FilmLook = () => {
   const f = useCurrentFrame();
   return (
@@ -138,6 +165,7 @@ export const Reel = () => (
     <Seg name="evidence" from={T.evidence} to={T.endcard} />
     <Sequence from={T.endcard} durationInFrames={T.end - T.endcard}><EndCard /></Sequence>
 
+    <Mist from={T.heist + 44} peak={ALARM} to={T.uncap} />
     <Alarm from={ALARM} to={T.uncap + 6} strength={0.7} />
     <Alarm from={T.evidence} to={T.endcard} strength={0.3} />
     <Leak at={T.uncap} /><Leak at={T.lips} /><Leak at={T.endcard} len={10} />

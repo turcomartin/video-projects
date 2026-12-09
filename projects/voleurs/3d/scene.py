@@ -563,8 +563,10 @@ def shot_heist():
     shadow_spot(V, (-0.04, -0.70, 0.03), (0.0, 0.95, 0.25), energy=1500.0, angle=34)
     def anim(f):
         # no cover: 4-34 hand slides in from the right, 30-40 thumb + index close on the cap, hold, 50-89 lifts it out
-        arriveB = 1 - ease_out(seg(f, 4, 44)); up = ease(seg(f, 62, 89)) * 0.22
+        arriveB = 1 - ease_out(seg(f, 4, 44)); up = ease(seg(f, 56, 89)) * 0.22
         LS.location = (0, 0, up)
+        gone = f >= 66                                              # the mist hides the vanish (comp): the lipstick is gone
+        for o in [LS] + list(LP.values()): o.hide_render = gone
         bpy.data.objects['Back'].location.z = 0.045 + up          # the rim light follows the lipstick (no lit base)
         # reference pose: forearm level from the right, back of the hand up, index bends down from the knuckle,
         # thumb meets it under the palm (seen from the thumb side), other fingers tucked under the palm
