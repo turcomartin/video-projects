@@ -192,7 +192,7 @@ class Lips:
         L.new(mixc(op('MULTIPLY', linesF, 0.35), MATTE_RED, (0.12, 0.0, 0.006, 1)), red.inputs['Base Color'])
         # matte upper lip, satin lower lip (reference)
         L.new(op('ADD', op('MULTIPLY', up, 0.08), 0.66), red.inputs['Roughness'])   # true matte (brief)   # glints in the lower-lip lines
-        setv(red, {'Roughness': 0.75, 'Specular IOR Level': 0.15, 'Sheen Weight': 0.4, 'Sheen Roughness': 0.5,
+        setv(red, {'Roughness': 0.75, 'Specular IOR Level': 0.12, 'Sheen Weight': 0.1, 'Sheen Roughness': 0.5,
                    'Sheen Tint': (1, 0.3, 0.3, 1), 'Subsurface Weight': 0.0})
         # wet band inside the lips (not under the lipstick)
         wetb = nd.new('ShaderNodeBsdfPrincipled')

@@ -113,7 +113,7 @@ def seg(f, f0, f1): return (f - f0) / (f1 - f0)
 
 # ------------------------------------------------------------------ MATERIALS
 M = {
-    'lacquer': mat('Lacquer', LACQUER, 0.14, coat=1.0),
+    'lacquer': mat('Lacquer', LACQUER, 0.30, coat=1.0),
     'gold': mat('Gold', GOLD, 0.17, metal=1.0),
     'rouge': mat('Rouge', ROUGE, 0.55, spec=0.2),
     'glass': mat('Glass', (1, 1, 1, 1), 0.01, transmission=1.0, ior=1.5),
@@ -123,6 +123,7 @@ M = {
     'glove': mat('Glove', (0.008, 0.007, 0.007, 1), 0.45, sheen=0.15, spec=0.3),
     'sleeve': mat('Sleeve', (0.008, 0.008, 0.009, 1), 0.7, sheen=0.4),
     'steel': mat('Steel', (0.06, 0.065, 0.07, 1), 0.45, metal=1.0),
+    'lasercore': mat('LaserCore', (0, 0, 0, 1), 1.0, emission=(1, 0.75, 0.7, 1), strength=LASER_STRENGTH * 2.5),
     'laser': mat('Laser', (0, 0, 0, 1), 1.0, emission=LASER, strength=LASER_STRENGTH),
     'skin': mat('Skin', (0.30, 0.15, 0.12, 1), 0.5),
 }
@@ -153,7 +154,7 @@ def build_lipstick():
     def facet(name, prof, material, closed=False):
         ob = lathe(name, [(r * R8, z) for r, z in prof], segs=8, closed=closed, material=material, smooth=False)
         ob.rotation_euler.z = math.pi / 8      # a flat faces the camera (-y)
-        bv = ob.modifiers.new('bev', 'BEVEL'); bv.width = 0.2 * mm; bv.segments = 3; bv.limit_method = 'ANGLE'
+        bv = ob.modifiers.new('bev', 'BEVEL'); bv.width = 0.3 * mm; bv.segments = 3; bv.limit_method = 'ANGLE'
         return ob
     parts = {
         'base': facet('LS_base', [(0, 0), (9.6, 0), (10.2, 0.6), (10.2, 39.2), (9.8, 39.8), (0, 39.8)], M['lacquer']),
@@ -221,7 +222,7 @@ def build_vault():
     door = lathe('VaultDoor', [(0, 0), (380, 0), (380, 30), (360, 40), (300, 40), (290, 55), (240, 55), (230, 70),
                                (120, 70), (110, 85), (40, 85), (30, 100), (0, 100)], segs=128, material=M['steel'])
     door.rotation_euler = (math.radians(90), 0, 0); door.location = (0.16, 0.95, 0.24); objs['door'] = door
-    for k in range(12):   # locking bolts round the door
+    for k in range(0):    # (bolts removed: they read as a face when defocused)
         t = k / 12 * 2 * math.pi
         bolt = lathe(f'Bolt{k}', [(0, 0), (16, 0), (16, 60), (0, 60)], segs=24, material=M['steel'])
         bolt.rotation_euler = (math.radians(90), 0, 0)
@@ -259,10 +260,9 @@ def build_lasers(clear_path=(), front=-1.0):
         ob = link(bpy.data.objects.new(f'Beam{i}', cd)); ob.data.materials.append(M['laser'])
         ob.visible_shadow = False
         beams.append(ob)
-        gd = cd.copy(); gd.bevel_depth = 1.6 * mm                       # soft glow around the beam (fake haze)
-        gd.materials.clear(); gd.materials.append(M['laserglow'])
-        go = link(bpy.data.objects.new(f'BeamGlow{i}', gd)); go.visible_shadow = False
-        if hasattr(go, 'visible_glossy'): go.visible_glossy = False
+        gd = cd.copy(); gd.bevel_depth = 0.08 * mm                       # white-hot core
+        gd.materials.clear(); gd.materials.append(M['lasercore'])
+        go = link(bpy.data.objects.new(f'BeamCore{i}', gd)); go.visible_shadow = False
     return beams
 
 # ------------------------------------------------------------------ MODEL: gloved hand (blockout). Fingers point +Y, palm down -Z.
@@ -465,7 +465,7 @@ def lights_vault():
 
 def backlight():
     """Backlight for the lipstick on the platform: a hot rim from behind + a glow on the curtain behind it."""
-    b = area('Back', (0.0, 0.16, 0.10), 0.06, 18 * BACK, (1, 0.6, 0.5), target=(0, 0, 0.05))
+    b = area('Back', (0.03, 0.16, 0.045), 0.06, 18 * BACK, (1, 0.6, 0.5), target=(0, 0, 0.05))
     if hasattr(b, 'light_linking'):        # rim on the lipstick only: no hot spot on the platform top
         col = bpy.data.collections.get('LipstickOnly') or bpy.data.collections.new('LipstickOnly')
         for o in [LS] + list(LP.values()):
@@ -518,7 +518,7 @@ def shot_vault():
     V = build_vault(); build_lasers(CLEAR, front=-0.2); lights_vault(); lipstick_state()
     def anim(f):
         u = ease(f / 89)
-        place_cam(vlerp((0.04, -0.80, 0.14), (0.01, -0.42, 0.10), u), (0, 0, 0.06), 50, 2.8)
+        place_cam(vlerp((0.04, -0.70, 0.13), (0.01, -0.32, 0.085), u), (0, 0, 0.055), 50, 2.8)
     return anim
 
 def shot_glove():
@@ -547,7 +547,7 @@ def shot_heist():
         # no cover: 4-34 hand slides in from the right, 30-40 thumb + index close on the cap, hold, 50-89 lifts it out
         arriveB = 1 - ease_out(seg(f, 4, 44)); up = ease(seg(f, 62, 89)) * 0.22
         LS.location = (0, 0, up)
-        bpy.data.objects['Back'].location.z = 0.10 + up          # the rim light follows the lipstick (no lit base)
+        bpy.data.objects['Back'].location.z = 0.045 + up          # the rim light follows the lipstick (no lit base)
         # reference pose: forearm level from the right, back of the hand up, index bends down from the knuckle,
         # thumb meets it under the palm (seen from the thumb side), other fingers tucked under the palm
         c = Vector((0, 0, 0.068 + up)) + Vector((0.24, 0.0, 0.06)) * arriveB
@@ -585,7 +585,8 @@ def shot_twist():
         tip = (lerp(BULLET_REST, BULLET_UP, b) + 22 * mm)
         z = lerp(0.050, tip - 0.012, ease(f / 119))
         a_ = math.radians(lerp(10, -12, ease(f / 119)))
-        place_cam((0.2 * math.sin(a_), -0.2 * math.cos(a_), z + 0.012), (0, 0, z), 100, 4.0)
+        dd = lerp(0.21, 0.16, ease(f / 119))
+        place_cam((dd * math.sin(a_), -dd * math.cos(a_), z + 0.012), (0, 0, z), 100, 4.0)
         cd.dof.focus_distance = (Vector((0, 0, tip - 0.01)) - cam.location).length   # focus on the bullet
     return anim
 
@@ -633,6 +634,7 @@ def shot_evidence():
     V = build_vault(); build_lasers(CLEAR); lights_vault(); LS.hide_render = True
     for ob in LP.values(): ob.hide_render = True
     build_kiss_decal(angle=-0.15)
+    for n in ('RimL', 'RimR'): bpy.data.objects[n].data.energy *= 0.35
     bpy.data.objects['Museum'].data.shadow_soft_size = 0.35; bpy.data.objects['Museum'].data.energy *= 0.35
     for n in ('Museum', 'Fill'): bpy.data.objects[n].visible_glossy = False     # no blown reflections on the pedestal
     def anim(f):

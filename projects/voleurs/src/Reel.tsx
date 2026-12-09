@@ -99,9 +99,9 @@ const EndCard = () => {
         {/* floor reflection: flipped product, fading out (grounds the pack) */}
         <Img src={staticFile('seg/endcard.png')} style={{
           position: 'absolute', left: 0, top: 320 + (2 * 0.935 - 1) * 1180, width: 1080, height: 1180, objectFit: 'contain',
-          transform: 'scaleY(-1)', opacity: prod * 0.22,
-          WebkitMaskImage: 'linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 30%)',
-          maskImage: 'linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 30%)', filter: 'blur(2px)',
+          transform: 'scaleY(-1)', opacity: prod * 0.14,
+          WebkitMaskImage: 'linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 16%)',
+          maskImage: 'linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 16%)', filter: 'blur(2px)',
         }} />
         <Img src={staticFile('seg/endcard.png')} style={{
           position: 'absolute', left: 0, top: 320, width: 1080, height: 1180, objectFit: 'contain',
