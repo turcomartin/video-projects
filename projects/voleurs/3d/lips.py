@@ -171,7 +171,7 @@ class Lips:
         L.new(lines.outputs['Fac'], crisp.inputs['Value']); linesF = crisp.outputs['Result']
         # lines stronger in the middle of the lip body, fade at the border and the wet line
         body = op('MULTIPLY', op('MULTIPLY', tlip, 4.0), op('SUBTRACT', 1.0, tlip))
-        lines_amt = op('MULTIPLY', op('MULTIPLY', lip, body), op('SUBTRACT', 1.0, op('MULTIPLY', paint, 0.5)))
+        lines_amt = op('MULTIPLY', op('MULTIPLY', lip, body), op('SUBTRACT', 1.0, op('MULTIPLY', paint, 0.25)))   # lip lines stay visible under the paint
         vor = nd.new('ShaderNodeTexVoronoi'); vor.inputs['Scale'].default_value = 1300      # pores: small pits ~0.35 mm apart
         L.new(tc.outputs['Object'], vor.inputs['Vector'])
         pit = op('SUBTRACT', 1.0, op('MULTIPLY', vor.outputs['Distance'], 3.0))           # 1 at a pore centre
@@ -183,7 +183,15 @@ class Lips:
         L.new(tc.outputs['Object'], cm.inputs[0]); L.new(cm.outputs[0], crs.inputs['Vector'])
         crease_h = op('MULTIPLY', op('ABSOLUTE', op('SUBTRACT', crs.outputs['Fac'], 0.5, False), 0, False), -1.6, False)
         skin_h = op('ADD', op('SUBTRACT', op('MULTIPLY', pores.outputs['Fac'], 0.6, False), op('MULTIPLY', pit, 1.4, False), False), crease_h, False)
-        hgt = op('ADD', op('MULTIPLY', linesF, lines_amt, False),
+        # lip micro texture: fine irregular bumps and short breaks in the lines (living tissue, not vinyl)
+        lmic = nd.new('ShaderNodeTexNoise'); lmic.inputs['Scale'].default_value = 1800.0; lmic.inputs['Detail'].default_value = 6
+        L.new(tc.outputs['Object'], lmic.inputs['Vector'])
+        lbrk = nd.new('ShaderNodeTexVoronoi'); lbrk.inputs['Scale'].default_value = 700.0
+        L.new(tc.outputs['Object'], lbrk.inputs['Vector'])
+        lip_mic = op('MULTIPLY', op('ADD', op('MULTIPLY', lmic.outputs['Fac'], 0.8, False), op('MULTIPLY', lbrk.outputs['Distance'], -0.6, False), False), lip, False)
+        linesF = op('MULTIPLY', linesF, op('ADD', op('MULTIPLY', lbrk.outputs['Distance'], 0.8, False), 0.6, False), False)
+        hgt = op('ADD', lip_mic, op('MULTIPLY', linesF, lines_amt, False), False)
+        hgt = op('ADD', hgt,
                  op('MULTIPLY', skin_h, op('MULTIPLY', op('SUBTRACT', 1.0, lip), 6.0), False), False)
         bump = nd.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 1.0; bump.inputs['Distance'].default_value = 0.00015
         L.new(hgt, bump.inputs['Height'])
@@ -208,10 +216,10 @@ class Lips:
         red = nd.new('ShaderNodeBsdfPrincipled')
         L.new(mixc(op('MULTIPLY', linesF, 0.35), MATTE_RED, (0.12, 0.0, 0.006, 1)), red.inputs['Base Color'])
         # matte upper lip, satin lower lip (reference)
-        L.new(op('ADD', op('MULTIPLY', linesF, 0.15, False), 0.40, False), red.inputs['Roughness'])   # satin: soft highlights, alive
+        L.new(op('ADD', op('MULTIPLY', linesF, 0.12, False), 0.34, False), red.inputs['Roughness'])   # glossy: one crisp streak
         setv(red, {'Specular IOR Level': 0.45, 'Sheen Weight': 0.15, 'Sheen Roughness': 0.5,
                    'Sheen Tint': (1, 0.3, 0.3, 1), 'Subsurface Weight': 0.15, 'Subsurface Radius': (1.0, 0.3, 0.2),
-                   'Subsurface Scale': 0.001, 'Coat Weight': 0.06, 'Coat Roughness': 0.3})
+                   'Subsurface Scale': 0.001, 'Coat Weight': 0.25, 'Coat Roughness': 0.12})
         # wet band inside the lips (not under the lipstick)
         wetb = nd.new('ShaderNodeBsdfPrincipled')
         setv(wetb, {'Base Color': (0.30, 0.07, 0.07, 1), 'Roughness': 0.15, 'Subsurface Weight': 0.3})

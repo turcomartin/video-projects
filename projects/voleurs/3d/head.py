@@ -99,7 +99,9 @@ class Head:
             vals[sel] = _bilinear(np.asarray(arr, float), xs, zs, xm[sel], zm[sel]) * (w_reg[sel] > 0.98 if k in ('lip', 'inner', 'teeth', 'nostril', 'crease') else 1)
             if k == 'upper': vals[sel] = (zm[sel] > np.interp(xm[sel], xs, m[0])).astype(np.float32)
             if k in ('inner', 'teeth', 'wet'): vals[self.hide] = 0.0
+            if k == 'inner': vals[self.hide & ~self.slit] = 1.0     # inner roll is dark mouth (seen when the lips part)
             if k == 'lip': vals[self.slit] = _bilinear(np.asarray(arr, float), xs, zs, xm[self.slit], zm[self.slit])
+            if k == 'wet': vals[self.slit] = 1.0                     # the touching edges are wet tissue, not paint
             at = me.attributes.new(k, 'FLOAT', 'POINT'); at.data.foreach_set('value', vals)
         me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool))
         self.ob = link(bpy.data.objects.new('Head', me))

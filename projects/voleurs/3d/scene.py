@@ -604,17 +604,18 @@ def shot_lips():
     else:
         L = Lips(ROUGE, link)
     lipstick_state(bullet=1.0, show_cap=False)
-    # moody beauty light: one soft key from above and the side, cheeks and chin fall off; red rim; faint fill
-    t = (0, -0.01, 0)
-    area('Key', (-0.17, -0.26, 0.12), 0.22, 2.3 * LIPS_LIGHT, (1, 0.93, 0.88), t)          # low-key side key
-    area('Top', (0.02, -0.10, 0.22), 0.10, 0.9 * LIPS_LIGHT, (1, 0.9, 0.85), t)             # tight top light: lip volume
-    area('RimR', (0.20, 0.14, 0.05), 0.10, 0.5 * LIPS_LIGHT, (1, 0.12, 0.1), t)
-    area('Fill', (0.10, -0.30, -0.05), 0.30, 0.12 * LIPS_LIGHT, (1, 0.85, 0.8), t)
+    # seductive low key: hard warm key camera-left and above (6:1), one gloss streak on the lower lip, cool rim
+    t = (0, -0.01, -0.004)
+    area('Key', (-0.24, -0.30, 0.20), 0.10, 2.6 * LIPS_LIGHT, (1, 0.82, 0.66), t)
+    st = area('Strip', (0.03, -0.32, 0.05), 0.10, 0.9 * LIPS_LIGHT, (1, 0.95, 0.9), (0, -0.012, -0.010))
+    st.data.shape = 'RECTANGLE'; st.data.size = 0.40; st.data.size_y = 0.06; st.visible_diffuse = False   # specular only
+    area('RimR', (0.22, 0.12, 0.06), 0.08, 0.7 * LIPS_LIGHT, (0.65, 0.78, 1.0), t)                  # cool rim: chin, cupid's bow
+    area('Fill', (0.10, -0.30, -0.05), 0.30, 0.04 * LIPS_LIGHT, (1, 0.85, 0.8), t)
     LT = LIPSTICK_TIP - 1.5 * mm
     # flesh, not plastic: the bullet presses a soft dent into the lip (displace along the normal, sphere falloff)
     dent = link(bpy.data.objects.new('Dent', None)); dent.scale = (0.007,) * 3
     dtex = bpy.data.textures.new('DentT', 'BLEND'); dtex.progression = 'QUADRATIC_SPHERE'
-    press_mod = None
+    press_mod = None; part_key = None
     if os.environ.get('HEAD', '1') == '1':
         press_mod = Hd.ob.modifiers.new('Press', 'DISPLACE'); press_mod.texture = dtex
         press_mod.texture_coords = 'OBJECT'; press_mod.texture_coords_object = dent
@@ -641,29 +642,67 @@ def shot_lips():
         vg = Hd.ob.vertex_groups.new(name='press')
         for i in np.nonzero(w > 0.01)[0]: vg.add([int(i)], float(w[i]), 'REPLACE')
         press_mod.vertex_group = 'press'
+        # lips part: lower lip down 2.5 mm, upper up 1 mm, corners stay closed; the inner roll goes dark (head.py)
+        import head as HM
+        Hd.ob.shape_key_add(name='Basis'); kp = Hd.ob.shape_key_add(name='Part', from_mix=False)
+        co = np.empty(n * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+        xm = co[:, 0] * 1e3; zm = co[:, 2] * 1e3
+        dz = zm - np.interp(xm, Hd.xs, Hd.M[0])
+        ss = lambda u: np.clip(u, 0, 1) ** 2 * (3 - 2 * np.clip(u, 0, 1))
+        across = np.clip(1 - (np.abs(xm) / (HM.LM.W - 5)) ** 2, 0, 1)      # lens-shaped opening, corners closed
+        up_w = across * (dz >= 0) * (1 - ss((dz - 8) / 14))
+        lo_w = across * (dz < 0) * (1 - ss((-dz - 10) / 18))
+        d = np.zeros_like(co)
+        d[:, 2] += up_w * 0.0010 - lo_w * 0.0025
+        d[:, 1] += lo_w * 0.0005
+        sl = getattr(Hd, 'slit', np.zeros(n, bool))
+        d[sl, 1] += np.maximum(across[sl], 0.6) * 0.0060                   # the touching edges roll inward, into the dark
+        kp.data.foreach_set('co', (co + d).ravel())
+        part_key = kp
+        # dark mouth interior: a curved black sheet just behind the lip line (hides the rolled-in edges)
+        bm = bmesh.new(); Wm = HM.LM.W - 7; rows = []
+        for zi in range(9):
+            row = []
+            for xi in range(41):
+                x = -Wm + 2 * Wm * xi / 40; z = float(np.interp(x, Hd.xs, Hd.M[0])) + (-7 + 14 * zi / 8)
+                row.append(bm.verts.new((x * 1e-3, (x * x / 105.0 - 2.0) * 1e-3, z * 1e-3)))
+            rows.append(row)
+        for r1, r2 in zip(rows, rows[1:]):
+            for i in range(40): bm.faces.new((r1[i], r1[i + 1], r2[i + 1], r2[i]))
+        mm_ = bpy.data.meshes.new('MouthDark'); bm.to_mesh(mm_); bm.free()
+        md = link(bpy.data.objects.new('MouthDark', mm_))
+        dm = bpy.data.materials.new('MouthDark'); dm.use_nodes = True
+        dm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.004, 0.0008, 0.001, 1)
+        dm.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 1.0
+        dm.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0.0
+        md.data.materials.append(dm)
     def place_ls(contact, axis, press=1.0):
         LS.matrix_world = Matrix.Translation(contact - Vector(axis).normalized() * LT) @ frame_from_axes(axis, (0, -1, 0))
         dent.location = contact
         if press_mod: press_mod.strength = -0.0022 * float(os.environ.get('PRESS', '1')) * max(0.0, min(1.0, press))
     U0, U1 = -21.0, 21.0   # stroke range (mm)
     def anim(f):
-        # 0-12 approach, 12-58 lower lip L->R, 58-70 switch, 70-116 upper lip R->L, 116-134 away
+        # 0-8 approach, 8-46 lower lip L->R, 46-54 switch, 54-92 upper lip R->L, 92-104 away, 100-126 lips part
         ax_low = Vector((-0.75, 0.35, 0.45)); ax_up = Vector((-0.75, 0.35, -0.45))
-        if f < 12:
-            place_ls(L.contact(U0, True) - ax_low.normalized() * 0.05 * (1 - ease_out(f / 12)), ax_low, seg(f, 8, 12)); xl, xu = -0.03, 0.03
-        elif f < 58:
-            x = lerp(U0, U1, ease(seg(f, 12, 58))); place_ls(L.contact(x, True), ax_low); xl, xu = x * mm, 0.03
-        elif f < 70:
-            t = ease(seg(f, 58, 70)); c = L.contact(U1, True).lerp(L.contact(U1, False), t) - Vector((0, 0.012, 0)) * math.sin(t * math.pi)
+        if f < 8:
+            place_ls(L.contact(U0, True) - ax_low.normalized() * 0.05 * (1 - ease_out(f / 8)), ax_low, seg(f, 5, 8)); xl, xu = -0.03, 0.03
+        elif f < 46:
+            x = lerp(U0, U1, ease(seg(f, 8, 46))); place_ls(L.contact(x, True), ax_low); xl, xu = x * mm, 0.03
+        elif f < 54:
+            t = ease(seg(f, 46, 54)); c = L.contact(U1, True).lerp(L.contact(U1, False), t) - Vector((0, 0.012, 0)) * math.sin(t * math.pi)
             place_ls(c, ax_low.lerp(ax_up, t), 1 - math.sin(t * math.pi)); xl, xu = 0.03, 0.03
-        elif f < 116:
-            x = lerp(U1, U0, ease(seg(f, 70, 116))); place_ls(L.contact(x, False), ax_up); xl, xu = 0.03, x * mm
+        elif f < 92:
+            x = lerp(U1, U0, ease(seg(f, 54, 92))); place_ls(L.contact(x, False), ax_up); xl, xu = 0.03, x * mm
         else:
-            t = ease(seg(f, 116, 134)); place_ls(L.contact(U0, False) - ax_up.normalized() * 0.08 * t, ax_up, 1 - seg(f, 116, 120)); xl, xu = 0.03, -0.03
+            t = ease(seg(f, 92, 106)); place_ls(L.contact(U0, False) - ax_up.normalized() * 0.20 * t, ax_up, 1 - seg(f, 92, 96)); xl, xu = 0.03, -0.03
+        LS.hide_render = f >= 106
+        for k_, o in LP.items(): o.hide_render = f >= 106 or k_ in ('cap', 'capband', 'capword')
+        if part_key:                                          # slow breath, then the lips part and hold
+            part_key.value = 0.06 + 0.05 * math.sin(f / 30 * 2 * math.pi / 0.9) + 0.9 * ease(seg(f, 100, 126))
         L.XL.outputs[0].default_value = xl; L.XU.outputs[0].default_value = xu
-        a_ = math.radians(lerp(28, 22, ease(f / 134)))                   # three-quarter: sculpted, less mask-like
-        d = lerp(0.165, 0.15, ease(f / 134))   # mouth fills the frame, no nose
-        place_cam((d * math.sin(a_), -d * math.cos(a_), -0.016), (0.0, -0.008, -0.013), 70, 16.0)
+        a_ = math.radians(15)                                  # 15 deg off-axis, 5 deg below the mouth line, 100 mm
+        d = lerp(0.285, 0.272, ease(f / 134))                  # slow push-in; both corners in frame, no nose
+        place_cam((d * math.sin(a_), -0.01 - d * math.cos(a_), -0.024), (0.0, -0.010, -0.023), 100, 8.0)
         cd.dof.focus_distance = (Vector((0.0, -0.011, 0.0)) - cam.location).length   # focus on the lip front
     return anim
 
