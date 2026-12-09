@@ -51,7 +51,8 @@ Working example: `projects/portfolio-reel/` in the video-projects repo (22 s por
 
 - Copyright claims mute or block Reels. Use only a track with a clear owner and license.
 - From cloud containers, pixabay.com and incompetech.com return 403. opengameart.org works, but check the uploader. A Pixabay-style file name (`name-123456.mp3`) from a different uploader = unclear owner. Do not use it.
-- Default: compose an original track with `templates/music/compose.py` (numpy only, about 1 s to run). It has drone, sub boom, kick, ticks, plucks, risers, shimmer, and FFT reverb. Edit the hit times to match `T`.
+- Default: use the `sound-designer` skill (score as code with sampled instruments, SFX on the cues, master to -14 LUFS / -1 dBTP, and `analyze_audio.py` to check sync and loudness). Copy the times from `T` into its `CUES`.
+- Quick fallback with no installs: `templates/music/compose.py` (numpy only, synth sounds, about 1 s). Check it with `analyze_audio.py` too.
 - Tell the user they can also mute it and add a trending sound in the Instagram app.
 
 ## 6. Screenshots as the product
@@ -81,7 +82,7 @@ npx remotion render src/index.ts Reel out/reel.mp4 --browser-executable=$B --log
 
 1. `npx tsc -p .` passes.
 2. Render 8-10 stills (`npx remotion still ... --frame=N`) and tile them with ffmpeg `hstack`/`vstack`. Look at the grid.
-3. Loudness every 0.5 s (ffmpeg `astats` + `asetnsamples=22050`). Peaks must be at the scene cuts.
+3. Audio: `analyze_audio.py out/reel.mp4 --hits <hit times> --cues <cut times>` (`sound-designer`). 0 FAIL: hits within 1 frame of the cuts, -14 LUFS, true peak ≤ -1 dBTP.
 4. Pull 5 frames from the final MP4 (`select='eq(n\,N)+...',tile=5x1`) and look at them.
 5. `ffprobe`: h264, 1080 × 1920, duration as planned, audio stream present.
 

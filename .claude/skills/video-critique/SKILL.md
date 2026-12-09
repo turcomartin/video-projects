@@ -1,11 +1,17 @@
 ---
 name: video-critique
-description: Run a critique round on a video (frames, contact sheets or a full edit) with specialist critic roles - creative director, CG supervisor, anatomy and realism, continuity editor, colorist, brand and product, and scroll-test viewer. Each role is a fresh agent with a narrow brief; the results are merged into one ranked fix list with the cost of each fix. Use it for every critique step in video-producer and blender-3d-shot, and when the user asks for a critique, a review, a second opinion or hints.
+description: Run a critique round on a video (frames, contact sheets, cut strips, audio report or a full edit) with specialist critic roles - creative director, CG supervisor, anatomy and realism, continuity editor, colorist, brand and product, sound designer, and scroll-test viewer. Each role is a fresh agent with a narrow brief; the results are merged into one ranked fix list with the cost of each fix. Use it for every critique step in video-producer and blender-3d-shot, and when the user asks for a critique, a review, a second opinion or hints.
 ---
 
 # Video critique (specialist roles, one merged fix list)
 
 One general critic gives the same low score every round and few concrete hints. Narrow roles give numbers you can implement. Each role is a **new agent** that has not seen your work, your reasons or the other roles' answers.
+
+**Gate:** do not start a round until the Director's card passes:
+`python3 .claude/skills/video-producer/scripts/check_director_card.py projects/<name>/DIRECTOR.md`
+If it fails, stop and ask the user for the missing lines. Every role judges against that card.
+
+Scripts next to this file: `scripts/cut_strips.py` (frames at full frame rate around each cut, and a shot-length table).
 
 ## 1. Roles
 
@@ -17,22 +23,25 @@ One general critic gives the same low score every round and few concrete hints. 
 | Continuity editor | `roles/continuity-editor.md` | Cuts, repeated beats, the product across shots, timing, stale footage | "The hand reaches in twice across the cut at 6.5 s" |
 | Colorist | `roles/colorist.md` | `qc_frames.py` numbers, one color for one thing, shot-to-shot match | "The bullet is orange-red, the lips are blue-red" |
 | Brand and product | `roles/brand-product.md` | Product model, logo, palette, packaging, tagline, end card | "The alarm shot shows a different case" |
+| Sound designer | `roles/sound-designer.md` | `analyze_audio.py` report and PNG, sync of hits to cuts, dynamics, balance, phone playback | "No breath before the hit at 10 s: rise only 1 dB" |
 | Scroll-test viewer | `roles/scroll-viewer.md` | The first second, phone readability, safe zones, what a viewer remembers | "Nothing happens in the first 1.5 s" |
 
 ## 2. Which roles to run
 
 | Stage | Roles |
 | --- | --- |
-| Previz | Creative director, continuity editor, scroll-test viewer |
+| Previz | Creative director, continuity editor, sound designer (temp track), scroll-test viewer |
 | Look development of one shot | CG supervisor + the role for that shot's subject (anatomy for people, brand for the product) |
 | Full edit | All roles, in parallel, in one message |
+| Sound only (a new mix) | Sound designer |
 | User feedback on one thing ("the lips look dead") | Only the matching role, with the user's words as the goal |
 
-Do not run more than 7 agents in one round. Run them in the background and in parallel.
+Do not run more than 8 agents in one round. Run them in the background and in parallel.
 
 ## 3. The brief you give each role (the same for all)
 
 Write it once in `critique/brief.md` in the project and paste it into each prompt:
+- **The Director's card** (`DIRECTOR.md`), word for word: idea, feeling, image, sound, arc, mood, never.
 - The story in 3–5 lines, the format, the length and the shot list with times.
 - **Mood words** and the user's **"never" list** (for example, no hands, no nose).
 - **Limits:** the assets (free, CC0, MIT), the hardware (CPU only), the render time per shot.
@@ -43,9 +52,13 @@ Write it once in `critique/brief.md` in the project and paste it into each promp
 
 - Key stills from the **current** code only (`keystills.sh` deletes the old frame first). A stale still gets flagged as a new defect.
 - A contact sheet at 2 frames per second for the continuity editor (`ffmpeg -vf "fps=2,scale=120:-1,tile=17x3"`).
+- **Motion evidence** (critics see only stills, so they cannot judge rhythm or easing from a contact sheet): `python3 .claude/skills/video-critique/scripts/cut_strips.py out/reel.mp4 --cuts <times> --out critique/cuts`. It writes one strip per cut (6 frames before, 6 after, at full frame rate, with frame numbers) and `shots.md` (the length of each shot, a flag under 1 s). Give the strips and the table to the creative director, the continuity editor and the scroll-test viewer.
+- The `analyze_audio.py` report and PNG for the sound designer (see `sound-designer` section 5).
 - The `qc_frames.py` output for the colorist.
 - The reference images for anatomy and brand.
 - Absolute paths. Each role reads the images with the Read tool.
+
+Before a full-edit round, send the cut to the user once and ask them to watch it **on their phone, at real size and speed, with sound**. Put their first reaction, word for word, in the brief. No agent can do this check.
 
 ## 5. What each role returns (same format)
 

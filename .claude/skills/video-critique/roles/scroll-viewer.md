@@ -8,5 +8,7 @@ BRIEF:
 {brief}
 CONTACT SHEET:
 {sheet}
+CUT STRIPS (full frame rate, frame numbers) AND SHOT LENGTHS:
+{cuts}
 FRAMES:
 {paths}
