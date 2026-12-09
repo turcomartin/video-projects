@@ -157,8 +157,10 @@ class Lips:
         self.XL, self.XU = val('XL'), val('XU')
         soft = 0.004
         bowf = op('MULTIPLY', op('ABSOLUTE', sep.outputs['Z'], 0, False), 0.5, False)     # curved paint front (follows the stroke)
-        low = op('DIVIDE', op('SUBTRACT', op('SUBTRACT', self.XL.outputs[0], bowf, False), sep.outputs['X'], False), soft)
-        upm = op('DIVIDE', op('SUBTRACT', op('SUBTRACT', sep.outputs['X'], bowf, False), self.XU.outputs[0], False), soft)
+        bowl = op('MULTIPLY', op('ABSOLUTE', op('ADD', sep.outputs['Z'], 0.007, False), 0, False), 0.5, False)        # front centered on the lower lip
+        bowu = op('MULTIPLY', op('ABSOLUTE', op('SUBTRACT', sep.outputs['Z'], 0.006, False), 0, False), 0.5, False)   # front centered on the upper lip
+        low = op('DIVIDE', op('SUBTRACT', op('SUBTRACT', self.XL.outputs[0], bowl, False), sep.outputs['X'], False), soft)
+        upm = op('DIVIDE', op('SUBTRACT', op('SUBTRACT', sep.outputs['X'], bowu, False), self.XU.outputs[0], False), soft)
         paint = op('ADD', op('MULTIPLY', low, op('SUBTRACT', 1.0, up)), op('MULTIPLY', upm, up))
         # lip lines: perpendicular to the mouth line, fanning out to the corners (~0.7 mm spacing)
         cmb = nd.new('ShaderNodeCombineXYZ')

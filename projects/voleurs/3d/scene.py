@@ -42,7 +42,7 @@ SHOTS = {            # name: (frames, edit start s)
     'evidence': (60, 20.5),
     'endcard':  (1, 22.5),
 }
-ROUGE = (0.12, 0.002, 0.005, 1)     # matte blood red, sRGB about #7A0A12
+ROUGE = (0.15, 0.002, 0.008, 1)     # matte blood red, sRGB about #7A0A12
 LACQUER = (0.008, 0.008, 0.01, 1)
 GOLD = (0.76, 0.50, 0.24, 1)
 VELVET = (0.02, 0.002, 0.003, 1)   # near black: red belongs to the lasers
@@ -120,7 +120,7 @@ M = {
     'velvet': mat('Velvet', VELVET, 0.85, sheen=1.0),
     'plinth': mat('Plinth', (0.010, 0.010, 0.012, 1), 0.5, coat=0.1),
     'floor': mat('Floor', (0.02, 0.004, 0.006, 1), 0.4),
-    'glove': mat('Glove', (0.008, 0.007, 0.007, 1), 0.45, sheen=0.15, spec=0.3),
+    'glove': mat('Glove', (0.005, 0.0045, 0.0045, 1), 0.42, sheen=0.25, spec=0.35),
     'sleeve': mat('Sleeve', (0.008, 0.008, 0.009, 1), 0.7, sheen=0.4),
     'steel': mat('Steel', (0.06, 0.065, 0.07, 1), 0.45, metal=1.0),
     'lasercore': mat('LaserCore', (0, 0, 0, 1), 1.0, emission=(1, 0.75, 0.7, 1), strength=LASER_STRENGTH * 2.5),
@@ -136,7 +136,7 @@ def grain(m, scale, strength, dist=0.0004):
     nt.links.new(tc.outputs['Object'], n.inputs['Vector']); nt.links.new(n.outputs['Fac'], bp.inputs['Height'])
     nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
     if 'Coat Roughness' in b.inputs: b.inputs['Coat Roughness'].default_value = 0.25
-grain(M['glove'], 1800, 0.15)
+grain(M['glove'], 900, 0.35)
 grain(M['rouge'], 2500, 0.15, 0.0001)
 M['laserglow'] = bpy.data.materials.new('LaserGlow'); M['laserglow'].use_nodes = True
 _nt = M['laserglow'].node_tree; _nd = _nt.nodes; _nd.remove(_nd['Principled BSDF'])
@@ -465,7 +465,7 @@ def lights_vault():
 
 def backlight():
     """Backlight for the lipstick on the platform: a hot rim from behind + a glow on the curtain behind it."""
-    b = area('Back', (0.03, 0.16, 0.045), 0.06, 18 * BACK, (1, 0.6, 0.5), target=(0, 0, 0.05))
+    b = area('Back', (0.03, 0.16, 0.045), 0.20, 12 * BACK, (1, 0.6, 0.5), target=(0, 0, 0.05))
     if hasattr(b, 'light_linking'):        # rim on the lipstick only: no hot spot on the platform top
         col = bpy.data.collections.get('LipstickOnly') or bpy.data.collections.new('LipstickOnly')
         for o in [LS] + list(LP.values()):
@@ -512,7 +512,10 @@ def path_point(t):
     t = min(1, max(0, t)) * (len(HAND_PATH) - 1); i = min(int(t), len(HAND_PATH) - 2); u = t - i
     p0 = HAND_PATH[max(0, i - 1)]; p1 = HAND_PATH[i]; p2 = HAND_PATH[i + 1]; p3 = HAND_PATH[min(len(HAND_PATH) - 1, i + 2)]
     return 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3)
-CLEAR = [path_point(i / 60) for i in range(61)]
+CLEAR = []
+for _i in range(61):                     # path points plus the whole hand volume around them (fingers ahead, palm below)
+    _p = path_point(_i / 60); _d = (path_point(min(1, _i / 60 + 0.02)) - path_point(max(0, _i / 60 - 0.02))).normalized()
+    CLEAR += [_p, _p + _d * 0.05, _p + _d * 0.09, _p - Vector((0, 0, 0.03)), _p - _d * 0.06]
 
 def shot_vault():
     V = build_vault(); build_lasers(CLEAR, front=-0.2); lights_vault(); lipstick_state()
