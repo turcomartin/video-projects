@@ -611,27 +611,59 @@ def shot_lips():
     area('RimR', (0.20, 0.14, 0.05), 0.10, 0.5 * LIPS_LIGHT, (1, 0.12, 0.1), t)
     area('Fill', (0.10, -0.30, -0.05), 0.30, 0.12 * LIPS_LIGHT, (1, 0.85, 0.8), t)
     LT = LIPSTICK_TIP - 1.5 * mm
-    def place_ls(contact, axis):
+    # flesh, not plastic: the bullet presses a soft dent into the lip (displace along the normal, sphere falloff)
+    dent = link(bpy.data.objects.new('Dent', None)); dent.scale = (0.007,) * 3
+    dtex = bpy.data.textures.new('DentT', 'BLEND'); dtex.progression = 'QUADRATIC_SPHERE'
+    press_mod = None
+    if os.environ.get('HEAD', '1') == '1':
+        press_mod = Hd.ob.modifiers.new('Press', 'DISPLACE'); press_mod.texture = dtex
+        press_mod.texture_coords = 'OBJECT'; press_mod.texture_coords_object = dent
+        press_mod.direction = 'NORMAL'; press_mod.mid_level = 0.0; press_mod.strength = 0.0
+        import numpy as np                                   # only the lip surface yields; fade out at the mouth line
+        me = Hd.ob.data; n = len(me.vertices)
+        def at(k):
+            v = np.zeros(n)
+            if k in me.attributes: me.attributes[k].data.foreach_get('value', v)
+            return v
+        w = np.clip(at('lip'), 0, 1) * (1 - np.clip(at('inner'), 0, 1)) * (1 - np.clip(at('teeth'), 0, 1))
+        w *= np.clip(1 - 6.0 * np.clip(at('crease'), 0, 1), 0, 1) * (1 - np.clip(at('wet'), 0, 1))
+        w[getattr(Hd, 'hide', np.zeros(n, bool))] = 0.0
+        w[getattr(Hd, 'slit', np.zeros(n, bool))] = 0.0
+        from mathutils import kdtree                         # keep 2.5-6 mm clear of the mouth line (hidden geometry sits behind it)
+        sl = np.nonzero(getattr(Hd, 'slit', np.zeros(n, bool)))[0]
+        if len(sl):
+            kd = kdtree.KDTree(len(sl))
+            for j, i in enumerate(sl): kd.insert(me.vertices[int(i)].co, j)
+            kd.balance()
+            for i in np.nonzero(w > 0.01)[0]:
+                dmm = kd.find(me.vertices[int(i)].co)[2] * 1000
+                w[i] *= min(1.0, max(0.0, (dmm - 2.5) / 3.5))
+        vg = Hd.ob.vertex_groups.new(name='press')
+        for i in np.nonzero(w > 0.01)[0]: vg.add([int(i)], float(w[i]), 'REPLACE')
+        press_mod.vertex_group = 'press'
+    def place_ls(contact, axis, press=1.0):
         LS.matrix_world = Matrix.Translation(contact - Vector(axis).normalized() * LT) @ frame_from_axes(axis, (0, -1, 0))
+        dent.location = contact
+        if press_mod: press_mod.strength = -0.0022 * float(os.environ.get('PRESS', '1')) * max(0.0, min(1.0, press))
     U0, U1 = -21.0, 21.0   # stroke range (mm)
     def anim(f):
         # 0-12 approach, 12-58 lower lip L->R, 58-70 switch, 70-116 upper lip R->L, 116-134 away
         ax_low = Vector((-0.75, 0.35, 0.45)); ax_up = Vector((-0.75, 0.35, -0.45))
         if f < 12:
-            place_ls(L.contact(U0, True) - ax_low.normalized() * 0.05 * (1 - ease_out(f / 12)), ax_low); xl, xu = -0.03, 0.03
+            place_ls(L.contact(U0, True) - ax_low.normalized() * 0.05 * (1 - ease_out(f / 12)), ax_low, seg(f, 8, 12)); xl, xu = -0.03, 0.03
         elif f < 58:
             x = lerp(U0, U1, ease(seg(f, 12, 58))); place_ls(L.contact(x, True), ax_low); xl, xu = x * mm, 0.03
         elif f < 70:
             t = ease(seg(f, 58, 70)); c = L.contact(U1, True).lerp(L.contact(U1, False), t) - Vector((0, 0.012, 0)) * math.sin(t * math.pi)
-            place_ls(c, ax_low.lerp(ax_up, t)); xl, xu = 0.03, 0.03
+            place_ls(c, ax_low.lerp(ax_up, t), 1 - math.sin(t * math.pi)); xl, xu = 0.03, 0.03
         elif f < 116:
             x = lerp(U1, U0, ease(seg(f, 70, 116))); place_ls(L.contact(x, False), ax_up); xl, xu = 0.03, x * mm
         else:
-            t = ease(seg(f, 116, 134)); place_ls(L.contact(U0, False) - ax_up.normalized() * 0.08 * t, ax_up); xl, xu = 0.03, -0.03
+            t = ease(seg(f, 116, 134)); place_ls(L.contact(U0, False) - ax_up.normalized() * 0.08 * t, ax_up, 1 - seg(f, 116, 120)); xl, xu = 0.03, -0.03
         L.XL.outputs[0].default_value = xl; L.XU.outputs[0].default_value = xu
         a_ = math.radians(lerp(28, 22, ease(f / 134)))                   # three-quarter: sculpted, less mask-like
-        d = lerp(0.21, 0.19, ease(f / 134))   # mouth fills the width (reference)
-        place_cam((d * math.sin(a_), -d * math.cos(a_), 0.0), (0.0, -0.008, -0.003), 70, 16.0)
+        d = lerp(0.165, 0.15, ease(f / 134))   # mouth fills the frame, no nose
+        place_cam((d * math.sin(a_), -d * math.cos(a_), -0.016), (0.0, -0.008, -0.013), 70, 16.0)
         cd.dof.focus_distance = (Vector((0.0, -0.011, 0.0)) - cam.location).length   # focus on the lip front
     return anim
 
