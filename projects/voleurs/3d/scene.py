@@ -631,7 +631,7 @@ def shot_lips():
         L.XL.outputs[0].default_value = xl; L.XU.outputs[0].default_value = xu
         a_ = math.radians(lerp(28, 22, ease(f / 134)))                   # three-quarter: sculpted, less mask-like
         d = lerp(0.21, 0.19, ease(f / 134))   # mouth fills the width (reference)
-        place_cam((d * math.sin(a_), -d * math.cos(a_), 0.0), (0.0, -0.008, -0.003), 70, 11.0)
+        place_cam((d * math.sin(a_), -d * math.cos(a_), 0.0), (0.0, -0.008, -0.003), 70, 16.0)
         cd.dof.focus_distance = (Vector((0.0, -0.011, 0.0)) - cam.location).length   # focus on the lip front
     return anim
 

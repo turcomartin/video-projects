@@ -172,14 +172,19 @@ class Lips:
         # lines stronger in the middle of the lip body, fade at the border and the wet line
         body = op('MULTIPLY', op('MULTIPLY', tlip, 4.0), op('SUBTRACT', 1.0, tlip))
         lines_amt = op('MULTIPLY', op('MULTIPLY', lip, body), op('SUBTRACT', 1.0, op('MULTIPLY', paint, 0.5)))
-        vor = nd.new('ShaderNodeTexVoronoi'); vor.inputs['Scale'].default_value = 2600      # pores: small pits ~0.35 mm apart
+        vor = nd.new('ShaderNodeTexVoronoi'); vor.inputs['Scale'].default_value = 1300      # pores: small pits ~0.35 mm apart
         L.new(tc.outputs['Object'], vor.inputs['Vector'])
         pit = op('SUBTRACT', 1.0, op('MULTIPLY', vor.outputs['Distance'], 3.0))           # 1 at a pore centre
-        pores = nd.new('ShaderNodeTexNoise'); pores.inputs['Scale'].default_value = 6000; pores.inputs['Detail'].default_value = 2
+        pores = nd.new('ShaderNodeTexNoise'); pores.inputs['Scale'].default_value = 2500; pores.inputs['Detail'].default_value = 2
         L.new(tc.outputs['Object'], pores.inputs['Vector'])
-        skin_h = op('SUBTRACT', op('MULTIPLY', pores.outputs['Fac'], 0.5, False), op('MULTIPLY', pit, 0.6, False), False)
+        # fine skin creases: noise stretched along one direction (~1.5 mm), plus deeper pores
+        crs = nd.new('ShaderNodeTexNoise'); crs.inputs['Scale'].default_value = 1.0; crs.inputs['Detail'].default_value = 3
+        cm = nd.new('ShaderNodeVectorMath'); cm.operation = 'MULTIPLY'; cm.inputs[1].default_value = (250, 800, 800)
+        L.new(tc.outputs['Object'], cm.inputs[0]); L.new(cm.outputs[0], crs.inputs['Vector'])
+        crease_h = op('MULTIPLY', op('ABSOLUTE', op('SUBTRACT', crs.outputs['Fac'], 0.5, False), 0, False), -1.6, False)
+        skin_h = op('ADD', op('SUBTRACT', op('MULTIPLY', pores.outputs['Fac'], 0.6, False), op('MULTIPLY', pit, 1.4, False), False), crease_h, False)
         hgt = op('ADD', op('MULTIPLY', linesF, lines_amt, False),
-                 op('MULTIPLY', skin_h, op('MULTIPLY', op('SUBTRACT', 1.0, lip), 0.8), False), False)
+                 op('MULTIPLY', skin_h, op('MULTIPLY', op('SUBTRACT', 1.0, lip), 6.0), False), False)
         bump = nd.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 1.0; bump.inputs['Distance'].default_value = 0.00015
         L.new(hgt, bump.inputs['Height'])
         # skin
@@ -189,7 +194,12 @@ class Lips:
         sn = nd.new('ShaderNodeTexNoise'); sn.inputs['Scale'].default_value = 90.0; sn.inputs['Detail'].default_value = 4.0
         L.new(op('ADD', op('MULTIPLY', sn.outputs['Fac'], 0.20, False), 0.30, False), skin.inputs['Roughness'])
         flush = nd.new('ShaderNodeTexNoise'); flush.inputs['Scale'].default_value = 25.0
-        L.new(mixc(op('MULTIPLY', flush.outputs['Fac'], 0.6), (0.60, 0.36, 0.28, 1), (0.62, 0.30, 0.25, 1)), skin.inputs['Base Color'])
+        base = mixc(op('MULTIPLY', flush.outputs['Fac'], 0.6), (0.60, 0.36, 0.28, 1), (0.62, 0.30, 0.25, 1))
+        mot = nd.new('ShaderNodeTexNoise'); mot.inputs['Scale'].default_value = 300.0; mot.inputs['Detail'].default_value = 2
+        L.new(tc.outputs['Object'], mot.inputs['Vector'])                                  # mottling and dark pore tint
+        dk = op('ADD', op('MULTIPLY', mot.outputs['Fac'], 0.30), op('MULTIPLY', pit, 0.10))
+        L.new(mixc(dk, base, (0.48, 0.27, 0.21, 1)), skin.inputs['Base Color'])
+        skin.inputs['Sheen Weight'].default_value = 0.25; skin.inputs['Sheen Roughness'].default_value = 0.4   # peach fuzz
         # bare lips: redder and darker near the mouth line, lighter inside the border
         bare = nd.new('ShaderNodeBsdfPrincipled')
         L.new(mixc(tlip, (0.36, 0.08, 0.08, 1), (0.48, 0.15, 0.13, 1)), bare.inputs['Base Color'])
