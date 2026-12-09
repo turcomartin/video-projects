@@ -15,3 +15,7 @@ mkdir -p assets/hbm
 curl -sfL -o assets/hbm/hbm.zip https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip
 python3 -c "import zipfile; zipfile.ZipFile('assets/hbm/hbm.zip').extractall('assets/hbm')"
 echo done hbm
+
+# Stock rigged hand (WebXR Input Profiles 'generic-hand', MIT, from npm) -> black leather glove (3d/hand.py)
+mkdir -p assets/hand && T=$(mktemp -d) && (cd "$T" && npm pack @webxr-input-profiles/assets@1.0.20 --silent >/dev/null && tar -xzf webxr-input-profiles-assets-1.0.20.tgz) \
+  && cp "$T/package/dist/profiles/generic-hand/right.glb" assets/hand/ && cp "$T/package/LICENSE.md" assets/hand/LICENSE-webxr-input-profiles.md && rm -rf "$T"
