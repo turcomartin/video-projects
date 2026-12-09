@@ -28,8 +28,8 @@ env = os.environ.get
 # ------------------------------------------------------------------ PARAMETERS
 W, H, FPS = 1080, 1920, 30
 CUT = 180                      # first frame of the sky shot (6.0 s)
-CAM_SPIN = env('CAM_SPIN', 'A'); CAM_SKY = env('CAM_SKY', 'A')
-EXPOSURE = float(env('EXP', '-0.3'))
+CAM_SPIN = env('CAM_SPIN', 'B'); CAM_SKY = env('CAM_SKY', 'A')
+EXPOSURE = float(env('EXP', '-1.1'))
 TUBE_R = 4.6 * mm              # radius of the candy rope
 TURNS = 4.6
 R0 = 2.5 * mm                  # spiral start radius
@@ -39,7 +39,10 @@ CANDY = ['#ff1f3d', '#ff8a00', '#ffd400', '#2bd14b', '#1e8bff', '#8a3dff', '#ff4
 STICK_LEN = 150 * mm
 SKY_ZENITH = (0.004, 0.09, 0.75); SKY_HORIZON = (0.12, 0.42, 1.0)   # linear RGB, camera rays only
 SUN_STRENGTH = float(env('SUN', '5'))
-KEY_ENERGY = float(env('KEY', '18'))
+SSS = float(env('SSS', '0.3'))
+AMB = float(env('AMB', '0.8'))
+SKY_GAIN = 2 ** (-(EXPOSURE + 0.3))   # the sky keeps its brightness when the exposure changes
+KEY_ENERGY = float(env('KEY', '10'))
 
 
 def srgb(hexs):
@@ -72,7 +75,7 @@ def candy_mat():
     L.new(fr.outputs[0], ramp.inputs[0]); L.new(ramp.outputs[0], b.inputs['Base Color'])
     setp(b, Roughness=0.14, Specular_IOR_Level=0.5)
     if not a.previz:
-        setp(b, Subsurface_Weight=0.55, Subsurface_Scale=0.006, Coat_Weight=0.7, Coat_Roughness=0.04,
+        setp(b, Subsurface_Weight=SSS, Subsurface_Scale=0.006, Coat_Weight=0.7, Coat_Roughness=0.04,
              Coat_IOR=1.5)
         b.inputs['Subsurface Radius'].default_value = (1.0, 0.7, 0.5)
     return m
@@ -155,11 +158,12 @@ mr = N.new('ShaderNodeMapRange'); L.new(sp.outputs['Z'], mr.inputs['Value'])
 mr.inputs['From Min'].default_value = -0.1; mr.inputs['From Max'].default_value = 0.7
 grad = N.new('ShaderNodeMix'); grad.data_type = 'RGBA'
 L.new(mr.outputs[0], grad.inputs['Factor'])
-grad.inputs['A'].default_value = (*SKY_HORIZON, 1); grad.inputs['B'].default_value = (*SKY_ZENITH, 1)
+grad.inputs['A'].default_value = (*[c * SKY_GAIN for c in SKY_HORIZON], 1)
+grad.inputs['B'].default_value = (*[c * SKY_GAIN for c in SKY_ZENITH], 1)
 lp = N.new('ShaderNodeLightPath')
 amb = N.new('ShaderNodeMix'); amb.data_type = 'RGBA'
 L.new(lp.outputs['Is Camera Ray'], amb.inputs['Factor'])
-amb.inputs['A'].default_value = (0.55, 0.62, 0.75, 1)       # what the candy sees: soft, a little blue
+amb.inputs['A'].default_value = (0.55 * AMB, 0.62 * AMB, 0.75 * AMB, 1)       # what the candy sees: soft, a little blue
 L.new(grad.outputs['Result'], amb.inputs['B'])
 L.new(amb.outputs['Result'], bg.inputs['Color']); bg.inputs['Strength'].default_value = 1.0
 
@@ -228,7 +232,7 @@ def shot(f):
             math.radians(lerp(-8, 0, u))
     g = f - CUT; u = g / (239 - CUT)
     if CAM_SKY == 'A':           # low angle, slow push-in
-        d = lerp(0.31, 0.27, ease(u)); el = math.radians(20)
+        d = lerp(0.26, 0.225, ease(u)); el = math.radians(20)
         return V(0.04, -d * math.cos(el), -d * math.sin(el) - 0.01), V(0, 0, -0.025), 50, 0.0
     d = lerp(0.10, 0.30, ease_out(u)); el = math.radians(lerp(5, 18, ease_out(u)))   # B: pull back
     return V(0.03, -d * math.cos(el), -d * math.sin(el)), V(0, 0, lerp(0, -0.025, ease_out(u))), 50, 0.0
@@ -251,8 +255,8 @@ def apply(f):
     edge = V(0.024, 0, 0.027) if f >= CUT else V(0.30, 0, 0.55)
     dirv = (edge - pos).normalized(); sundisc.location = pos + dirv * 6.0
     aim(sun, sundisc.location, (0, 0, 0))
-    key.data.energy = KEY_ENERGY * (1.0 if f < CUT else 0.55)
-    sun.data.energy = SUN_STRENGTH * (1.0 if f < CUT else 2.0)
+    key.data.energy = KEY_ENERGY * (1.0 if f < CUT else float(env('SKYKEY', '1.3')))
+    sun.data.energy = SUN_STRENGTH * (1.0 if f < CUT else float(env('SKYSUN', '3.0')))
 
 
 # ------------------------------------------------------------------ RENDER SETTINGS

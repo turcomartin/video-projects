@@ -28,18 +28,18 @@ for i, ch in enumerate(prog):
             t = t0 + 0.25 + k * B / 2
             if t < t0 + BAR: mbox.add(t, 0.6, p, vel=78 + 10 * (k == 0) - 4 * (k % 2))
     else:                                           # 16ths: the pull gets faster
-        steps = 12 if i == 2 else 10                # the last bar leaves 0.25 s of breath before 6.0 s
+        steps = 12                                  # no gap: the notes run up into the pop
         for k in range(steps):
             p = (shape + [hi + 12, lo + 24])[k % 8] if i == 3 else shape[k % 6]
-            mbox.add(t0 + k * B / 4, 0.4, p, vel=72 + int(12 * k / steps) - 3 * (k % 2))
+            mbox.add(t0 + k * B / 4, 0.4, p, vel=72 + int(12 * k / steps) - 3 * (k % 2) - (18 if i == 3 and k >= 8 else 0))
 mbox.add(CUES["cut"] + 0.03, 1.9, [note("C6"), note("E6"), note("G6")], vel=96)   # resolution on the pop
 mbox.add(CUES["cut"] + 0.55, 1.4, note("C7"), vel=70)
 
 pad = Track("pad", GM["halo_pad"])
 for i, ch in enumerate(prog):
-    pad.add(i * BAR, BAR + 0.05, ch, vel=70)
+    pad.add(i * BAR, BAR + (0.35 if i == 3 else 0.05), ch, vel=70)   # the last chord overlaps the cut
 pad.add(CUES["cut"], DUR - CUES["cut"], chord("C4", "add9"), vel=80)
-pad.swell(0, 3.0, 40, 70).swell(3.0, CUES["cut"] - 0.3, 70, 80).swell(CUES["cut"], DUR, 95, 20)
+pad.swell(0, 3.0, 40, 70).swell(3.0, CUES["cut"], 70, 85).swell(CUES["cut"], DUR, 85, 20)
 
 bass = Track("bass", GM["harp"])                    # soft harp roots, not a bass drop (card: no harsh sounds)
 for i, ch in enumerate(prog):
@@ -62,7 +62,7 @@ def pop(f0=1100, f1=320, length=0.09, bright=1.0):
 
 sfx = np.zeros((int(DUR * SR), 2), np.float32)
 place(sfx, pop(900, 300, 0.08, 0.6), CUES["pop_in"], -12)          # the hook: soft
-end_at(sfx, reverse_swell(1.4), CUES["cut"] - 0.25, -22)           # build, quiet, then the breath
+end_at(sfx, reverse_swell(1.4), CUES["cut"] - 0.02, -24)           # build flows into the pop
 place(sfx, pop(1500, 420, 0.12, 1.0), CUES["cut"], -1)            # THE bright pop
 place(sfx, shimmer(2.0, root=88), CUES["cut"] + 0.02, -15)
 
@@ -80,9 +80,10 @@ for name, x in music_stems.items():
     music_stems[name] = y; music += y
 music = room(music, size=0.8, wet=0.28)
 music = duck(music, sfx, depth_db=3)
-sfx_wet = room(soft_clip(sfx, 6), size=0.5, wet=0.15)
+sfx_wet = room(soft_clip(sfx, 3), size=0.5, wet=0.15)
 for k in HITS:
-    suck_out(music, CUES[k], 0.3); suck_out(sfx_wet, CUES[k], 0.3)
+    # a short, soft dip (not silence): the pop still stands out, the flow stays
+    suck_out(music, CUES[k], 0.2, depth_db=7, fade=0.3)
 mix = master(music + sfx_wet, lufs=-14.0, tp=-1.0)
 nf = int(0.6 * SR); mix[-nf:] *= np.linspace(1, 0, nf)[:, None]
 
