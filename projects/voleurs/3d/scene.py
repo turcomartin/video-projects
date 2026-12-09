@@ -465,7 +465,7 @@ def lights_vault():
 
 def backlight():
     """Backlight for the lipstick on the platform: a hot rim from behind + a glow on the curtain behind it."""
-    b = area('Back', (0.03, 0.16, 0.045), 0.20, 12 * BACK, (1, 0.6, 0.5), target=(0, 0, 0.05))
+    b = area('Back', (0.03, 0.16, 0.045), 0.30, 5 * BACK, (1, 0.6, 0.5), target=(0, 0, 0.05))
     if hasattr(b, 'light_linking'):        # rim on the lipstick only: no hot spot on the platform top
         col = bpy.data.collections.get('LipstickOnly') or bpy.data.collections.new('LipstickOnly')
         for o in [LS] + list(LP.values()):
@@ -544,7 +544,8 @@ def pinch_from_above(g, c, gap, open_=0.0, approach=Vector((0, 0, 0))):
            curl=0.45, open_=open_)
 
 def shot_heist():
-    V = build_vault(); build_lasers(CLEAR, front=-0.2); lights_vault(); lipstick_state()
+    HC = CLEAR + [Vector((x, 0.0, z)) for x in (0.0, 0.08, 0.16, 0.24, 0.32) for z in (0.11, 0.19, 0.27)]   # hand + forearm during the lift
+    V = build_vault(); build_lasers(HC, front=-0.08); lights_vault(); lipstick_state()
     gB = Hand('HandB', link, M['glove'], M['sleeve'])
     def anim(f):
         # no cover: 4-34 hand slides in from the right, 30-40 thumb + index close on the cap, hold, 50-89 lifts it out
