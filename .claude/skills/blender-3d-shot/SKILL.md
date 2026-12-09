@@ -63,6 +63,10 @@ Copy `templates/scene.py`. Keep this structure:
 - **Caustics:** keep them subtle or off. Strong caustics look fake.
 - **Color management:** use the Standard view transform with an exposure offset when exact brand colors matter. AgX and Filmic shift saturated colors (red turns to salmon). Check colors by sampling pixels in a still, not by eye in the node editor.
 - **Set colors:** take them from the brand palette. A "mood" color outside the palette looks off-brand.
+- **Hands:** a free rigged hand reads as a mannequin, also with a leather material. Prefer a shadow-only hand: set `visible_camera`, `visible_diffuse` and `visible_glossy` to False and keep `visible_shadow` True, then project the shadow with a hard spot onto a matte surface. Polished metal shows no shadow, so do not use it as the screen. If a stock mesh joins another part (a sleeve on a wrist), measure the joint from the mesh and place the part on that center.
+- **Skin under pressure:** a Displace modifier with a sphere Blend texture on an empty at the contact point makes a soft dent. Mask it with a vertex group, and keep it 3–6 mm away from seams and hidden geometry (a closed mouth line). If you do not, the hidden faces show through.
+- **A mouth that opens:** use a shape key that moves the lips by their distance from the mouth line and keeps the corners closed. Put a dark, curved sheet behind the lips, because the inside of a scanned head is not modeled.
+- **Haze, mist and smoke:** a volume on a CPU makes the render several times slower. Do it in comp (animated noise layers) and hide or show the object in 3D at the densest frame.
 
 ## 5. Render workflow
 
@@ -85,7 +89,7 @@ Copy `templates/scene.py`. Keep this structure:
 
 ## 7. Review by a separate critique agent (required)
 
-After the full render, start a NEW agent (Agent tool, general-purpose). Give it the reference images, 6 stills (start, middle and end of each camera move) and the checks below. Do not give it your opinion. For each check it answers PASS or FAIL with evidence:
+Use the CG supervisor role of `video-critique` (plus the anatomy or brand role for people or products), or do it as below. After the full render, start a NEW agent (Agent tool, general-purpose). Give it the reference images, 6 stills (start, middle and end of each camera move) and the checks below. Do not give it your opinion. For each check it answers PASS or FAIL with evidence:
 
 1. Shape and proportions match the reference.
 2. Materials read correctly: glass is clear, light passes through liquids, painted metal is not chrome.
