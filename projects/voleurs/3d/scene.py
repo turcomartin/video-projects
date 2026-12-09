@@ -42,7 +42,7 @@ SHOTS = {            # name: (frames, edit start s)
     'evidence': (60, 20.5),
     'endcard':  (1, 22.5),
 }
-ROUGE = (0.195, 0.003, 0.006, 1)     # matte blood red, sRGB about #7A0A12
+ROUGE = (0.12, 0.002, 0.005, 1)     # matte blood red, sRGB about #7A0A12
 LACQUER = (0.008, 0.008, 0.01, 1)
 GOLD = (0.76, 0.50, 0.24, 1)
 VELVET = (0.02, 0.002, 0.003, 1)   # near black: red belongs to the lasers
@@ -148,15 +148,31 @@ if sheen_tint: sheen_tint.default_value = (0.9, 0.2, 0.25, 1)
 # ------------------------------------------------------------------ MODEL: lipstick (root empty 'LS', z = 0 at base bottom)
 def build_lipstick():
     root = link(bpy.data.objects.new('LS', None))
+    # hero pack: octagonal faceted lacquer body and cap, chunky gold band and cap ring, gold wordmark + monogram
+    R8 = 1 / math.cos(math.pi / 8)            # octagon: circumradius for a given flat distance
+    def facet(name, prof, material, closed=False):
+        ob = lathe(name, [(r * R8, z) for r, z in prof], segs=8, closed=closed, material=material, smooth=False)
+        ob.rotation_euler.z = math.pi / 8      # a flat faces the camera (-y)
+        bv = ob.modifiers.new('bev', 'BEVEL'); bv.width = 0.35 * mm; bv.segments = 3; bv.limit_method = 'ANGLE'
+        return ob
     parts = {
-        'base': lathe('LS_base', [(0, 0), (9.5, 0), (10, 0.5), (10, 39.5), (9.6, 40), (0, 40)], material=M['lacquer']),
-        'band': lathe('LS_band', [(0, 39.8), (10.1, 39.8), (10.25, 40.2), (10.25, 43.8), (10.1, 44.2), (0, 44.2)], material=M['gold']),
-        'collar': lathe('LS_collar', [(8.8, 44), (8.8, 53.6), (8.4, 54), (8.0, 53.6), (8.0, 44)], closed=True, material=M['gold']),
-        'cap': lathe('LS_cap', [(9.9, 44.4), (10.4, 44.4), (10.4, 77.4), (10.0, 78), (0, 78), (0, 77.2), (9.9, 77.2)],
-                     closed=True, material=M['lacquer']),
+        'base': facet('LS_base', [(0, 0), (9.6, 0), (10.2, 0.6), (10.2, 39.2), (9.8, 39.8), (0, 39.8)], M['lacquer']),
+        'band': lathe('LS_band', [(0, 39.6), (10.6, 39.6), (10.9, 40.2), (10.9, 45.0), (10.6, 45.6), (0, 45.6)], material=M['gold']),
+        'collar': lathe('LS_collar', [(8.8, 45), (8.8, 53.6), (8.4, 54), (8.0, 53.6), (8.0, 45)], closed=True, material=M['gold']),
+        'cap': facet('LS_cap', [(10.0, 45.8), (10.6, 45.8), (10.6, 77.2), (10.2, 78), (0, 78), (0, 77.2), (10.0, 77.2)],
+                     M['lacquer'], closed=True),
     }
-    # cap gold ring at its top
-    parts['capband'] = lathe('LS_capband', [(10.35, 73), (10.5, 73.3), (10.5, 75.7), (10.35, 76)], closed=True, material=M['gold'])
+    parts['capband'] = lathe('LS_capband', [(10.9, 69.5), (11.2, 70), (11.2, 75.5), (10.9, 76)], closed=True, material=M['gold'])
+    def gold_text(name, body, size, loc, rot):
+        cu = bpy.data.curves.new(name, 'FONT'); cu.body = body; cu.size = size; cu.extrude = 0.06 * mm
+        cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.space_character = 1.25
+        fp = os.path.join(HERE, '..', 'public', 'fonts', 'BodoniModa-500.ttf')
+        if os.path.exists(fp): cu.font = bpy.data.fonts.load(fp)
+        ob = link(bpy.data.objects.new(name, cu)); ob.data.materials.append(M['gold'])
+        ob.location = loc; ob.rotation_euler = rot; return ob
+    # wordmark reads upward on the front flat of the body; monogram V on the cap top
+    parts['word'] = gold_text('LS_word', 'VOLEURS', 3.4 * mm, (0, -10.22 * mm, 20 * mm), (math.radians(90), math.radians(-90), 0))
+    parts['capword'] = gold_text('LS_capword', 'V', 9 * mm, (0, 0, 78.05 * mm), (0, 0, 0))
     # bullet: cylinder with a slanted tip (bisect), local z = 0 at its bottom
     bul = lathe('LS_bullet', [(0, 0), (7, 0), (7, 26), (0, 26)], segs=96, material=M['rouge'])
     bm = bmesh.new(); bm.from_mesh(bul.data)
@@ -179,8 +195,8 @@ CAP_ON = 0.0
 def lipstick_state(bullet=0.0, cap=0.0, cap_tilt=0.0, show_cap=True):
     """bullet 0..1 (down..up). cap = lift in metres."""
     LP['bullet'].location.z = lerp(BULLET_REST, BULLET_UP, bullet)
-    for k in ('cap', 'capband'):
-        LP[k].location = (0, 0, cap); LP[k].rotation_euler = (0, cap_tilt, 0); LP[k].hide_render = not show_cap
+    for k in ('cap', 'capband', 'capword'):
+        LP[k].location = (LP[k].location.x, LP[k].location.y, cap + (78.05 * mm if k == 'capword' else 0)); LP[k].rotation_euler = (0, cap_tilt, math.pi / 8 if k == 'cap' else 0); LP[k].hide_render = not show_cap
 LIPSTICK_TIP = BULLET_UP + 26 * mm   # top of the bullet when up (local z)
 
 # ------------------------------------------------------------------ MODEL: vault set (pedestal, dome, lasers, velvet)
@@ -235,7 +251,7 @@ def build_lasers(clear_path=(), front=-1.0):
                 if abs(p.y - y) < 0.03: best = min(best, abs(p.z - zline))
             return best
         k = 0
-        while dist(z0) < 0.045 and k < 40: z0 += 0.006 if i % 2 else -0.006; k += 1
+        while dist(z0) < 0.075 and k < 60: z0 += 0.006 if i % 2 else -0.006; k += 1
         p1 = Vector((-0.6, y, z0 - 0.6 * s)); p2 = Vector((0.6, y, z0 + 0.6 * s))
         cd = bpy.data.curves.new(f'beam{i}', 'CURVE'); cd.dimensions = '3D'; cd.bevel_depth = 0.35 * mm; cd.bevel_resolution = 2
         sp = cd.splines.new('POLY'); sp.points.add(1)
@@ -366,18 +382,19 @@ def kiss_texture(path):
         y0 = gy.astype(int).clip(0, cells - 1); x0 = gx.astype(int); fy = (gy - y0)[:, None]; fx = (gx - x0)[None, :]
         a = g[y0][:, x0]; b_ = g[y0][:, x0 + 1]; c = g[y0 + 1][:, x0]; d = g[y0 + 1][:, x0 + 1]
         return (a * (1 - fx) + b_ * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
-    edge = (smooth_noise(40) - 0.5) * 0.08
-    s_ = np.clip(1 - (u / 0.95) ** 2, 0, 1)
-    bow = 0.12 * np.exp(-(u / 0.1) ** 2)
-    upper = (v < -0.02) & (-v < 0.50 * s_ ** 0.75 - bow + edge)
-    lower = (v > 0.03) & (v < 0.60 * s_ ** 0.8 + edge)
-    # lip lines: thin gaps running from the mouth line outward, slightly fanned
-    ang = np.arctan2(np.abs(v) + 0.25, u) * 70 + (smooth_noise(12) - 0.5) * 6
-    lines = 1 - 0.85 * (np.abs(np.sin(ang)) > 0.93)
-    pig = 0.55 + 0.45 * smooth_noise(18) * (0.6 + 0.4 * smooth_noise(6))      # uneven pigment
-    fade = np.clip(np.abs(v) / 0.12, 0, 1)                                     # lighter near the mouth line
-    speck = (rng.random((h, w)) > 0.12)
-    alpha = np.clip((upper | lower) * lines * pig * (0.35 + 0.65 * fade) * speck, 0, 1)
+    edge = (smooth_noise(50) - 0.5) * 0.07
+    t = np.abs(u)
+    part = -0.05 * (1 - t ** 2) + 0.03 * np.exp(-(u / 0.12) ** 2)              # curved parting line
+    lobes = 0.40 * (1 - t ** 2.2) ** 0.7 * (1 - 0.35 * np.exp(-(u / 0.09) ** 2)) * (1 + 0.12 * np.exp(-((t - 0.32) / 0.18) ** 2))
+    upper = (v < part - 0.025) & (part - v < lobes + edge)
+    lower = (v > part + 0.03) & (v - part < 0.50 * (1 - t ** 2) ** 0.65 + edge)
+    # crease lines run across the lips (perpendicular to the parting), denser at the centre
+    cre = np.abs(np.sin(u * (60 + 25 * np.exp(-(u / 0.4) ** 2)) + (smooth_noise(9) - 0.5) * 2.5))
+    lines = 1 - 0.8 * (cre < 0.12) * np.clip(np.abs(v - part) / 0.08, 0, 1)
+    pig = 0.5 + 0.5 * smooth_noise(16) * (0.55 + 0.45 * smooth_noise(5))
+    rim = np.clip((np.abs(v - part) - 0.02) / 0.06, 0, 1)                      # pressure: lighter at the parting
+    speck = (rng.random((h, w)) > 0.08)
+    alpha = np.clip((upper | lower) * lines * pig * (0.4 + 0.6 * rim) * speck, 0, 1)
     img = bpy.data.images.new('kiss', w, h, alpha=True)
     px = np.zeros((h, w, 4)); px[..., 0] = 0.22; px[..., 1] = 0.0; px[..., 2] = 0.008; px[..., 3] = alpha
     img.pixels.foreach_set(px[::-1].ravel().astype(np.float32))
@@ -458,7 +475,8 @@ def backlight():
         if hasattr(o, 'visible_camera'): o.visible_camera = False
 
 def lights_macro(target=(0, 0, 0.05)):
-    area('Key', (-0.25, -0.3, 0.3), 0.7, 6 * KEY, (1, 0.86, 0.78), target)
+    k = area('Key', (-0.25, -0.3, 0.3), 0.7, 6 * KEY, (1, 0.86, 0.78), target)
+    k.visible_glossy = False          # lacquer facets reflect only the thin strip and the rims (stays black)
     area('RimL', (-0.25, 0.25, 0.2), 0.3, 18, (1, 0.08, 0.07), target)
     area('RimR', (0.28, 0.2, 0.25), 0.3, 22, (1, 0.12, 0.1), target)
     area('Strip', (0.25, -0.12, 0.08), 0.06, 1.2 * KEY, (1, 0.9, 0.85), target)     # vertical reflection strip on lacquer
@@ -526,7 +544,7 @@ def shot_heist():
         # thumb meets it under the palm (seen from the thumb side), other fingers tucked under the palm
         c = Vector((0, 0, 0.068 + up)) + Vector((0.24, 0.0, 0.06)) * arriveB
         fwd = Vector((-1, 0, -0.15)).normalized()
-        gB.pose(c, Vector((-1, 0.15, 0)), 0.030, open_=1 - ease(seg(f, 40, 54)), fwd=fwd, back=(0, 0, 1))
+        gB.pose(c, Vector((-1, 0.15, 0)), 0.033, open_=1 - ease(seg(f, 40, 54)), fwd=fwd, back=(0, 0, 1))
         k = ease(seg(f, 0, 50))   # push in for the steal
         place_cam(vlerp((0.0, -0.56, 0.12), (0.015, -0.40, 0.11), k),
                   vlerp(Vector((0, 0, 0.085)), Vector((0.01, 0, 0.075 + up * 0.7)), k), 55, 4.0 + 4.0 * k)
@@ -541,12 +559,12 @@ def shot_uncap():
     g.ob.hide_render = True
     g2 = Hand('HandA', link, M['glove'], M['sleeve'])
     def anim(f):
-        k = ease(seg(f, 14, 58)); lipstick_state(cap=k * 0.09, cap_tilt=k * 0.08)
-        cc = LS.matrix_world @ Vector((0, 0, 0.070 + k * 0.09))
+        k = ease(seg(f, 14, 58)); lipstick_state(cap=k * 0.04, cap_tilt=k * 0.05)
+        cc = LS.matrix_world @ Vector((0, 0, 0.070 + k * 0.04))
         g2.pose(cc, Vector((-1, 0.15, 0)), 0.030, open_=1 - ease(seg(f, 0, 10)), fwd=(-1, 0, -0.15), back=(0, 0, 1))
         a_ = math.radians(lerp(-18, 6, ease(f / 74)))
-        pos = Vector((0.24 * math.sin(a_), -0.24 * math.cos(a_), lerp(0.06, 0.075, ease(f / 74))))
-        place_cam(pos, (0, 0, lerp(0.07, 0.085, ease(f / 74))), 70, 2.8)
+        pos = Vector((0.21 * math.sin(a_), -0.21 * math.cos(a_), 0.05 + k * 0.02))     # tight on the separation
+        place_cam(pos, (0, 0, 0.048 + k * 0.02), 70, 4.0)
     return anim
 
 def shot_twist():
@@ -574,7 +592,8 @@ def shot_lips():
     lipstick_state(bullet=1.0, show_cap=False)
     # moody beauty light: one soft key from above and the side, cheeks and chin fall off; red rim; faint fill
     t = (0, -0.01, 0)
-    area('Key', (-0.17, -0.26, 0.12), 0.26, 3.2 * LIPS_LIGHT, (1, 0.93, 0.88), t)          # moody side key
+    area('Key', (-0.17, -0.26, 0.12), 0.22, 2.3 * LIPS_LIGHT, (1, 0.93, 0.88), t)          # low-key side key
+    area('Top', (0.02, -0.10, 0.22), 0.10, 0.9 * LIPS_LIGHT, (1, 0.9, 0.85), t)             # tight top light: lip volume
     area('RimR', (0.20, 0.14, 0.05), 0.10, 0.5 * LIPS_LIGHT, (1, 0.12, 0.1), t)
     area('Fill', (0.10, -0.30, -0.05), 0.30, 0.12 * LIPS_LIGHT, (1, 0.85, 0.8), t)
     LT = LIPSTICK_TIP - 1.5 * mm
@@ -607,6 +626,7 @@ def shot_evidence():
     for ob in LP.values(): ob.hide_render = True
     build_kiss_decal(angle=-0.15)
     bpy.data.objects['Museum'].data.shadow_soft_size = 0.35; bpy.data.objects['Museum'].data.energy *= 0.35
+    for n in ('Museum', 'Fill'): bpy.data.objects[n].visible_glossy = False     # no blown reflections on the pedestal
     def anim(f):
         u = ease(f / 59)
         place_cam(vlerp((-0.10, -0.36, 0.30), (-0.05, -0.20, 0.20), u), vlerp((0, 0, 0.01), (0, -0.005, 0.0), u), 70, 4.0)
@@ -617,7 +637,7 @@ def shot_endcard():
     lipstick_state(bullet=1.0, show_cap=False)
     LS.rotation_euler = (0, math.radians(0), math.radians(-25))
     def anim(f):
-        place_cam((0.0, -0.19, 0.085), (0, 0, 0.052), 85, 11.0)
+        place_cam((0.0, -0.25, 0.05), (0, 0, 0.044), 85, 11.0)
     return anim
 
 anim = globals()['shot_' + a.shot]()
