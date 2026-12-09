@@ -12,6 +12,7 @@ You are the producer and the director. Other skills do the craft work:
 | A realistic 3D object, 3D camera, light | `blender-3d-shot` |
 | A brand logo, logo on a 3D object | `logo-write-on` |
 | Remotion edit, beat-locked timeline, original music, render in the container | `apple-show-video` |
+| Critique rounds with specialist roles, one merged fix list | `video-critique` |
 
 Script next to this file: `scripts/qc_frames.py` (exposure and color numbers for frames, frame folders and videos).
 
@@ -126,6 +127,8 @@ Where to fix:
 - A small shift in brightness, contrast or saturation (±0.3 stop, ±15 % saturation) on data that is not clipped: **comp** (`filter: brightness() contrast() saturate()` in Remotion, or `eq` in ffmpeg). This takes seconds.
 
 ## 8. Critique rounds (a separate agent)
+
+Use `video-critique`: it picks the specialist roles for the stage and merges their fixes. The rules below still apply.
 
 After each full edit, start a new agent that has not seen your work or your reasons. Give it a contact sheet (one frame every 1–1.5 s), key stills and the brief, but not your conclusions. Give it the limits too (free assets, CPU only, what the user does not want). Ask for:
 - a score from 1 to 10, and a second score against the best result possible with these limits,
