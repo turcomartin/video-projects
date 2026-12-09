@@ -89,7 +89,7 @@ Copy `templates/scene.py`. Keep this structure:
 
 ## 7. Review by a separate critique agent (required)
 
-After the full render, start a NEW agent (Agent tool, general-purpose). Give it the reference images, 6 stills (start, middle and end of each camera move) and the checks below. Do not give it your opinion. For each check it answers PASS or FAIL with evidence:
+Use the CG supervisor role of `video-critique` (plus the anatomy or brand role for people or products), or do it as below. After the full render, start a NEW agent (Agent tool, general-purpose). Give it the reference images, 6 stills (start, middle and end of each camera move) and the checks below. Do not give it your opinion. For each check it answers PASS or FAIL with evidence:
 
 1. Shape and proportions match the reference.
 2. Materials read correctly: glass is clear, light passes through liquids, painted metal is not chrome.

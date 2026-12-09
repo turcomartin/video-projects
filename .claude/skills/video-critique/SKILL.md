@@ -1,0 +1,71 @@
+---
+name: video-critique
+description: Run a critique round on a video (frames, contact sheets or a full edit) with specialist critic roles - creative director, CG supervisor, anatomy and realism, continuity editor, colorist, brand and product, and scroll-test viewer. Each role is a fresh agent with a narrow brief; the results are merged into one ranked fix list with the cost of each fix. Use it for every critique step in video-producer and blender-3d-shot, and when the user asks for a critique, a review, a second opinion or hints.
+---
+
+# Video critique (specialist roles, one merged fix list)
+
+One general critic gives the same low score every round and few concrete hints. Narrow roles give numbers you can implement. Each role is a **new agent** that has not seen your work, your reasons or the other roles' answers.
+
+## 1. Roles
+
+| Role | Prompt | Looks at | Typical finding |
+| --- | --- | --- | --- |
+| Creative director | `roles/creative-director.md` | Story, mood words, brand feel, hook | "Not seductive: flat light, a mouth that never moves" |
+| CG supervisor | `roles/cg-supervisor.md` | Materials, light, render defects, the ceiling with these limits | "Halo around the case: rim light too hot" |
+| Anatomy and realism | `roles/anatomy-realism.md` | Hands, faces, skin, contact and pressure, motion of the body | "The bullet passes through the lip; flesh must give" |
+| Continuity editor | `roles/continuity-editor.md` | Cuts, repeated beats, the product across shots, timing, stale footage | "The hand reaches in twice across the cut at 6.5 s" |
+| Colorist | `roles/colorist.md` | `qc_frames.py` numbers, one color for one thing, shot-to-shot match | "The bullet is orange-red, the lips are blue-red" |
+| Brand and product | `roles/brand-product.md` | Product model, logo, palette, packaging, tagline, end card | "The alarm shot shows a different case" |
+| Scroll-test viewer | `roles/scroll-viewer.md` | The first second, phone readability, safe zones, what a viewer remembers | "Nothing happens in the first 1.5 s" |
+
+## 2. Which roles to run
+
+| Stage | Roles |
+| --- | --- |
+| Previz | Creative director, continuity editor, scroll-test viewer |
+| Look development of one shot | CG supervisor + the role for that shot's subject (anatomy for people, brand for the product) |
+| Full edit | All roles, in parallel, in one message |
+| User feedback on one thing ("the lips look dead") | Only the matching role, with the user's words as the goal |
+
+Do not run more than 7 agents in one round. Run them in the background and in parallel.
+
+## 3. The brief you give each role (the same for all)
+
+Write it once in `critique/brief.md` in the project and paste it into each prompt:
+- The story in 3–5 lines, the format, the length and the shot list with times.
+- **Mood words** and the user's **"never" list** (for example, no hands, no nose).
+- **Limits:** the assets (free, CC0, MIT), the hardware (CPU only), the render time per shot.
+- The user's latest feedback, word for word.
+- Do **not** add your own opinion or what you already fixed.
+
+## 4. Inputs (prepare them before you start the agents)
+
+- Key stills from the **current** code only (`keystills.sh` deletes the old frame first). A stale still gets flagged as a new defect.
+- A contact sheet at 2 frames per second for the continuity editor (`ffmpeg -vf "fps=2,scale=120:-1,tile=17x3"`).
+- The `qc_frames.py` output for the colorist.
+- The reference images for anatomy and brand.
+- Absolute paths. Each role reads the images with the Read tool.
+
+## 5. What each role returns (same format)
+
+```
+Score: N/10 (against the brief)   Ceiling score: N/10 (against the best possible with these limits)
+Creepy / broken now: one or two lines
+Fixes (max 5, ranked by impact):
+1. <where: shot, frame or time> - <problem> - <fix with numbers> - cost: comp | still | segment | asset
+```
+
+## 6. Merge (you do this, not an agent)
+
+1. Put all fixes in one table: role, where, fix, cost, how many roles found it.
+2. Join duplicates. A fix that 2 or more roles found goes up.
+3. Sort by impact, then by cost: comp (seconds) before still (minutes) before segment (hours) before asset (new model).
+4. **Check each claim** before you act on it. Measure (`qc_frames.py`, pixel samples, bounding boxes) or look at the frame. Drop wrong claims and say why (for example, "no black frames at the end: measured with blackdetect").
+5. Do the comp fixes at once. Give the user the segment and asset fixes as a short list with the time for each, and let them choose.
+6. Keep a score table per round in the README: round, score per role, ceiling scores.
+
+## 7. When to stop
+
+- Stop when the scores are flat for 2 rounds. Tell the user the realistic ceiling and what blocks it (an asset, the hardware, the time).
+- Do not promise a 10. Say which role blocks it and why.
