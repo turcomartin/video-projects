@@ -21,6 +21,10 @@ The rule for every step: **see the whole film rough before any part of it is fin
 
 Ask at most 4 questions with options, and give a recommended default for each: look (3D, 2D, mixed), format (9:16, 16:9, 1:1), logo source, and content (which products). Do not ask about things you can decide. If a message from the user is cut off (for example, it ends in "..."), use a clear placeholder, continue, and ask for the rest. Keep the placeholder in one constant (for example, `END_TEXT`).
 
+Also get these two things at the start, because late answers change shots that are already rendered:
+- **Mood words** for each key shot (for example "seductive", "flesh, not plastic") and **2–3 reference images** for the shots with people or hands.
+- **A "never" list:** things the user does not want to see (for example, no hands, no nose, no glass cover). Write it in the README next to the shot list.
+
 ## 2. Treatment and shot list
 
 Write a shot list before you write code. Put it in the project README as a table. Each shot has:
@@ -42,6 +46,8 @@ Directing rules:
 - **Match cuts between looks.** If shot A is a dark 3D set and shot B is a flat graphic, bridge them (a light leak, a whip, or an element that carries across). Say so in the shot list.
 - **End card:** the logo is clear, one product image, short text in the safe zone, and at least 60 px between the text and the image. It should move a little (a slow push-in).
 - **Safe zone (9:16):** x 60–960, y 220–1500.
+- **Design around what CG does badly.** With free assets and a CPU, hands, faces, hair and cloth look fake (a mannequin hand, a "dead" face). Show the action another way first: a shadow only, mist, a cut, an out-of-frame move, or the product moves by itself. Use a body part only when the story needs it, and agree on its reference before you add detail.
+- **No repeated beats across a cut.** The end of shot A and the start of shot B must not show the same action or the same framing (for example, a hand that reaches in twice). Check every cut on a contact sheet with 2 frames per second.
 
 ## 3. Segments (so you render again only what changed)
 
@@ -59,6 +65,8 @@ Rules:
 - Use environment variables for the values you tune (`BOX_EXP`, `VIEW`, `WARM`), so you can test without editing code.
 - Do not edit a bash script while it runs (bash reads it while it runs).
 - Renders longer than about 10 minutes run in the background. Background tasks stop after 2 h and when the container restarts. The resume rule makes this safe: check the last frame (open it with Pillow) and start again.
+- Test renders and the main render share the same CPU. Each test makes the main render slower. Tell the user the new end time when you test during a render.
+- A file you edit while a segment renders is read again when the next segment starts. Commit a change before the segment that needs it starts, and do not leave a file half-edited.
 - Keep text, graphics, grade and transitions out of the 3D renders (see `blender-3d-shot` section 1).
 - A table in the README lists each segment, its command, its render time and its output.
 
@@ -82,12 +90,14 @@ Detail costs render time, so plan for it:
 1. Render 2–3 key frames of each changed segment (the first frame with content, the middle and the last) at `--pct 50` and low samples. Each one takes about 15–50 s.
 2. Measure them (section 7), then look at them in a side-by-side image (`ffmpeg ... hstack`).
 3. Test 2–3 options at once (for example, 3 exposures or 2 view transforms) and choose with numbers and the picture. Send the best test still to the user when the change is visible and the full render is long.
-4. Start the full render only after this. Tell the user the time it takes, and offer to stop it if they want a change.
+4. **Test the extreme frames, not only the easy ones:** the most deformation, every contact (an object on skin, a finger on a cap), every open and closed state (a mouth that parts), and the first and last frame of each move. Most defects showed only there (a torn lip line, a grey mouth interior, a nose in the frame).
+5. Start the full render only after this. Tell the user the time it takes, and offer to stop it if they want a change.
 
 ## 6. Materials and light (what users notice)
 
 - **Too glossy = fake.** Paper and card: roughness 0.8 or more, no clear coat, specular about 0.3, a fine fiber bump and a slight tone variation. Baked food: roughness about 0.85, low specular, pores (Voronoi), crumb (noise) and uneven browning. Icing and chocolate: some sheen (roughness about 0.4, a light coat), not a mirror.
 - **Texture must be visible at the delivery size.** Check a crop at 100%. If you cannot see it, make the scale bigger and the bump distance larger.
+- **Skin and lips (flesh, not plastic):** subsurface scattering, pores and fine creases that you can see at the delivery size, roughness that varies (oily and dry areas), a slight color mottling, and a soft sheen. Skin must deform where an object presses on it. A face that does not move looks dead: add a breath or a small motion.
 - **Food light is warm.** Key about (1, 0.80, 0.58) and inner or bounce light warmer. A white product reads as cream under warm light. That is correct, but measure that it does not clip.
 - **White objects clip first.** Light the scene for the white object, not for the dark one.
 
@@ -117,9 +127,14 @@ Where to fix:
 
 ## 8. Critique rounds (a separate agent)
 
-After each full edit, start a new agent that has not seen your work or your reasons. Give it a contact sheet (one frame every 1–1.5 s), key stills and the brief, but not your conclusions. Ask for:
-- a score from 1 to 10,
+After each full edit, start a new agent that has not seen your work or your reasons. Give it a contact sheet (one frame every 1–1.5 s), key stills and the brief, but not your conclusions. Give it the limits too (free assets, CPU only, what the user does not want). Ask for:
+- a score from 1 to 10, and a second score against the best result possible with these limits,
 - at most 5 problems that can be fixed, ranked by impact, each with where it is and the fix.
+
+Rules for useful critiques:
+- **Never show stale footage.** Every still must come from the current code. A still from an old segment gets flagged as a new defect.
+- **Narrow critiques give the best hints.** One shot and one goal (for example, "make the lips seductive") gives concrete numbers. A general "score the film against Dior" gives the same low score every round.
+- **Stop when the score is flat for 2 rounds.** Tell the user the realistic ceiling and what blocks it (assets, hardware), and let them choose.
 
 Then:
 - Fix the cheap items (comp) at once.
@@ -154,3 +169,7 @@ Sort each request:
 - **3D segment** (light, material, camera): first look development (section 5) with numbers, then render only that segment again.
 
 If the user says a picture is "too white", "too dark" or "dull", measure first, then show the numbers in your reply. The user can then trust the fix.
+
+The same rule applies to shape: if something looks "disjointed" or "off", measure it (bounding boxes, centers, distances) before you change it. One measurement is faster than several guesses.
+
+Keep large preview videos out of the git history when you can (a release, a storage bucket, or only the final version in `docs/`). Each preview mp4 makes every later clone bigger.
