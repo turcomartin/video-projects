@@ -183,8 +183,13 @@ class Lips:
         bump = nd.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 1.0; bump.inputs['Distance'].default_value = 0.00015
         L.new(hgt, bump.inputs['Height'])
         # skin
-        setv(skin, {'Base Color': (0.55, 0.34, 0.27, 1), 'Roughness': 0.46, 'Subsurface Weight': 1.0,
-                    'Subsurface Radius': (1.0, 0.35, 0.2), 'Subsurface Scale': 0.0012, 'Specular IOR Level': 0.45})
+        setv(skin, {'Base Color': (0.60, 0.36, 0.28, 1), 'Subsurface Weight': 1.0,
+                    'Subsurface Radius': (1.0, 0.38, 0.22), 'Subsurface Scale': 0.0018, 'Specular IOR Level': 0.5})
+        # living skin: oily and dry patches (roughness 0.30-0.50), warmer flush around the mouth
+        sn = nd.new('ShaderNodeTexNoise'); sn.inputs['Scale'].default_value = 90.0; sn.inputs['Detail'].default_value = 4.0
+        L.new(op('ADD', op('MULTIPLY', sn.outputs['Fac'], 0.20, False), 0.30, False), skin.inputs['Roughness'])
+        flush = nd.new('ShaderNodeTexNoise'); flush.inputs['Scale'].default_value = 25.0
+        L.new(mixc(op('MULTIPLY', flush.outputs['Fac'], 0.6), (0.60, 0.36, 0.28, 1), (0.62, 0.30, 0.25, 1)), skin.inputs['Base Color'])
         # bare lips: redder and darker near the mouth line, lighter inside the border
         bare = nd.new('ShaderNodeBsdfPrincipled')
         L.new(mixc(tlip, (0.36, 0.08, 0.08, 1), (0.48, 0.15, 0.13, 1)), bare.inputs['Base Color'])
@@ -193,9 +198,10 @@ class Lips:
         red = nd.new('ShaderNodeBsdfPrincipled')
         L.new(mixc(op('MULTIPLY', linesF, 0.35), MATTE_RED, (0.12, 0.0, 0.006, 1)), red.inputs['Base Color'])
         # matte upper lip, satin lower lip (reference)
-        L.new(op('ADD', op('MULTIPLY', up, 0.08), 0.66), red.inputs['Roughness'])   # true matte (brief)   # glints in the lower-lip lines
-        setv(red, {'Roughness': 0.75, 'Specular IOR Level': 0.12, 'Sheen Weight': 0.1, 'Sheen Roughness': 0.5,
-                   'Sheen Tint': (1, 0.3, 0.3, 1), 'Subsurface Weight': 0.0})
+        L.new(op('ADD', op('MULTIPLY', linesF, 0.15, False), 0.40, False), red.inputs['Roughness'])   # satin: soft highlights, alive
+        setv(red, {'Specular IOR Level': 0.45, 'Sheen Weight': 0.15, 'Sheen Roughness': 0.5,
+                   'Sheen Tint': (1, 0.3, 0.3, 1), 'Subsurface Weight': 0.15, 'Subsurface Radius': (1.0, 0.3, 0.2),
+                   'Subsurface Scale': 0.001, 'Coat Weight': 0.06, 'Coat Roughness': 0.3})
         # wet band inside the lips (not under the lipstick)
         wetb = nd.new('ShaderNodeBsdfPrincipled')
         setv(wetb, {'Base Color': (0.30, 0.07, 0.07, 1), 'Roughness': 0.15, 'Subsurface Weight': 0.3})

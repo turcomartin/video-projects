@@ -538,16 +538,14 @@ def shot_vault():
     return anim
 
 def shot_glove():
-    V = build_vault(); build_lasers(CLEAR); lights_vault(); lipstick_state()
-    g = Hand('HandB', link, M['glove'], M['sleeve']).shadow_only()
+    """No hands: a tight, low orbit on the lipstick through the lasers (the calm before it vanishes)."""
+    V = build_vault(); build_lasers(); lights_vault(); lipstick_state()
     shadow_spot(V, (0.10, -0.85, 0.10), (0.0, 1.2, 0.25))
     def anim(f):
-        t = ease(f / 104) * 0.92
-        p = path_point(t); d = path_point(min(1, t + 0.03)) - path_point(max(0, t - 0.03))
-        tilt = math.sin(f / 104 * math.pi * 2) * 0.25          # rolls a little to slip between beams
-        g.place(p, d, (tilt, 0, 1), open_=0.6)
-        k = ease(f / 104)                                         # slow push toward the lipstick; the shadow crawls on the curtain
-        place_cam(vlerp((0.06, -0.62, 0.16), (0.03, -0.48, 0.13), k), vlerp((0, 0.4, 0.20), (0, 0.2, 0.12), k), 40, 11.0)
+        k = ease(f / 104)
+        a_ = math.radians(lerp(-40, -15, k))
+        pos = Vector((0.42 * math.sin(a_), -0.42 * math.cos(a_), lerp(0.03, 0.05, k)))
+        place_cam(pos, (0, 0, 0.04), 70, 4.0)
     return anim
 
 PINCH_FWD = Vector((-0.35, 0.15, -1)).normalized()   # pinch from above, back of the hand toward the camera
@@ -557,25 +555,16 @@ def pinch_from_above(g, c, gap, open_=0.0, approach=Vector((0, 0, 0))):
            curl=0.45, open_=open_)
 
 def shot_heist():
-    HC = CLEAR + [Vector((x, 0.0, z)) for x in (0.0, 0.08, 0.16, 0.24, 0.32) for z in (0.11, 0.19, 0.27)]   # hand + forearm during the lift
-    V = build_vault(); build_lasers(HC, front=-0.08); lights_vault(); lipstick_state()
-    gB = Hand('HandB', link, M['glove'], M['sleeve']).shadow_only()
+    V = build_vault(); build_lasers(CLEAR, front=-0.08); lights_vault(); lipstick_state()
     shadow_spot(V, (-0.04, -0.70, 0.03), (0.0, 0.95, 0.25), energy=1500.0, angle=34)
     def anim(f):
-        # no cover: 4-34 hand slides in from the right, 30-40 thumb + index close on the cap, hold, 50-89 lifts it out
-        arriveB = 1 - ease_out(seg(f, 4, 44)); up = ease(seg(f, 56, 89)) * 0.22
-        LS.location = (0, 0, up)
-        gone = f >= 66                                              # the mist hides the vanish (comp): the lipstick is gone
+        # no hands: slow push in, the mist rolls in (comp) and the lipstick is gone at frame 66
+        up = 0.0                                                    # no hands: the lipstick stays until the mist takes it
+        gone = f >= 66                                              # the mist hides the vanish (comp)
         for o in [LS] + list(LP.values()): o.hide_render = gone
-        bpy.data.objects['Back'].location.z = 0.045 + up          # the rim light follows the lipstick (no lit base)
-        # reference pose: forearm level from the right, back of the hand up, index bends down from the knuckle,
-        # thumb meets it under the palm (seen from the thumb side), other fingers tucked under the palm
-        c = Vector((0, 0, 0.068 + up)) + Vector((0.24, 0.0, 0.06)) * arriveB
-        fwd = Vector((-1, 0, -0.15)).normalized()
-        gB.pose(c, Vector((-1, 0.15, 0)), 0.033, open_=0.45 * (1 - ease(seg(f, 40, 54))), fwd=fwd, back=(0, 0, 1))
         k = ease(seg(f, 0, 50))   # push in for the steal
         place_cam(vlerp((0.0, -0.56, 0.12), (0.015, -0.40, 0.11), k),
-                  vlerp(Vector((0, 0, 0.085)), Vector((0.01, 0, 0.075 + up * 0.7)), k), 55, 16.0)
+                  vlerp(Vector((0, 0, 0.085)), Vector((0.01, 0, 0.075 + up * 0.7)), k), 55, 5.6)
     return anim
 
 def shot_uncap():
@@ -640,7 +629,7 @@ def shot_lips():
         else:
             t = ease(seg(f, 116, 134)); place_ls(L.contact(U0, False) - ax_up.normalized() * 0.08 * t, ax_up); xl, xu = 0.03, -0.03
         L.XL.outputs[0].default_value = xl; L.XU.outputs[0].default_value = xu
-        a_ = math.radians(lerp(-10, -4, ease(f / 134)))
+        a_ = math.radians(lerp(28, 22, ease(f / 134)))                   # three-quarter: sculpted, less mask-like
         d = lerp(0.21, 0.19, ease(f / 134))   # mouth fills the width (reference)
         place_cam((d * math.sin(a_), -d * math.cos(a_), 0.0), (0.0, -0.008, -0.003), 70, 11.0)
         cd.dof.focus_distance = (Vector((0.0, -0.011, 0.0)) - cam.location).length   # focus on the lip front
