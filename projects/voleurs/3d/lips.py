@@ -100,7 +100,7 @@ def shape():
     wet = lip * (np.exp(-np.clip(Z - mu, 0, None) / 1.0) * (Z > m) + np.exp(-np.clip(ml - Z, 0, None) / 1.0) * (Z <= m))
     lineu = np.arctan2(X, np.abs(Z - m) + 18)
     tlip = np.where(Z > m, tu, tl)
-    crease = 0.55 * np.exp(-((Z - m) / 0.3) ** 2) * np.clip(s * 6, 0, 1) * (gap.max() < 0.08 if np.ndim(gap) else 1)
+    crease = 0.55 * np.exp(-((Z - m) / 0.3) ** 2) * np.exp(-np.maximum(0, np.abs(X) - (W - 2)) ** 2 / 2.0) * np.clip(s * 6, 0, 1) * (gap.max() < 0.08 if np.ndim(gap) else 1)
     attrs = {'crease': crease, 'lip': lip, 'upper': upper, 'inner': inner, 'teeth': teeth_f, 'wet': wet, 'lineu': lineu,
              'tlip': tlip, 'nostril': nostril}
     return xs, zs, X, Y, Z, m, attrs
@@ -155,9 +155,10 @@ class Lips:
         def val(name):
             n = nd.new('ShaderNodeValue'); n.name = name; n.label = name; return n
         self.XL, self.XU = val('XL'), val('XU')
-        soft = 0.0025
-        low = op('DIVIDE', op('SUBTRACT', self.XL.outputs[0], sep.outputs['X'], False), soft)
-        upm = op('DIVIDE', op('SUBTRACT', sep.outputs['X'], self.XU.outputs[0], False), soft)
+        soft = 0.004
+        bowf = op('MULTIPLY', op('ABSOLUTE', sep.outputs['Z'], 0, False), 0.5, False)     # curved paint front (follows the stroke)
+        low = op('DIVIDE', op('SUBTRACT', op('SUBTRACT', self.XL.outputs[0], bowf, False), sep.outputs['X'], False), soft)
+        upm = op('DIVIDE', op('SUBTRACT', op('SUBTRACT', sep.outputs['X'], bowf, False), self.XU.outputs[0], False), soft)
         paint = op('ADD', op('MULTIPLY', low, op('SUBTRACT', 1.0, up)), op('MULTIPLY', upm, up))
         # lip lines: perpendicular to the mouth line, fanning out to the corners (~0.7 mm spacing)
         cmb = nd.new('ShaderNodeCombineXYZ')
@@ -169,10 +170,14 @@ class Lips:
         # lines stronger in the middle of the lip body, fade at the border and the wet line
         body = op('MULTIPLY', op('MULTIPLY', tlip, 4.0), op('SUBTRACT', 1.0, tlip))
         lines_amt = op('MULTIPLY', op('MULTIPLY', lip, body), op('SUBTRACT', 1.0, op('MULTIPLY', paint, 0.5)))
+        vor = nd.new('ShaderNodeTexVoronoi'); vor.inputs['Scale'].default_value = 2600      # pores: small pits ~0.35 mm apart
+        L.new(tc.outputs['Object'], vor.inputs['Vector'])
+        pit = op('SUBTRACT', 1.0, op('MULTIPLY', vor.outputs['Distance'], 3.0))           # 1 at a pore centre
         pores = nd.new('ShaderNodeTexNoise'); pores.inputs['Scale'].default_value = 6000; pores.inputs['Detail'].default_value = 2
         L.new(tc.outputs['Object'], pores.inputs['Vector'])
+        skin_h = op('SUBTRACT', op('MULTIPLY', pores.outputs['Fac'], 0.5, False), op('MULTIPLY', pit, 0.6, False), False)
         hgt = op('ADD', op('MULTIPLY', linesF, lines_amt, False),
-                 op('MULTIPLY', pores.outputs['Fac'], op('MULTIPLY', op('SUBTRACT', 1.0, lip), 0.55), False), False)
+                 op('MULTIPLY', skin_h, op('MULTIPLY', op('SUBTRACT', 1.0, lip), 0.8), False), False)
         bump = nd.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 1.0; bump.inputs['Distance'].default_value = 0.00015
         L.new(hgt, bump.inputs['Height'])
         # skin

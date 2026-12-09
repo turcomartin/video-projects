@@ -114,15 +114,15 @@ def seg(f, f0, f1): return (f - f0) / (f1 - f0)
 # ------------------------------------------------------------------ MATERIALS
 M = {
     'lacquer': mat('Lacquer', LACQUER, 0.14, coat=1.0),
-    'gold': mat('Gold', GOLD, 0.26, metal=1.0),
+    'gold': mat('Gold', GOLD, 0.17, metal=1.0),
     'rouge': mat('Rouge', ROUGE, 0.55, spec=0.2),
     'glass': mat('Glass', (1, 1, 1, 1), 0.01, transmission=1.0, ior=1.5),
     'velvet': mat('Velvet', VELVET, 0.85, sheen=1.0),
-    'plinth': mat('Plinth', (0.010, 0.010, 0.012, 1), 0.35, coat=0.3),
+    'plinth': mat('Plinth', (0.010, 0.010, 0.012, 1), 0.5, coat=0.1),
     'floor': mat('Floor', (0.02, 0.004, 0.006, 1), 0.4),
-    'glove': mat('Glove', (0.006, 0.005, 0.005, 1), 0.5, coat=0.6, sheen=0.1),
+    'glove': mat('Glove', (0.008, 0.007, 0.007, 1), 0.45, sheen=0.15, spec=0.3),
     'sleeve': mat('Sleeve', (0.008, 0.008, 0.009, 1), 0.7, sheen=0.4),
-    'steel': mat('Steel', (0.10, 0.11, 0.12, 1), 0.5, metal=1.0),
+    'steel': mat('Steel', (0.06, 0.065, 0.07, 1), 0.45, metal=1.0),
     'laser': mat('Laser', (0, 0, 0, 1), 1.0, emission=LASER, strength=LASER_STRENGTH),
     'skin': mat('Skin', (0.30, 0.15, 0.12, 1), 0.5),
 }
@@ -135,7 +135,7 @@ def grain(m, scale, strength, dist=0.0004):
     nt.links.new(tc.outputs['Object'], n.inputs['Vector']); nt.links.new(n.outputs['Fac'], bp.inputs['Height'])
     nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
     if 'Coat Roughness' in b.inputs: b.inputs['Coat Roughness'].default_value = 0.25
-grain(M['glove'], 1400, 0.5)
+grain(M['glove'], 1800, 0.15)
 grain(M['rouge'], 2500, 0.15, 0.0001)
 M['laserglow'] = bpy.data.materials.new('LaserGlow'); M['laserglow'].use_nodes = True
 _nt = M['laserglow'].node_tree; _nd = _nt.nodes; _nd.remove(_nd['Principled BSDF'])
@@ -153,16 +153,16 @@ def build_lipstick():
     def facet(name, prof, material, closed=False):
         ob = lathe(name, [(r * R8, z) for r, z in prof], segs=8, closed=closed, material=material, smooth=False)
         ob.rotation_euler.z = math.pi / 8      # a flat faces the camera (-y)
-        bv = ob.modifiers.new('bev', 'BEVEL'); bv.width = 0.35 * mm; bv.segments = 3; bv.limit_method = 'ANGLE'
+        bv = ob.modifiers.new('bev', 'BEVEL'); bv.width = 0.2 * mm; bv.segments = 3; bv.limit_method = 'ANGLE'
         return ob
     parts = {
         'base': facet('LS_base', [(0, 0), (9.6, 0), (10.2, 0.6), (10.2, 39.2), (9.8, 39.8), (0, 39.8)], M['lacquer']),
-        'band': lathe('LS_band', [(0, 39.6), (10.6, 39.6), (10.9, 40.2), (10.9, 45.0), (10.6, 45.6), (0, 45.6)], material=M['gold']),
+        'band': facet('LS_band', [(0, 39.6), (10.25, 39.6), (10.45, 39.9), (10.45, 45.3), (10.25, 45.6), (0, 45.6)], M['gold']),
         'collar': lathe('LS_collar', [(8.8, 45), (8.8, 53.6), (8.4, 54), (8.0, 53.6), (8.0, 45)], closed=True, material=M['gold']),
         'cap': facet('LS_cap', [(10.0, 45.8), (10.6, 45.8), (10.6, 77.2), (10.2, 78), (0, 78), (0, 77.2), (10.0, 77.2)],
                      M['lacquer'], closed=True),
     }
-    parts['capband'] = lathe('LS_capband', [(10.9, 69.5), (11.2, 70), (11.2, 75.5), (10.9, 76)], closed=True, material=M['gold'])
+    parts['capband'] = facet('LS_capband', [(10.55, 69.5), (10.8, 69.8), (10.8, 75.7), (10.55, 76)], M['gold'], closed=True)
     def gold_text(name, body, size, loc, rot):
         cu = bpy.data.curves.new(name, 'FONT'); cu.body = body; cu.size = size; cu.extrude = 0.06 * mm
         cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.space_character = 1.25
@@ -196,7 +196,7 @@ def lipstick_state(bullet=0.0, cap=0.0, cap_tilt=0.0, show_cap=True):
     """bullet 0..1 (down..up). cap = lift in metres."""
     LP['bullet'].location.z = lerp(BULLET_REST, BULLET_UP, bullet)
     for k in ('cap', 'capband', 'capword'):
-        LP[k].location = (LP[k].location.x, LP[k].location.y, cap + (78.05 * mm if k == 'capword' else 0)); LP[k].rotation_euler = (0, cap_tilt, math.pi / 8 if k == 'cap' else 0); LP[k].hide_render = not show_cap
+        LP[k].location = (LP[k].location.x, LP[k].location.y, cap + (78.05 * mm if k == 'capword' else 0)); LP[k].rotation_euler = (0, cap_tilt, math.pi / 8 if k in ('cap', 'capband') else 0); LP[k].hide_render = not show_cap
 LIPSTICK_TIP = BULLET_UP + 26 * mm   # top of the bullet when up (local z)
 
 # ------------------------------------------------------------------ MODEL: vault set (pedestal, dome, lasers, velvet)
@@ -253,13 +253,13 @@ def build_lasers(clear_path=(), front=-1.0):
         k = 0
         while dist(z0) < 0.075 and k < 60: z0 += 0.006 if i % 2 else -0.006; k += 1
         p1 = Vector((-0.6, y, z0 - 0.6 * s)); p2 = Vector((0.6, y, z0 + 0.6 * s))
-        cd = bpy.data.curves.new(f'beam{i}', 'CURVE'); cd.dimensions = '3D'; cd.bevel_depth = 0.35 * mm; cd.bevel_resolution = 2
+        cd = bpy.data.curves.new(f'beam{i}', 'CURVE'); cd.dimensions = '3D'; cd.bevel_depth = 0.22 * mm; cd.bevel_resolution = 2
         sp = cd.splines.new('POLY'); sp.points.add(1)
         sp.points[0].co = (*p1, 1); sp.points[1].co = (*p2, 1)
         ob = link(bpy.data.objects.new(f'Beam{i}', cd)); ob.data.materials.append(M['laser'])
         ob.visible_shadow = False
         beams.append(ob)
-        gd = cd.copy(); gd.bevel_depth = 2.5 * mm                       # soft glow around the beam (fake haze)
+        gd = cd.copy(); gd.bevel_depth = 1.6 * mm                       # soft glow around the beam (fake haze)
         gd.materials.clear(); gd.materials.append(M['laserglow'])
         go = link(bpy.data.objects.new(f'BeamGlow{i}', gd)); go.visible_shadow = False
         if hasattr(go, 'visible_glossy'): go.visible_glossy = False
@@ -385,9 +385,9 @@ def kiss_texture(path):
     edge = (smooth_noise(50) - 0.5) * 0.07
     t = np.abs(u)
     part = -0.05 * (1 - t ** 2) + 0.03 * np.exp(-(u / 0.12) ** 2)              # curved parting line
-    lobes = 0.40 * (1 - t ** 2.2) ** 0.7 * (1 - 0.35 * np.exp(-(u / 0.09) ** 2)) * (1 + 0.12 * np.exp(-((t - 0.32) / 0.18) ** 2))
+    lobes = 0.70 * (1 - t ** 2.2) ** 0.7 * (1 - 0.35 * np.exp(-(u / 0.09) ** 2)) * (1 + 0.12 * np.exp(-((t - 0.32) / 0.18) ** 2))
     upper = (v < part - 0.025) & (part - v < lobes + edge)
-    lower = (v > part + 0.03) & (v - part < 0.50 * (1 - t ** 2) ** 0.65 + edge)
+    lower = (v > part + 0.03) & (v - part < 0.80 * (1 - t ** 2) ** 0.65 + edge)
     # crease lines run across the lips (perpendicular to the parting), denser at the centre
     cre = np.abs(np.sin(u * (60 + 25 * np.exp(-(u / 0.4) ** 2)) + (smooth_noise(9) - 0.5) * 2.5))
     lines = 1 - 0.8 * (cre < 0.12) * np.clip(np.abs(v - part) / 0.08, 0, 1)
@@ -396,7 +396,7 @@ def kiss_texture(path):
     speck = (rng.random((h, w)) > 0.08)
     alpha = np.clip((upper | lower) * lines * pig * (0.4 + 0.6 * rim) * speck, 0, 1)
     img = bpy.data.images.new('kiss', w, h, alpha=True)
-    px = np.zeros((h, w, 4)); px[..., 0] = 0.22; px[..., 1] = 0.0; px[..., 2] = 0.008; px[..., 3] = alpha
+    px = np.zeros((h, w, 4)); px[..., 0] = 0.10; px[..., 1] = 0.002; px[..., 2] = 0.006; px[..., 3] = alpha
     img.pixels.foreach_set(px[::-1].ravel().astype(np.float32))
     return img
 
@@ -410,7 +410,7 @@ def build_kiss_decal(dome_r=0.0525, z=0.105, angle=-0.25):
         ca, sa = math.cos(angle), math.sin(angle)
         vtx.co = (x * ca - y * sa, x * sa + y * ca, 0.0004)
     m = bpy.data.materials.new('KissMat'); m.use_nodes = True; nt = m.node_tree; nd = nt.nodes
-    b = nd['Principled BSDF']; b.inputs['Base Color'].default_value = (0.20, 0.0, 0.008, 1); b.inputs['Roughness'].default_value = 0.8
+    b = nd['Principled BSDF']; b.inputs['Base Color'].default_value = (0.10, 0.002, 0.006, 1); b.inputs['Roughness'].default_value = 0.6
     t = nd.new('ShaderNodeTexImage'); t.image = img
     nt.links.new(t.outputs['Alpha'], b.inputs['Alpha'])
     m.blend_method = 'HASHED' if hasattr(m, 'blend_method') else None
@@ -455,7 +455,8 @@ def spot(name, loc, energy, angle, color=(1, 0.9, 0.8), target=(0, 0, 0.0)):
     ob = link(bpy.data.objects.new(name, ld)); look_at(ob, loc, target); return ob
 
 def lights_vault():
-    spot('Museum', (0.0, -0.05, 0.9), 60 * KEY, 22)                                    # top spot on the dome
+    ms = spot('Museum', (0.0, -0.05, 0.9), 60 * KEY, 22)                               # top spot
+    ms.visible_glossy = False                                                           # no blown cap top
     area('RimL', (-0.5, 0.45, 0.45), 0.6, 40, (1, 0.08, 0.07))                         # red rims from behind
     area('RimR', (0.55, 0.4, 0.25), 0.6, 30, (1, 0.1, 0.08))
     area('Fill', (0.4, -0.8, 0.3), 1.0, 6 * KEY, (1, 0.8, 0.75))
@@ -475,11 +476,18 @@ def backlight():
         if hasattr(o, 'visible_camera'): o.visible_camera = False
 
 def lights_macro(target=(0, 0, 0.05)):
-    k = area('Key', (-0.25, -0.3, 0.3), 0.7, 6 * KEY, (1, 0.86, 0.78), target)
+    k = area('Key', (-0.25, -0.3, 0.3), 0.7, 3.5 * KEY, (1, 0.86, 0.78), target)
     k.visible_glossy = False          # lacquer facets reflect only the thin strip and the rims (stays black)
     area('RimL', (-0.25, 0.25, 0.2), 0.3, 18, (1, 0.08, 0.07), target)
     area('RimR', (0.28, 0.2, 0.25), 0.3, 22, (1, 0.12, 0.1), target)
-    area('Strip', (0.25, -0.12, 0.08), 0.06, 1.2 * KEY, (1, 0.9, 0.85), target)     # vertical reflection strip on lacquer
+    for nm, pos in (('StripL', (-0.18, -0.16, 0.10)), ('StripR', (0.20, -0.12, 0.09))):   # long thin strips: clean lines in gold
+        st = area(nm, pos, 0.02, 0.5 * KEY, (1, 0.92, 0.85), target)
+        st.data.shape = 'RECTANGLE'; st.data.size = 0.012; st.data.size_y = 0.40
+        if hasattr(st, 'light_linking'):     # gold only: the lacquer facets stay black
+            col = bpy.data.collections.get('GoldOnly') or bpy.data.collections.new('GoldOnly')
+            for k in ('band', 'collar', 'capband', 'word', 'capword'):
+                if LP[k].name not in col.objects: col.objects.link(LP[k])
+            st.light_linking.receiver_collection = col
     area('CurtainWash', (0, 0.3, 0.9), 1.5, WASH, (0.55, 0.66, 1.0), target=(0, 0.9, 0.1))
 
 texture(M['velvet'], 'velour_velvet', 6.0, (0.05, 0.004, 0.006, 1), 0.5)
@@ -507,10 +515,10 @@ def path_point(t):
 CLEAR = [path_point(i / 60) for i in range(61)]
 
 def shot_vault():
-    V = build_vault(); build_lasers(CLEAR); lights_vault(); lipstick_state()
+    V = build_vault(); build_lasers(CLEAR, front=-0.2); lights_vault(); lipstick_state()
     def anim(f):
         u = ease(f / 89)
-        place_cam(vlerp((0.04, -0.80, 0.14), (0.01, -0.42, 0.10), u), (0, 0, 0.06), 50, 5.6)
+        place_cam(vlerp((0.04, -0.80, 0.14), (0.01, -0.42, 0.10), u), (0, 0, 0.06), 50, 2.8)
     return anim
 
 def shot_glove():
@@ -544,7 +552,7 @@ def shot_heist():
         # thumb meets it under the palm (seen from the thumb side), other fingers tucked under the palm
         c = Vector((0, 0, 0.068 + up)) + Vector((0.24, 0.0, 0.06)) * arriveB
         fwd = Vector((-1, 0, -0.15)).normalized()
-        gB.pose(c, Vector((-1, 0.15, 0)), 0.033, open_=1 - ease(seg(f, 40, 54)), fwd=fwd, back=(0, 0, 1))
+        gB.pose(c, Vector((-1, 0.15, 0)), 0.033, open_=0.45 * (1 - ease(seg(f, 40, 54))), fwd=fwd, back=(0, 0, 1))
         k = ease(seg(f, 0, 50))   # push in for the steal
         place_cam(vlerp((0.0, -0.56, 0.12), (0.015, -0.40, 0.11), k),
                   vlerp(Vector((0, 0, 0.085)), Vector((0.01, 0, 0.075 + up * 0.7)), k), 55, 4.0 + 4.0 * k)
@@ -598,7 +606,7 @@ def shot_lips():
     area('Fill', (0.10, -0.30, -0.05), 0.30, 0.12 * LIPS_LIGHT, (1, 0.85, 0.8), t)
     LT = LIPSTICK_TIP - 1.5 * mm
     def place_ls(contact, axis):
-        LS.matrix_world = Matrix.Translation(contact - Vector(axis).normalized() * LT) @ frame_from_axes(axis, (0, 1, 0))
+        LS.matrix_world = Matrix.Translation(contact - Vector(axis).normalized() * LT) @ frame_from_axes(axis, (0, -1, 0))
     U0, U1 = -21.0, 21.0   # stroke range (mm)
     def anim(f):
         # 0-12 approach, 12-58 lower lip L->R, 58-70 switch, 70-116 upper lip R->L, 116-134 away

@@ -93,15 +93,18 @@ const EndCard = () => {
     <AbsoluteFill style={{ background: `radial-gradient(ellipse at 50% 58%, #3a0610 0%, ${C.wine} 35%, ${C.black} 80%)` }}>
       <AbsoluteFill style={{ transform: `scale(${push})` }}>
         {/* product still from 3D, transparent background. Text and image keep 60 px+ apart. */}
+        {/* contact shadow under the case */}
+        <div style={{ position: 'absolute', left: 540 - 150, top: 320 + 0.935 * 1180 - 22, width: 300, height: 44, borderRadius: '50%',
+          background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0) 70%)', opacity: prod }} />
         {/* floor reflection: flipped product, fading out (grounds the pack) */}
         <Img src={staticFile('seg/endcard.png')} style={{
-          position: 'absolute', left: 0, top: 380 + (2 * 0.935 - 1) * 1180, width: 1080, height: 1180, objectFit: 'contain',
+          position: 'absolute', left: 0, top: 320 + (2 * 0.935 - 1) * 1180, width: 1080, height: 1180, objectFit: 'contain',
           transform: 'scaleY(-1)', opacity: prod * 0.22,
           WebkitMaskImage: 'linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 30%)',
           maskImage: 'linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 30%)', filter: 'blur(2px)',
         }} />
         <Img src={staticFile('seg/endcard.png')} style={{
-          position: 'absolute', left: 0, top: 380, width: 1080, height: 1180, objectFit: 'contain',
+          position: 'absolute', left: 0, top: 320, width: 1080, height: 1180, objectFit: 'contain',
           opacity: prod, transform: `translateY(${(1 - prod) * 40}px)`,
           filter: 'drop-shadow(0 40px 60px rgba(0,0,0,0.7))',
         }} />
@@ -115,7 +118,7 @@ const EndCard = () => {
           fontSize: 44, letterSpacing: '0.42em', color: C.gold, opacity: sub, textTransform: 'uppercase',
         }}>{SHADE}</div>
         <div style={{
-          position: 'absolute', top: 1590, width: '100%', textAlign: 'center', fontFamily: 'Bodoni Moda', fontStyle: 'italic',
+          position: 'absolute', top: 1490, width: '100%', textAlign: 'center', fontFamily: 'Bodoni Moda', fontStyle: 'italic',
           fontSize: 64, color: C.ivory, opacity: tag, filter: `blur(${(1 - tag) * 8}px)`,
         }}>{TAGLINE}</div>
       </AbsoluteFill>
