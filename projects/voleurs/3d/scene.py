@@ -454,6 +454,19 @@ def spot(name, loc, energy, angle, color=(1, 0.9, 0.8), target=(0, 0, 0.0)):
     ld.color = color; ld.shadow_soft_size = 0.05
     ob = link(bpy.data.objects.new(name, ld)); look_at(ob, loc, target); return ob
 
+SHADOW = float(os.environ.get('SHADOW', '1.0'))
+def shadow_spot(V, loc, target, energy=1800.0, angle=40):
+    """Hard cool projector for the shadow thief: lights only the curtain, the pedestal and the floor."""
+    ld = bpy.data.lights.new('ShadowKey', 'SPOT'); ld.energy = energy * SHADOW; ld.spot_size = math.radians(angle)
+    ld.spot_blend = 0.35; ld.color = (0.78, 0.84, 1.0); ld.shadow_soft_size = 0.004
+    bpy.data.objects['VaultDoor'].hide_render = True          # metal shows no shadow: the curtain is the screen
+    ob = link(bpy.data.objects.new('ShadowKey', ld)); look_at(ob, loc, target); ob.visible_glossy = False
+    if hasattr(ob, 'light_linking'):
+        col = bpy.data.collections.new('ShadowReceivers')
+        for o in [bpy.data.objects['Curtain'], bpy.data.objects['VaultDoor']]: col.objects.link(o)
+        ob.light_linking.receiver_collection = col
+    return ob
+
 def lights_vault():
     ms = spot('Museum', (0.0, -0.05, 0.9), 60 * KEY, 22)                               # top spot
     ms.visible_glossy = False                                                           # no blown cap top
@@ -526,15 +539,15 @@ def shot_vault():
 
 def shot_glove():
     V = build_vault(); build_lasers(CLEAR); lights_vault(); lipstick_state()
-    g = Hand('HandB', link, M['glove'], M['sleeve'])
+    g = Hand('HandB', link, M['glove'], M['sleeve']).shadow_only()
+    shadow_spot(V, (0.10, -0.85, 0.10), (0.0, 1.2, 0.25))
     def anim(f):
         t = ease(f / 104) * 0.92
         p = path_point(t); d = path_point(min(1, t + 0.03)) - path_point(max(0, t - 0.03))
         tilt = math.sin(f / 104 * math.pi * 2) * 0.25          # rolls a little to slip between beams
         g.place(p, d, (tilt, 0, 1), open_=0.6)
-        tgt = vlerp((0.16, -0.3, 0.15), (0.03, -0.1, 0.12), ease(f / 104))
-        place_cam(vlerp((-0.32, -0.72, 0.22), (-0.24, -0.50, 0.18), ease(f / 104)), tgt, 60, 2.8)
-        cd.dof.focus_distance = (p + d.normalized() * 0.08 - cam.location).length
+        k = ease(f / 104)                                         # slow push toward the lipstick; the shadow crawls on the curtain
+        place_cam(vlerp((0.06, -0.62, 0.16), (0.03, -0.48, 0.13), k), vlerp((0, 0.4, 0.20), (0, 0.2, 0.12), k), 40, 11.0)
     return anim
 
 PINCH_FWD = Vector((-0.35, 0.15, -1)).normalized()   # pinch from above, back of the hand toward the camera
@@ -546,7 +559,8 @@ def pinch_from_above(g, c, gap, open_=0.0, approach=Vector((0, 0, 0))):
 def shot_heist():
     HC = CLEAR + [Vector((x, 0.0, z)) for x in (0.0, 0.08, 0.16, 0.24, 0.32) for z in (0.11, 0.19, 0.27)]   # hand + forearm during the lift
     V = build_vault(); build_lasers(HC, front=-0.08); lights_vault(); lipstick_state()
-    gB = Hand('HandB', link, M['glove'], M['sleeve'])
+    gB = Hand('HandB', link, M['glove'], M['sleeve']).shadow_only()
+    shadow_spot(V, (-0.04, -0.70, 0.03), (0.0, 0.95, 0.25), energy=1500.0, angle=34)
     def anim(f):
         # no cover: 4-34 hand slides in from the right, 30-40 thumb + index close on the cap, hold, 50-89 lifts it out
         arriveB = 1 - ease_out(seg(f, 4, 44)); up = ease(seg(f, 62, 89)) * 0.22
@@ -559,21 +573,17 @@ def shot_heist():
         gB.pose(c, Vector((-1, 0.15, 0)), 0.033, open_=0.45 * (1 - ease(seg(f, 40, 54))), fwd=fwd, back=(0, 0, 1))
         k = ease(seg(f, 0, 50))   # push in for the steal
         place_cam(vlerp((0.0, -0.56, 0.12), (0.015, -0.40, 0.11), k),
-                  vlerp(Vector((0, 0, 0.085)), Vector((0.01, 0, 0.075 + up * 0.7)), k), 55, 4.0 + 4.0 * k)
+                  vlerp(Vector((0, 0, 0.085)), Vector((0.01, 0, 0.075 + up * 0.7)), k), 55, 16.0)
     return anim
 
 def shot_uncap():
     V = build_vault(); macro_set(V)
-    lights_macro(); g = Glove('HandB', M['glove'], link)
+    lights_macro()
     LS.rotation_euler = (0, 0, math.radians(20))
-    fwd = Vector((-1, 0.25, -0.1)).normalized(); c = Vector((0, 0, 0.02))
-    g.pose(wrist_matrix(c - fwd * 0.115, fwd, (0, -0.2, 1)), c, (0, 1, 0), 0.0345, curl=0.6)
-    g.ob.hide_render = True
-    g2 = Hand('HandA', link, M['glove'], M['sleeve'])
     def anim(f):
-        k = ease(seg(f, 14, 58)); lipstick_state(cap=k * 0.04, cap_tilt=k * 0.05)
-        cc = LS.matrix_world @ Vector((0, 0, 0.070 + k * 0.04))
-        g2.pose(cc, Vector((-1, 0.15, 0)), 0.030, open_=1 - ease(seg(f, 0, 10)), fwd=(-1, 0, -0.15), back=(0, 0, 1))
+        k = ease(seg(f, 10, 64))                                       # slow-motion pop: the cap rises and turns
+        lipstick_state(cap=k * 0.045, cap_tilt=k * 0.06)
+        for n in ('cap', 'capband', 'capword'): LP[n].rotation_euler.z += k * math.radians(35)
         a_ = math.radians(lerp(-18, 6, ease(f / 74)))
         pos = Vector((0.21 * math.sin(a_), -0.21 * math.cos(a_), 0.05 + k * 0.02))     # tight on the separation
         place_cam(pos, (0, 0, 0.048 + k * 0.02), 70, 4.0)

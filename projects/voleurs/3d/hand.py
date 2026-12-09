@@ -48,6 +48,14 @@ class Hand:
         self.R = {b.name: b.matrix_local.to_quaternion() for b in self.arm.data.bones}
         self.thumb = [0.0, 0.0, 0.0]
 
+    def shadow_only(self):
+        """Hide the hand from the camera and from reflections; it only casts its shadow (shadow thief)."""
+        for ob in (self.mesh, self.cuff, self.sleeve):
+            ob.visible_camera = ob.visible_diffuse = ob.visible_glossy = False
+            ob.visible_transmission = ob.visible_volume_scatter = False
+            ob.visible_shadow = True
+        return self
+
     def _lathe(self, name, base, prof, material):
         import bmesh
         bm = bmesh.new(); rings = []
