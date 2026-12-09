@@ -112,17 +112,33 @@ def seg(f, f0, f1): return (f - f0) / (f1 - f0)
 
 # ------------------------------------------------------------------ MATERIALS
 M = {
-    'lacquer': mat('Lacquer', LACQUER, 0.12, coat=1.0),
-    'gold': mat('Gold', GOLD, 0.22, metal=1.0),
-    'rouge': mat('Rouge', ROUGE, 0.35),
+    'lacquer': mat('Lacquer', LACQUER, 0.32, coat=0.55),
+    'gold': mat('Gold', GOLD, 0.38, metal=1.0),
+    'rouge': mat('Rouge', ROUGE, 0.45),
     'glass': mat('Glass', (1, 1, 1, 1), 0.01, transmission=1.0, ior=1.5),
     'velvet': mat('Velvet', VELVET, 0.85, sheen=1.0),
-    'plinth': mat('Plinth', (0.03, 0.006, 0.008, 1), 0.25, coat=0.6),
+    'plinth': mat('Plinth', (0.012, 0.009, 0.009, 1), 0.32, coat=0.4),
     'floor': mat('Floor', (0.02, 0.004, 0.006, 1), 0.4),
-    'glove': mat('Glove', (0.012, 0.011, 0.013, 1), 0.38, sheen=0.2),
+    'glove': mat('Glove', (0.010, 0.009, 0.009, 1), 0.45, coat=0.35, sheen=0.15),
     'laser': mat('Laser', (0, 0, 0, 1), 1.0, emission=LASER, strength=LASER_STRENGTH),
     'skin': mat('Skin', (0.30, 0.15, 0.12, 1), 0.5),
 }
+def grain(m, scale, strength, dist=0.0004):
+    """Fine noise bump: leather grain, bullet micro texture."""
+    nt = m.node_tree; nd = nt.nodes; b = nd['Principled BSDF']
+    tc = nd.new('ShaderNodeTexCoord'); n = nd.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale
+    n.inputs['Detail'].default_value = 6; bp = nd.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = strength
+    bp.inputs['Distance'].default_value = dist
+    nt.links.new(tc.outputs['Object'], n.inputs['Vector']); nt.links.new(n.outputs['Fac'], bp.inputs['Height'])
+    nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+    if 'Coat Roughness' in b.inputs: b.inputs['Coat Roughness'].default_value = 0.25
+grain(M['glove'], 900, 0.35)
+grain(M['rouge'], 2500, 0.15, 0.0001)
+M['laserglow'] = bpy.data.materials.new('LaserGlow'); M['laserglow'].use_nodes = True
+_nt = M['laserglow'].node_tree; _nd = _nt.nodes; _nd.remove(_nd['Principled BSDF'])
+_e = _nd.new('ShaderNodeEmission'); _e.inputs['Color'].default_value = LASER; _e.inputs['Strength'].default_value = 0.35 * LASER_STRENGTH / 10
+_t = _nd.new('ShaderNodeBsdfTransparent'); _a = _nd.new('ShaderNodeAddShader')
+_nt.links.new(_e.outputs[0], _a.inputs[0]); _nt.links.new(_t.outputs[0], _a.inputs[1]); _nt.links.new(_a.outputs[0], _nd['Material Output'].inputs['Surface'])
 sheen_tint = M['velvet'].node_tree.nodes['Principled BSDF'].inputs.get('Sheen Tint')
 if sheen_tint: sheen_tint.default_value = (0.9, 0.2, 0.25, 1)
 
@@ -187,7 +203,7 @@ def build_vault():
     objs['floor'].data.materials.append(M['floor'])
     return objs
 
-def build_lasers(clear_path=()):
+def build_lasers(clear_path=(), front=-1.0):
     """Static red beams in front of the dome. Beams move up/down until the hand path has clearance."""
     specs = [  # (y, z at x=0, slope dz/dx)
         (-0.11, 0.05, 0.35), (-0.11, 0.17, -0.30), (-0.17, 0.10, -0.15), (-0.17, 0.22, 0.25),
@@ -195,6 +211,7 @@ def build_lasers(clear_path=()):
     ]
     beams = []
     for i, (y, z0, s) in enumerate(specs):
+        if y < front: continue          # beams too close to the camera only blur over the product
         def dist(z0):
             best = 9
             for p in clear_path:
@@ -210,6 +227,10 @@ def build_lasers(clear_path=()):
         ob = link(bpy.data.objects.new(f'Beam{i}', cd)); ob.data.materials.append(M['laser'])
         ob.visible_shadow = False
         beams.append(ob)
+        gd = cd.copy(); gd.bevel_depth = 2.5 * mm                       # soft glow around the beam (fake haze)
+        gd.materials.clear(); gd.materials.append(M['laserglow'])
+        go = link(bpy.data.objects.new(f'BeamGlow{i}', gd)); go.visible_shadow = False
+        if hasattr(go, 'visible_glossy'): go.visible_glossy = False
     return beams
 
 # ------------------------------------------------------------------ MODEL: gloved hand (blockout). Fingers point +Y, palm down -Z.
@@ -318,21 +339,31 @@ def build_lips():
 
 # ------------------------------------------------------------------ KISS PRINT texture (for the evidence shot)
 def kiss_texture(path):
-    """Procedural lip print with streaks, RGBA. Made with numpy, no external asset."""
+    """Procedural lip print: ragged edge, lip-line gaps, uneven pigment. RGBA, numpy only."""
     import numpy as np
-    w, h = 768, 512; yy, xx = np.mgrid[0:h, 0:w]; u = (xx - w / 2) / (w / 2); v = (yy - h / 2) / (h / 2)
-    s = np.clip(1 - u * u, 0, 1)
-    upper = (v < 0) & (-v < 0.55 * s ** 0.7 - 0.12 * np.exp(-(u / 0.1) ** 2)) & (-v > 0.03)
-    lower = (v >= 0) & (v < 0.62 * s ** 0.8) & (v > 0.04 * s)
-    m = (upper | lower).astype(float)
+    w, h = 1024, 680; yy, xx = np.mgrid[0:h, 0:w]; u = (xx - w / 2) / (w / 2); v = (yy - h / 2) / (h / 2)
     rng = np.random.default_rng(3)
-    streak = np.zeros(w);
-    for _ in range(70): c = rng.uniform(-1, 1); streak += np.exp(-((np.linspace(-1, 1, w) - c) / rng.uniform(0.004, 0.012)) ** 2)
-    streak = np.clip(streak, 0, 1)[None, :] * np.abs(np.sin(v * 3.0)) ** 0.5
-    noise = rng.random((h, w)) * 0.35
-    alpha = np.clip(m * (1.0 - 0.5 * streak - 0.6 * noise), 0, 1)
+    def smooth_noise(cells):
+        g = rng.random((cells + 1, int(cells * w / h) + 2))
+        from numpy import interp
+        gy = np.linspace(0, cells, h); gx = np.linspace(0, g.shape[1] - 1.01, w)
+        y0 = gy.astype(int).clip(0, cells - 1); x0 = gx.astype(int); fy = (gy - y0)[:, None]; fx = (gx - x0)[None, :]
+        a = g[y0][:, x0]; b_ = g[y0][:, x0 + 1]; c = g[y0 + 1][:, x0]; d = g[y0 + 1][:, x0 + 1]
+        return (a * (1 - fx) + b_ * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+    edge = (smooth_noise(40) - 0.5) * 0.08
+    s_ = np.clip(1 - (u / 0.95) ** 2, 0, 1)
+    bow = 0.12 * np.exp(-(u / 0.1) ** 2)
+    upper = (v < -0.02) & (-v < 0.50 * s_ ** 0.75 - bow + edge)
+    lower = (v > 0.03) & (v < 0.60 * s_ ** 0.8 + edge)
+    # lip lines: thin gaps running from the mouth line outward, slightly fanned
+    ang = np.arctan2(np.abs(v) + 0.25, u) * 70 + (smooth_noise(12) - 0.5) * 6
+    lines = 1 - 0.85 * (np.abs(np.sin(ang)) > 0.93)
+    pig = 0.55 + 0.45 * smooth_noise(18) * (0.6 + 0.4 * smooth_noise(6))      # uneven pigment
+    fade = np.clip(np.abs(v) / 0.12, 0, 1)                                     # lighter near the mouth line
+    speck = (rng.random((h, w)) > 0.12)
+    alpha = np.clip((upper | lower) * lines * pig * (0.35 + 0.65 * fade) * speck, 0, 1)
     img = bpy.data.images.new('kiss', w, h, alpha=True)
-    px = np.zeros((h, w, 4)); px[..., 0] = 0.30; px[..., 1] = 0.0; px[..., 2] = 0.01; px[..., 3] = alpha
+    px = np.zeros((h, w, 4)); px[..., 0] = 0.22; px[..., 1] = 0.0; px[..., 2] = 0.008; px[..., 3] = alpha
     img.pixels.foreach_set(px[::-1].ravel().astype(np.float32))
     return img
 
@@ -400,7 +431,7 @@ def lights_vault():
 
 def backlight():
     """Backlight for the lipstick on the platform: a hot rim from behind + a glow on the curtain behind it."""
-    b = area('Back', (0.0, 0.16, 0.10), 0.06, 30 * BACK, (1, 0.6, 0.5), target=(0, 0, 0.05))
+    b = area('Back', (0.0, 0.16, 0.10), 0.06, 18 * BACK, (1, 0.6, 0.5), target=(0, 0, 0.05))
     if hasattr(b, 'light_linking'):        # rim on the lipstick only: no hot spot on the platform top
         col = bpy.data.collections.get('LipstickOnly') or bpy.data.collections.new('LipstickOnly')
         for o in [LS] + list(LP.values()):
@@ -445,7 +476,7 @@ def shot_vault():
     V = build_vault(); build_lasers(CLEAR); lights_vault(); lipstick_state()
     def anim(f):
         u = ease(f / 89)
-        place_cam(vlerp((0.06, -1.05, 0.16), (0.02, -0.72, 0.12), u), (0, 0, 0.085), 50, 5.6)
+        place_cam(vlerp((0.04, -0.80, 0.14), (0.01, -0.42, 0.10), u), (0, 0, 0.06), 50, 5.6)
     return anim
 
 def shot_glove():
@@ -468,19 +499,20 @@ def pinch_from_above(g, c, gap, open_=0.0, approach=Vector((0, 0, 0))):
            curl=0.45, open_=open_)
 
 def shot_heist():
-    V = build_vault(); build_lasers(CLEAR); lights_vault(); lipstick_state()
+    V = build_vault(); build_lasers(CLEAR, front=-0.2); lights_vault(); lipstick_state()
     gB = Glove('HandB', M['glove'], link)
     def anim(f):
         # no cover: 4-34 hand slides in from the right, 30-40 thumb + index close on the cap, hold, 50-89 lifts it out
-        arriveB = 1 - ease_out(seg(f, 4, 34)); up = ease(seg(f, 50, 89)) * 0.22
+        arriveB = 1 - ease_out(seg(f, 4, 44)); up = ease(seg(f, 62, 89)) * 0.22
         LS.location = (0, 0, up)
+        bpy.data.objects['Back'].location.z = 0.10 + up          # the rim light follows the lipstick (no lit base)
         # reference pose: forearm level from the right, back of the hand up, index bends down from the knuckle,
         # thumb meets it under the palm (seen from the thumb side), other fingers tucked under the palm
         c = Vector((0, 0, 0.068 + up)) + Vector((0.24, 0.0, 0.06)) * arriveB
         fwd = Vector((-1, 0, -0.15)).normalized()
         gB.pose(wrist_matrix(c + Vector((0.061, 0.017, 0.072)), fwd, (0, 0, 1)), c, Vector((-1, 0.15, 0)).normalized(), 0.0345,
-                curl=1.0, open_=1 - ease(seg(f, 30, 40)))
-        k = ease(seg(f, 0, 40))   # push in for the steal
+                curl=1.0, open_=1 - ease(seg(f, 40, 54)))
+        k = ease(seg(f, 0, 50))   # push in for the steal
         place_cam(vlerp((0.0, -0.56, 0.12), (0.015, -0.40, 0.11), k),
                   vlerp(Vector((0, 0, 0.085)), Vector((0.01, 0, 0.075 + up * 0.7)), k), 55, 4.0 + 4.0 * k)
     return anim
@@ -491,8 +523,13 @@ def shot_uncap():
     LS.rotation_euler = (0, 0, math.radians(20))
     fwd = Vector((-1, 0.25, -0.1)).normalized(); c = Vector((0, 0, 0.02))
     g.pose(wrist_matrix(c - fwd * 0.115, fwd, (0, -0.2, 1)), c, (0, 1, 0), 0.0345, curl=0.6)
+    g.ob.hide_render = True
+    g2 = Glove('HandA', M['glove'], link)
     def anim(f):
-        k = ease(seg(f, 14, 58)); lipstick_state(cap=k * 0.09, cap_tilt=k * 0.35)
+        k = ease(seg(f, 14, 58)); lipstick_state(cap=k * 0.09, cap_tilt=k * 0.08)
+        cc = LS.matrix_world @ Vector((0, 0, 0.070 + k * 0.09))
+        g2.pose(wrist_matrix(cc + Vector((0.061, 0.017, 0.072)), Vector((-1, 0, -0.15)).normalized(), (0, 0, 1)), cc,
+                Vector((-1, 0.15, 0)).normalized(), 0.0345, curl=1.0, open_=1 - ease(seg(f, 0, 10)))
         a_ = math.radians(lerp(-18, 6, ease(f / 74)))
         pos = Vector((0.24 * math.sin(a_), -0.24 * math.cos(a_), lerp(0.06, 0.075, ease(f / 74))))
         place_cam(pos, (0, 0, lerp(0.07, 0.085, ease(f / 74))), 70, 2.8)
@@ -503,11 +540,13 @@ def shot_twist():
     lights_macro((0, 0, 0.065))
     def anim(f):
         b = ease(seg(f, 8, 100)); lipstick_state(bullet=b, show_cap=False)
-        LS.rotation_euler = (0, 0, math.radians(lerp(-40, 70, ease(f / 119))))
+        LS.rotation_euler = (0, 0, math.radians(lerp(-60, -8, ease(f / 119))))
         LP['base'].rotation_euler = (0, 0, math.radians(-200 * b))   # the twist
-        z = lerp(0.045, 0.085, ease(f / 119))
+        tip = (lerp(BULLET_REST, BULLET_UP, b) + 22 * mm)
+        z = lerp(0.050, tip - 0.012, ease(f / 119))
         a_ = math.radians(lerp(10, -12, ease(f / 119)))
-        place_cam((0.2 * math.sin(a_), -0.2 * math.cos(a_), z + 0.012), (0, 0, z), 100, 3.2)
+        place_cam((0.2 * math.sin(a_), -0.2 * math.cos(a_), z + 0.012), (0, 0, z), 100, 4.0)
+        cd.dof.focus_distance = (Vector((0, 0, tip - 0.01)) - cam.location).length   # focus on the bullet
     return anim
 
 def shot_lips():
@@ -521,9 +560,9 @@ def shot_lips():
     lipstick_state(bullet=1.0, show_cap=False)
     # moody beauty light: one soft key from above and the side, cheeks and chin fall off; red rim; faint fill
     t = (0, -0.01, 0)
-    area('Key', (-0.07, -0.30, 0.14), 0.30, 3.0 * LIPS_LIGHT, (1, 0.93, 0.88), t)          # soft, near frontal (reference)
+    area('Key', (-0.17, -0.26, 0.12), 0.26, 3.2 * LIPS_LIGHT, (1, 0.93, 0.88), t)          # moody side key
     area('RimR', (0.20, 0.14, 0.05), 0.10, 0.5 * LIPS_LIGHT, (1, 0.12, 0.1), t)
-    area('Fill', (0.10, -0.30, -0.05), 0.30, 0.25 * LIPS_LIGHT, (1, 0.85, 0.8), t)
+    area('Fill', (0.10, -0.30, -0.05), 0.30, 0.12 * LIPS_LIGHT, (1, 0.85, 0.8), t)
     LT = LIPSTICK_TIP - 1.5 * mm
     def place_ls(contact, axis):
         LS.matrix_world = Matrix.Translation(contact - Vector(axis).normalized() * LT) @ frame_from_axes(axis, (0, 1, 0))
@@ -553,6 +592,7 @@ def shot_evidence():
     V = build_vault(); build_lasers(CLEAR); lights_vault(); LS.hide_render = True
     for ob in LP.values(): ob.hide_render = True
     build_kiss_decal(angle=-0.15)
+    bpy.data.objects['Museum'].data.shadow_soft_size = 0.35
     def anim(f):
         u = ease(f / 59)
         place_cam(vlerp((-0.10, -0.36, 0.30), (-0.05, -0.20, 0.20), u), vlerp((0, 0, 0.01), (0, -0.005, 0.0), u), 70, 4.0)
@@ -563,7 +603,7 @@ def shot_endcard():
     lipstick_state(bullet=1.0, show_cap=False)
     LS.rotation_euler = (0, math.radians(0), math.radians(-25))
     def anim(f):
-        place_cam((0.0, -0.36, 0.10), (0, 0, 0.052), 85, 8.0)
+        place_cam((0.0, -0.19, 0.085), (0, 0, 0.052), 85, 11.0)
     return anim
 
 anim = globals()['shot_' + a.shot]()

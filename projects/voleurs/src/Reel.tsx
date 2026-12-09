@@ -29,13 +29,16 @@ const Alarm: React.FC<{ from: number; to: number; strength?: number }> = ({ from
   const f = useCurrentFrame();
   if (f < from || f >= to) return null;
   const t = (f - from) / 30;
-  const pulse = Math.pow(Math.max(0, Math.sin(t * Math.PI * 2 * 1.5)), 3);   // 1.5 flashes per second
+  const pulse = Math.max(0, Math.sin(t * Math.PI * 2 * 2)) > 0.55 ? 1 : 0.08;   // hard strobe, 2 flashes per second
+  const hit = interpolate(f - from, [0, 2, 10], [0, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const fade = interpolate(f, [from, from + 4, to - 8, to], [0, 1, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   return (
     <AbsoluteFill style={{
       background: 'radial-gradient(ellipse at 50% 0%, rgba(255,20,30,1) 0%, rgba(160,0,10,0.6) 45%, rgba(0,0,0,0) 80%)',
       mixBlendMode: 'screen', opacity: pulse * fade * strength,
-    }} />
+    }}>
+      <AbsoluteFill style={{ background: 'rgba(255,60,50,1)', mixBlendMode: 'screen', opacity: hit * strength }} />
+    </AbsoluteFill>
   );
 };
 
@@ -91,21 +94,21 @@ const EndCard = () => {
       <AbsoluteFill style={{ transform: `scale(${push})` }}>
         {/* product still from 3D, transparent background. Text and image keep 60 px+ apart. */}
         <Img src={staticFile('seg/endcard.png')} style={{
-          position: 'absolute', left: 0, top: 560, width: 1080, height: 1920 * 0.62, objectFit: 'contain',
+          position: 'absolute', left: 0, top: 430, width: 1080, height: 1180, objectFit: 'contain',
           opacity: prod, transform: `translateY(${(1 - prod) * 40}px)`,
           filter: 'drop-shadow(0 40px 60px rgba(0,0,0,0.7))',
         }} />
         <div style={{
-          position: 'absolute', top: 300, width: '100%', textAlign: 'center', fontFamily: 'Bodoni Moda', fontWeight: 500,
-          fontSize: 150, letterSpacing: `${0.02 + (1 - word) * 0.2}em`, color: C.ivory, opacity: word,
+          position: 'absolute', top: 170, width: '100%', textAlign: 'center', fontFamily: 'Bodoni Moda', fontWeight: 500,
+          fontSize: 160, letterSpacing: `${0.06 + (1 - word) * 0.2}em`, color: C.ivory, opacity: word,
           filter: `blur(${(1 - word) * 14}px)`,
         }}>{BRAND}</div>
         <div style={{
-          position: 'absolute', top: 480, width: '100%', textAlign: 'center', fontFamily: 'Jost', fontWeight: 400,
-          fontSize: 34, letterSpacing: '0.5em', color: C.gold, opacity: sub, textTransform: 'uppercase',
+          position: 'absolute', top: 375, width: '100%', textAlign: 'center', fontFamily: 'Jost', fontWeight: 400,
+          fontSize: 44, letterSpacing: '0.42em', color: C.gold, opacity: sub, textTransform: 'uppercase',
         }}>{SHADE}</div>
         <div style={{
-          position: 'absolute', top: 1500 - 100, width: '100%', textAlign: 'center', fontFamily: 'Bodoni Moda', fontStyle: 'italic',
+          position: 'absolute', top: 1660, width: '100%', textAlign: 'center', fontFamily: 'Bodoni Moda', fontStyle: 'italic',
           fontSize: 64, color: C.ivory, opacity: tag, filter: `blur(${(1 - tag) * 8}px)`,
         }}>{TAGLINE}</div>
       </AbsoluteFill>
@@ -125,7 +128,7 @@ export const Reel = () => (
     <Seg name="evidence" from={T.evidence} to={T.endcard} />
     <Sequence from={T.endcard} durationInFrames={T.end - T.endcard}><EndCard /></Sequence>
 
-    <Alarm from={ALARM} to={T.twist} />
+    <Alarm from={ALARM} to={T.uncap + 6} strength={0.7} />
     <Alarm from={T.evidence} to={T.endcard} strength={0.3} />
     <Leak at={T.uncap} /><Leak at={T.lips} /><Leak at={T.endcard} len={10} />
 

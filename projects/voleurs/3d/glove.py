@@ -15,6 +15,7 @@ FINGERS = {   # name: (MCP position mm, segment lengths mm, radii mm)
     'little': ((16.5, 79, -1.5), (35, 21, 19), (7.6, 7.0, 6.6)),
 }
 THUMB = ((-22, 26, -9), (42, 33, 28), (11.5, 9.6, 8.6))
+FINGER_SLIM = 0.86      # slimmer, tapered fingers (critique: sausage fingers)
 RADIUS_GAIN = 1.9       # metaball visible radius = 0.52 x radius at threshold 0.6 (measured)
 
 
@@ -68,6 +69,7 @@ class Glove:
         caps.append((P((-14, 18, -1)), P((14, 18, -1)), 13.0))
         caps.append((P((0, 10, 0)), P((0, -45, 0)), 23.0))
         caps.append((P((0, -45, 0)), P((0, -190, 0)), 27.0))
+        caps.append((P((0, -58, 0)), P((0, -70, 0)), 29.5))          # glove cuff band at the wrist
         X = Vector((1, 0, 0))
         # curled fingers
         for k in ('middle', 'ring', 'little'):
@@ -75,7 +77,7 @@ class Glove:
             c = curl * (1 - 0.6 * open_)
             pts = chain(base, (0.02 * base[0], 1, 0), lens, (math.radians(55) * c, math.radians(95) * c, math.radians(55) * c), X)
             w = [P(q) for q in pts]
-            for i in range(3): caps.append((w[i], w[i + 1], rad[i]))
+            for i in range(3): caps.append((w[i], w[i + 1], rad[i] * FINGER_SLIM))
         # index + thumb: FK rest pose, then IK to the pinch targets
         base, lens, rad = FINGERS['index']
         ipts = [P(q) for q in chain(base, (-0.08, 1, 0), lens, (math.radians(25), math.radians(40), math.radians(20)), X)]
@@ -84,8 +86,8 @@ class Glove:
         if pinch_center is not None:
             c = Vector(pinch_center); ax = Vector(pinch_axis).normalized(); h = gap / 2 + open_ * 0.02
             ipts = fabrik(ipts, c + ax * h); tpts = fabrik(tpts, c - ax * h)
-        for i in range(3): caps.append((ipts[i], ipts[i + 1], rad[i]))
-        for i in range(3): caps.append((tpts[i], tpts[i + 1], tr[i]))
+        for i in range(3): caps.append((ipts[i], ipts[i + 1], rad[i] * FINGER_SLIM * (1 - 0.06 * i)))   # tapered
+        for i in range(3): caps.append((tpts[i], tpts[i + 1], tr[i] * FINGER_SLIM * (1 - 0.06 * i)))
         # write elements (metaball object stays at the world origin)
         n = 0
         for a, b, r in caps:
