@@ -36,11 +36,14 @@ class Hand:
         sub = self.mesh.modifiers.new('sub', 'SUBSURF'); sub.levels = 2; sub.render_levels = 2
         self.mesh.modifiers.move(len(self.mesh.modifiers) - 1, 0) if False else None
         # sleeve + glove cuff from the wrist back along +Z (armature space)
-        self.sleeve = self._lathe(name + '_sleeve', Vector((0.016, 0.004, 0.060)),       # mesh wrist end (z 0.078)
-                                  [(0.0, 0.0), (23, 0), (25.5, 14), (27.5, 30), (27.5, 40), (26.5, 44), (30, 50),
-                                   (33, 260), (0, 262)],
+        # measured wrist section of the mesh (armature space): center (38.5, -10.2) mm, half widths 18.8 x 26 mm, mesh ends at z 78 mm
+        W = Vector((0.0385, -0.0102, 0.054))
+        self.cuff = self._lathe(name + '_cuff', W,                                         # glove leather: grows out of the wrist
+                                [(0.0, 0.0), (22.5, 0), (23.6, 10), (24.2, 24), (24.8, 40), (25.2, 52), (0, 54)], material)
+        self.sleeve = self._lathe(name + '_sleeve', W,                                     # coat sleeve over the cuff
+                                  [(0.0, 44), (24.6, 44), (27.5, 50), (29.5, 60), (31, 260), (0, 262)],
                                   sleeve_material or material)
-        self.sleeve.parent = self.arm
+        self.cuff.parent = self.arm; self.sleeve.parent = self.arm
         for pb in self.arm.pose.bones: pb.rotation_mode = 'QUATERNION'
         self.R = {b.name: b.matrix_local.to_quaternion() for b in self.arm.data.bones}
         self.thumb = [0.0, 0.0, 0.0]
@@ -49,7 +52,7 @@ class Hand:
         import bmesh
         bm = bmesh.new(); rings = []
         for r, z in prof:
-            rings.append([bm.verts.new((base.x + r * 1e-3 * 0.95 * math.cos(2 * math.pi * i / 48),
+            rings.append([bm.verts.new((base.x + r * 1e-3 * 0.80 * math.cos(2 * math.pi * i / 48),
                                         base.y + r * 1e-3 * 1.12 * math.sin(2 * math.pi * i / 48), base.z + z * 1e-3))
                           for i in range(48)])
         for r1, r2 in zip(rings, rings[1:]):
