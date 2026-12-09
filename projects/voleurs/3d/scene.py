@@ -22,7 +22,8 @@ a = ap.parse_args(argv)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from glove import Glove, wrist_matrix   # metaball satin glove, index + thumb pinch
+from glove import Glove, wrist_matrix
+from hand import Hand   # stock rigged hand (MIT), black leather glove   # metaball satin glove, index + thumb pinch
 from lips import Lips                   # sculpted lower face with realistic lips
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -41,16 +42,16 @@ SHOTS = {            # name: (frames, edit start s)
     'evidence': (60, 20.5),
     'endcard':  (1, 22.5),
 }
-ROUGE = (0.22, 0.0, 0.008, 1)        # bullet red (linear). Target sRGB about #9E0E1C
+ROUGE = (0.195, 0.003, 0.006, 1)     # matte blood red, sRGB about #7A0A12
 LACQUER = (0.008, 0.008, 0.01, 1)
-GOLD = (0.83, 0.55, 0.26, 1)
-VELVET = (0.06, 0.002, 0.006, 1)
+GOLD = (0.76, 0.50, 0.24, 1)
+VELVET = (0.02, 0.002, 0.003, 1)   # near black: red belongs to the lasers
 BACK = float(os.environ.get('BACK', 1.0))
 LASER = (1.0, 0.02, 0.03, 1)
 LASER_STRENGTH = float(os.environ.get('LASER', 10))
 EXPOSURE = float(os.environ.get('EXP', -0.3))
 KEY = float(os.environ.get('KEY', 1.0))   # multiplies all key/fill light power
-WASH = float(os.environ.get('WASH', 2.5))    # red light on the velvet curtain
+WASH = float(os.environ.get('WASH', 1.2))    # cool steel wash on the vault wall
 HDRI = float(os.environ.get('HDRI', 0.15)) # studio HDRI, seen only in reflections
 TEX = os.environ.get('TEX', '0') == '1'
 LIPS_LIGHT = float(os.environ.get('LIPS_LIGHT', 1.0))    # Poly Haven textures (off for previz)
@@ -112,14 +113,16 @@ def seg(f, f0, f1): return (f - f0) / (f1 - f0)
 
 # ------------------------------------------------------------------ MATERIALS
 M = {
-    'lacquer': mat('Lacquer', LACQUER, 0.32, coat=0.55),
-    'gold': mat('Gold', GOLD, 0.38, metal=1.0),
-    'rouge': mat('Rouge', ROUGE, 0.45),
+    'lacquer': mat('Lacquer', LACQUER, 0.14, coat=1.0),
+    'gold': mat('Gold', GOLD, 0.26, metal=1.0),
+    'rouge': mat('Rouge', ROUGE, 0.55, spec=0.2),
     'glass': mat('Glass', (1, 1, 1, 1), 0.01, transmission=1.0, ior=1.5),
     'velvet': mat('Velvet', VELVET, 0.85, sheen=1.0),
-    'plinth': mat('Plinth', (0.012, 0.009, 0.009, 1), 0.32, coat=0.4),
+    'plinth': mat('Plinth', (0.010, 0.010, 0.012, 1), 0.35, coat=0.3),
     'floor': mat('Floor', (0.02, 0.004, 0.006, 1), 0.4),
-    'glove': mat('Glove', (0.010, 0.009, 0.009, 1), 0.45, coat=0.35, sheen=0.15),
+    'glove': mat('Glove', (0.006, 0.005, 0.005, 1), 0.5, coat=0.6, sheen=0.1),
+    'sleeve': mat('Sleeve', (0.008, 0.008, 0.009, 1), 0.7, sheen=0.4),
+    'steel': mat('Steel', (0.10, 0.11, 0.12, 1), 0.5, metal=1.0),
     'laser': mat('Laser', (0, 0, 0, 1), 1.0, emission=LASER, strength=LASER_STRENGTH),
     'skin': mat('Skin', (0.30, 0.15, 0.12, 1), 0.5),
 }
@@ -132,7 +135,7 @@ def grain(m, scale, strength, dist=0.0004):
     nt.links.new(tc.outputs['Object'], n.inputs['Vector']); nt.links.new(n.outputs['Fac'], bp.inputs['Height'])
     nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
     if 'Coat Roughness' in b.inputs: b.inputs['Coat Roughness'].default_value = 0.25
-grain(M['glove'], 900, 0.35)
+grain(M['glove'], 1400, 0.5)
 grain(M['rouge'], 2500, 0.15, 0.0001)
 M['laserglow'] = bpy.data.materials.new('LaserGlow'); M['laserglow'].use_nodes = True
 _nt = M['laserglow'].node_tree; _nd = _nt.nodes; _nd.remove(_nd['Principled BSDF'])
@@ -193,15 +196,28 @@ def build_vault():
     objs['dome'].hide_render = objs['knob'].hide_render = True     # no glass cover (lipstick stands free)
     # velvet curtain behind
     bpy.ops.mesh.primitive_grid_add(x_subdivisions=160, y_subdivisions=8, size=3.0)
-    cur = bpy.context.object; cur.name = 'Curtain'; cur.rotation_euler = (math.radians(90), 0, 0); cur.location = (0, 0.9, 0.3)
+    cur = bpy.context.object; cur.name = 'Curtain'; cur.rotation_euler = (math.radians(90), 0, 0); cur.location = (0, 1.2, 0.3)
     tex = bpy.data.textures.new('folds', 'WOOD'); tex.wood_type = 'BANDS'; tex.noise_basis_2 = 'SIN'; tex.noise_scale = 0.12
     d = cur.modifiers.new('folds', 'DISPLACE'); d.texture = tex; d.strength = 0.08; d.direction = 'Z'; d.texture_coords = 'LOCAL'
     cur.modifiers.new('sub', 'SUBSURF').levels = 1
     cur.data.materials.append(M['velvet']); bpy.ops.object.shade_smooth()
     objs['curtain'] = cur
+    door = lathe('VaultDoor', [(0, 0), (380, 0), (380, 30), (360, 40), (300, 40), (290, 55), (240, 55), (230, 70),
+                               (120, 70), (110, 85), (40, 85), (30, 100), (0, 100)], segs=128, material=M['steel'])
+    door.rotation_euler = (math.radians(90), 0, 0); door.location = (0.16, 0.95, 0.24); objs['door'] = door
+    for k in range(12):   # locking bolts round the door
+        t = k / 12 * 2 * math.pi
+        bolt = lathe(f'Bolt{k}', [(0, 0), (16, 0), (16, 60), (0, 60)], segs=24, material=M['steel'])
+        bolt.rotation_euler = (math.radians(90), 0, 0)
+        bolt.location = (0.16 + 0.33 * math.cos(t), 0.91, 0.24 + 0.33 * math.sin(t)); objs[f'bolt{k}'] = bolt
     bpy.ops.mesh.primitive_plane_add(size=6, location=(0, 0, -0.9)); objs['floor'] = bpy.context.object
     objs['floor'].data.materials.append(M['floor'])
     return objs
+
+def macro_set(V):
+    """Close-up shots: only the curtain stays (pedestal, door and floor are out of frame or would clutter it)."""
+    for k, ob in V.items():
+        if k != 'curtain': ob.hide_render = True
 
 def build_lasers(clear_path=(), front=-1.0):
     """Static red beams in front of the dome. Beams move up/down until the hand path has clearance."""
@@ -426,7 +442,7 @@ def lights_vault():
     area('RimL', (-0.5, 0.45, 0.45), 0.6, 40, (1, 0.08, 0.07))                         # red rims from behind
     area('RimR', (0.55, 0.4, 0.25), 0.6, 30, (1, 0.1, 0.08))
     area('Fill', (0.4, -0.8, 0.3), 1.0, 6 * KEY, (1, 0.8, 0.75))
-    area('CurtainWash', (0, 0.3, 0.9), 1.5, WASH, (1, 0.12, 0.12), target=(0, 0.9, 0.1))
+    area('CurtainWash', (0, 0.3, 0.9), 1.5, WASH, (0.55, 0.66, 1.0), target=(0, 0.9, 0.1))
     backlight()
 
 def backlight():
@@ -442,14 +458,14 @@ def backlight():
         if hasattr(o, 'visible_camera'): o.visible_camera = False
 
 def lights_macro(target=(0, 0, 0.05)):
-    area('Key', (-0.25, -0.3, 0.3), 0.35, 9 * KEY, (1, 0.86, 0.78), target)
+    area('Key', (-0.25, -0.3, 0.3), 0.7, 6 * KEY, (1, 0.86, 0.78), target)
     area('RimL', (-0.25, 0.25, 0.2), 0.3, 18, (1, 0.08, 0.07), target)
     area('RimR', (0.28, 0.2, 0.25), 0.3, 22, (1, 0.12, 0.1), target)
-    area('Strip', (0.25, -0.12, 0.08), 0.06, 3 * KEY, (1, 0.9, 0.85), target)     # vertical reflection strip on lacquer
-    area('CurtainWash', (0, 0.3, 0.9), 1.5, WASH, (1, 0.12, 0.12), target=(0, 0.9, 0.1))
+    area('Strip', (0.25, -0.12, 0.08), 0.06, 1.2 * KEY, (1, 0.9, 0.85), target)     # vertical reflection strip on lacquer
+    area('CurtainWash', (0, 0.3, 0.9), 1.5, WASH, (0.55, 0.66, 1.0), target=(0, 0.9, 0.1))
 
-texture(M['velvet'], 'velour_velvet', 6.0, (0.15, 0.005, 0.015, 1), 0.5)
-texture(M['plinth'], 'marble_01', 4.0, (0.08, 0.02, 0.025, 1), 0.2)
+texture(M['velvet'], 'velour_velvet', 6.0, (0.05, 0.004, 0.006, 1), 0.5)
+# plinth: plain black stone (the marble maps showed box-projection seams)
 # glossy black reads better than the satin maps
 # texture(M['glove'], 'crepe_satin', 20.0, (0.03, 0.03, 0.035, 1), 0.3)
 
@@ -481,12 +497,12 @@ def shot_vault():
 
 def shot_glove():
     V = build_vault(); build_lasers(CLEAR); lights_vault(); lipstick_state()
-    g = Glove('HandB', M['glove'], link)
+    g = Hand('HandB', link, M['glove'], M['sleeve'])
     def anim(f):
         t = ease(f / 104) * 0.92
         p = path_point(t); d = path_point(min(1, t + 0.03)) - path_point(max(0, t - 0.03))
         tilt = math.sin(f / 104 * math.pi * 2) * 0.25          # rolls a little to slip between beams
-        g.pose(wrist_matrix(p, d, (tilt, 0, 1)), curl=0.5, open_=0.6)
+        g.place(p, d, (tilt, 0, 1), open_=0.6)
         tgt = vlerp((0.16, -0.3, 0.15), (0.03, -0.1, 0.12), ease(f / 104))
         place_cam(vlerp((-0.32, -0.72, 0.22), (-0.24, -0.50, 0.18), ease(f / 104)), tgt, 60, 2.8)
         cd.dof.focus_distance = (p + d.normalized() * 0.08 - cam.location).length
@@ -500,7 +516,7 @@ def pinch_from_above(g, c, gap, open_=0.0, approach=Vector((0, 0, 0))):
 
 def shot_heist():
     V = build_vault(); build_lasers(CLEAR, front=-0.2); lights_vault(); lipstick_state()
-    gB = Glove('HandB', M['glove'], link)
+    gB = Hand('HandB', link, M['glove'], M['sleeve'])
     def anim(f):
         # no cover: 4-34 hand slides in from the right, 30-40 thumb + index close on the cap, hold, 50-89 lifts it out
         arriveB = 1 - ease_out(seg(f, 4, 44)); up = ease(seg(f, 62, 89)) * 0.22
@@ -510,33 +526,31 @@ def shot_heist():
         # thumb meets it under the palm (seen from the thumb side), other fingers tucked under the palm
         c = Vector((0, 0, 0.068 + up)) + Vector((0.24, 0.0, 0.06)) * arriveB
         fwd = Vector((-1, 0, -0.15)).normalized()
-        gB.pose(wrist_matrix(c + Vector((0.061, 0.017, 0.072)), fwd, (0, 0, 1)), c, Vector((-1, 0.15, 0)).normalized(), 0.0345,
-                curl=1.0, open_=1 - ease(seg(f, 40, 54)))
+        gB.pose(c, Vector((-1, 0.15, 0)), 0.030, open_=1 - ease(seg(f, 40, 54)), fwd=fwd, back=(0, 0, 1))
         k = ease(seg(f, 0, 50))   # push in for the steal
         place_cam(vlerp((0.0, -0.56, 0.12), (0.015, -0.40, 0.11), k),
                   vlerp(Vector((0, 0, 0.085)), Vector((0.01, 0, 0.075 + up * 0.7)), k), 55, 4.0 + 4.0 * k)
     return anim
 
 def shot_uncap():
-    V = build_vault(); V['plinth'].hide_render = True; V['dome'].hide_render = True; V['floor'].hide_render = True
+    V = build_vault(); macro_set(V)
     lights_macro(); g = Glove('HandB', M['glove'], link)
     LS.rotation_euler = (0, 0, math.radians(20))
     fwd = Vector((-1, 0.25, -0.1)).normalized(); c = Vector((0, 0, 0.02))
     g.pose(wrist_matrix(c - fwd * 0.115, fwd, (0, -0.2, 1)), c, (0, 1, 0), 0.0345, curl=0.6)
     g.ob.hide_render = True
-    g2 = Glove('HandA', M['glove'], link)
+    g2 = Hand('HandA', link, M['glove'], M['sleeve'])
     def anim(f):
         k = ease(seg(f, 14, 58)); lipstick_state(cap=k * 0.09, cap_tilt=k * 0.08)
         cc = LS.matrix_world @ Vector((0, 0, 0.070 + k * 0.09))
-        g2.pose(wrist_matrix(cc + Vector((0.061, 0.017, 0.072)), Vector((-1, 0, -0.15)).normalized(), (0, 0, 1)), cc,
-                Vector((-1, 0.15, 0)).normalized(), 0.0345, curl=1.0, open_=1 - ease(seg(f, 0, 10)))
+        g2.pose(cc, Vector((-1, 0.15, 0)), 0.030, open_=1 - ease(seg(f, 0, 10)), fwd=(-1, 0, -0.15), back=(0, 0, 1))
         a_ = math.radians(lerp(-18, 6, ease(f / 74)))
         pos = Vector((0.24 * math.sin(a_), -0.24 * math.cos(a_), lerp(0.06, 0.075, ease(f / 74))))
         place_cam(pos, (0, 0, lerp(0.07, 0.085, ease(f / 74))), 70, 2.8)
     return anim
 
 def shot_twist():
-    V = build_vault(); V['plinth'].hide_render = True; V['dome'].hide_render = True; V['floor'].hide_render = True
+    V = build_vault(); macro_set(V)
     lights_macro((0, 0, 0.065))
     def anim(f):
         b = ease(seg(f, 8, 100)); lipstick_state(bullet=b, show_cap=False)
@@ -551,7 +565,7 @@ def shot_twist():
 
 def shot_lips():
     V = build_vault()
-    for k in ('plinth', 'dome', 'floor'): V[k].hide_render = True
+    macro_set(V)
     if os.environ.get('HEAD', '1') == '1':           # CC0 head + grafted lips (default)
         from head import Head
         L = Lips(ROUGE, link, mesh=False); Hd = Head(link, L); L.contact = Hd.contact
@@ -592,7 +606,7 @@ def shot_evidence():
     V = build_vault(); build_lasers(CLEAR); lights_vault(); LS.hide_render = True
     for ob in LP.values(): ob.hide_render = True
     build_kiss_decal(angle=-0.15)
-    bpy.data.objects['Museum'].data.shadow_soft_size = 0.35
+    bpy.data.objects['Museum'].data.shadow_soft_size = 0.35; bpy.data.objects['Museum'].data.energy *= 0.35
     def anim(f):
         u = ease(f / 59)
         place_cam(vlerp((-0.10, -0.36, 0.30), (-0.05, -0.20, 0.20), u), vlerp((0, 0, 0.01), (0, -0.005, 0.0), u), 70, 4.0)
