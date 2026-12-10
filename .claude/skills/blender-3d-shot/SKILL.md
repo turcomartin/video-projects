@@ -27,6 +27,7 @@ Rules:
 3. If a comp effect must follow a 3D object exactly (a glow around a contour, a highlight, a shadow), render a **mask pass** (`--mask`) and build the effect from the mask. The effect can then change without a 3D render.
 4. Do not add anything to a real product that the real product does not have. Messages go in comp.
 5. Fix brand colors in the 3D material and the view transform, not with comp filters. Saturation filters shift hues.
+6. **The motion can go in comp too.** If the object is flat and faces the camera, and it spins around the view axis or moves without parallax, render one hero still and animate it in comp (section 7). This is often 5-10× faster than a frame-by-frame render, with more samples per pixel.
 
 ## 2. Setup (cloud container or any Linux machine)
 
@@ -50,6 +51,10 @@ Copy `templates/scene.py`. Keep this structure:
 4. **Camera = `shot(f)`**, a pure function of the frame number. All motion lives there. Write in the docstring which time in the edit frame 0 is, and keep it in step with the edit's timeline.
 5. **Fixed seed** (`use_animated_seed = False`). Every run gives the same noise, so partial re-renders blend in.
 6. `--save x.blend` only to inspect in the Blender UI. The `.py` file is the source of truth. Do not commit `.blend` files or raw frames.
+7. **Camera traps:**
+   - Set `clip_start` low (for example 0.005 m) for close-ups. The default 0.1 m cuts into a near object and shows as a black smear.
+   - Build roll (a dutch angle) into the rotation: `to_track_quat('-Z', 'Y') @ Quaternion((0, 0, 1), roll)`. Do not multiply `matrix_world` after you set the location and rotation. It is stale until the view layer updates, so the camera went to the origin (inside the object).
+8. **Ends of procedural geometry** (a swept tube, a spiral, a ribbon): close them and tuck them in. An open center showed the stick through the candy, and a free end read as a geometry error. Turn the last part inward into the rim, cap the start with a dome, and give each cap a solid material. Sphere UVs show the stripe texture as odd bands.
 
 ## 4. Look: general rules
 
@@ -87,7 +92,20 @@ Copy `templates/scene.py`. Keep this structure:
    - It works only if nothing else changed: same scene, seed, samples and camera.
 3. **Light, material or camera changed:** full re-render. Stills first, then parallel chunks.
 
-## 7. Review by a separate critique agent (required)
+## 7. Hero stills animated in comp (minutes, not hours)
+
+Use this when section 1 rule 6 applies. Working example: `projects/lollipop-swirl/blender/stills.py` and `src/ReelV2.tsx`.
+
+1. **Light symmetric around the spin axis**, so a rotated still is physically correct. Use a ring of area lights around the view axis (12 lights) plus a soft disk fill, or a sun right behind the center of the object. A key light from one side makes the highlights turn with the object: that looks false.
+2. **Directional light goes in comp, fixed.** A soft white gradient (screen blend, 0.3–0.5 opacity), clipped inside the object, does not turn with the spin. Keep it 5-10 % inside the edge, or it shows as a ghost circle on the background.
+3. **Camera:** orthographic, straight on, the object centered. Render on a transparent background (`film_transparent`) as 16-bit RGBA PNG.
+4. **Size:** at least the largest size on screen. A spin that zooms to 2500 px needs a 2400 px still or more.
+5. **Separate layers** for parts that do not spin (a stick, a handle) and for the backlit version of the object.
+6. **Samples:** 128-256 with the OIDN denoiser. In the lollipop Short: front still 2400 px about 9 min, backlit still 1600 px about 3 min, on 4 CPU cores.
+7. **In comp:** rotate the still with the spin function; use CSS `perspective` + `rotateY`/`rotateX` for a tilt of 30° or less; use comp motion blur (Remotion `CameraMotionBlur`, 10 samples) for the spin.
+8. **Limits:** no real parallax, and no change of the light on the object while it moves. Large orbits, objects with depth (a bottle, a face) and contact with other objects still need frame-by-frame 3D.
+
+## 8. Review by a separate critique agent (required)
 
 Use the CG supervisor role of `video-critique` (plus the anatomy or brand role for people or products), or do it as below. After the full render, start a NEW agent (Agent tool, general-purpose). Give it the reference images, 6 stills (start, middle and end of each camera move) and the checks below. Do not give it your opinion. For each check it answers PASS or FAIL with evidence:
 

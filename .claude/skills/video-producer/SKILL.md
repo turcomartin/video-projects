@@ -70,6 +70,13 @@ Directing rules:
 
 ## 3. Segments (so you render again only what changed)
 
+**First ask: can a still do this shot?** Find the cheapest way to make the shape move before you plan a frame-by-frame 3D render. A move that a still plus the edit can do exactly costs minutes, not hours:
+- A flat object that faces the camera and spins around the view axis (a lollipop, a coin, a record, a dial): one still, rotated in the edit.
+- A slow push-in, pan or drift on a subject that does not move: one still, larger than the frame.
+- A small tilt of a flat object (an orbit of 30° or less): one still with a CSS 3D `rotateY`/`rotateX` and perspective.
+
+It is correct only if the 3D light is symmetric around the spin axis (see `blender-3d-shot` section 7). In the lollipop Short, 240 frames of 3D took 1.5 h, with noise and motion-blur smear, and scored 5/10 as a commercial. Three stills took 12 min and fixed every 3D defect the critics named. A still also has a budget for many samples (128–256), so it has no noise.
+
 Each shot is a separate render unit with its own output file. Only the edit (Remotion) puts them together.
 
 ```
@@ -111,7 +118,8 @@ Detail costs render time, so plan for it:
 2. Measure them (section 7), then look at them in a side-by-side image (`ffmpeg ... hstack`).
 3. Test 2–3 options at once (for example, 3 exposures or 2 view transforms) and choose with numbers and the picture. Send the best test still to the user when the change is visible and the full render is long.
 4. **Test the extreme frames, not only the easy ones:** the most deformation, every contact (an object on skin, a finger on a cap), every open and closed state (a mouth that parts), and the first and last frame of each move. Most defects showed only there (a torn lip line, a grey mouth interior, a nose in the frame).
-5. Start the full render only after this. Tell the user the time it takes, and offer to stop it if they want a change.
+5. **Test the closest frame of every push-in, at full size, and look at the point the move pulls the eye to.** In the lollipop Short, a hole in the spiral center (the stick showed through) and a loose rope end were visible only at 5.9 s, the closest frame and the exact point the spin pulls the eye to. The test frames at 25 % size missed both. The critic found them after the 1.5 h render.
+6. Start the full render only after this. Tell the user the time it takes, and offer to stop it if they want a change.
 
 ## 6. Materials and light (what users notice)
 
@@ -133,6 +141,7 @@ python3 .claude/skills/video-producer/scripts/qc_frames.py frames/box --neutral 
 | Number | Target | When it fails |
 | --- | --- | --- |
 | clip% (bright area) | under 2 % on products and 3D. White text and logos in comp are pure white on purpose: ignore them. | In 3D: lower the exposure or the light, or use AgX. You cannot recover clipped detail in comp. |
+| white% (all 3 channels ≥ 250) | under 1 % outside a sun, a flash or white graphics | clip% counts one channel at 250. Saturated colors (candy red, blue, yellow) reach it on purpose: a high clip% with white% 0 is strong color, not lost detail. Look at white% before you lower the exposure. |
 | p99 luma | 225–245 | Over 250 = overexposed. Under 200 = dull. Change the exposure. |
 | p50 luma | Close between shots that follow each other (±25), except a planned dark-to-bright change | Change the exposure, or grade in comp |
 | crush% | Under 5 %, unless a black area is on purpose (an intro from black, a dark set) | Lift the fill light or the shadows |
@@ -156,6 +165,7 @@ After each full edit, start a new agent that has not seen your work or your reas
 - at most 5 problems that can be fixed, ranked by impact, each with where it is and the fix.
 
 Rules for useful critiques:
+- **Ask the user's real question.** If the goal is a paid commercial, ask "Is this good enough to run as a paid commercial today? YES, NO or YES with fixes, and why" (see `video-critique` section 5). In the lollipop Short, a score alone (6/10) did not tell the user whether to ship. The direct question gave "NO" and a ranked list of blockers.
 - **Never show stale footage.** Every still must come from the current code. A still from an old segment gets flagged as a new defect.
 - **Narrow critiques give the best hints.** One shot and one goal (for example, "make the lips seductive") gives concrete numbers. A general "score the film against Dior" gives the same low score every round.
 - **Stop when the score is flat for 2 rounds.** Tell the user the realistic ceiling and what blocks it (assets, hardware), and let them choose.
@@ -173,6 +183,7 @@ In Remotion (see `apple-show-video`):
 - Masked transitions (sweep, wipe, iris) reveal the color of the shot before, never black.
 - Film look on top of everything: a light vignette, grain (opacity about 0.08, a new seed each frame), and light leaks on the cuts.
 - Grade in one place (a wrapper per segment) so a change is one line.
+- **Motion blur in the edit** (`@remotion/motion-blur` `CameraMotionBlur`): put only the moving layers inside it. A static layer inside it (a sky gradient) is stacked once per sample, and the rounding made horizontal bands. Check a crop of a gradient area with `eq=contrast=4`.
 - Text: one font (OFL), safe zone, a blur or letter-spacing entrance, no counters or UI unless the brief asks for them.
 - Audio: the master from `sound-designer` (`public/music.wav`). If a cut time changes in the edit, change `CUES` and render the sound again (4 s). Hits within 1 frame of the cut, true peak ≤ -1 dBTP, -14 LUFS ±1.
 

@@ -46,6 +46,7 @@ Write it once in `critique/brief.md` in the project and paste it into each promp
 - **Mood words** and the user's **"never" list** (for example, no hands, no nose).
 - **Limits:** the assets (free, CC0, MIT), the hardware (CPU only), the render time per shot.
 - The user's latest feedback, word for word.
+- **The user's real question**, as a direct question (for example, "Is this good enough to run as a paid commercial today?"). Without it, critics give a score that does not tell the user what to do.
 - Do **not** add your own opinion or what you already fixed.
 
 ## 4. Inputs (prepare them before you start the agents)
@@ -63,10 +64,12 @@ Before a full-edit round, send the cut to the user once and ask them to watch it
 ## 5. What each role returns (same format)
 
 ```
+Verdict: YES | NO | YES with fixes - <the real question from the brief> - one sentence why
 Score: N/10 (against the brief)   Ceiling score: N/10 (against the best possible with these limits)
 Creepy / broken now: one or two lines
 Fixes (max 5, ranked by impact):
 1. <where: shot, frame or time> - <problem> - <fix with numbers> - cost: comp | still | segment | asset
+Not reachable with these limits: <what, and which limit>
 ```
 
 ## 6. Merge (you do this, not an agent)
@@ -74,7 +77,7 @@ Fixes (max 5, ranked by impact):
 1. Put all fixes in one table: role, where, fix, cost, how many roles found it.
 2. Join duplicates. A fix that 2 or more roles found goes up.
 3. Sort by impact, then by cost: comp (seconds) before still (minutes) before segment (hours) before asset (new model).
-4. **Check each claim** before you act on it. Measure (`qc_frames.py`, pixel samples, bounding boxes) or look at the frame. Drop wrong claims and say why (for example, "no black frames at the end: measured with blackdetect").
+4. **Check each claim** before you act on it. Measure (`qc_frames.py`, pixel samples, bounding boxes) or look at the frame. Drop wrong claims and say why (for example, "no black frames at the end: measured with blackdetect"). When a measurement is unclear, look at the frame: in the lollipop Short, a color mask counted blue candy stripes as "sky", and only the full-size still showed the real blue corners.
 5. Do the comp fixes at once. Give the user the segment and asset fixes as a short list with the time for each, and let them choose.
 6. Keep a score table per round in the README: round, score per role, ceiling scores.
 
@@ -82,3 +85,4 @@ Fixes (max 5, ranked by impact):
 
 - Stop when the scores are flat for 2 rounds. Tell the user the realistic ceiling and what blocks it (an asset, the hardware, the time).
 - Do not promise a 10. Say which role blocks it and why.
+- **When a critic names a limit (CPU time, free assets), change the method before you push harder on the same method.** In the lollipop Short, the critic said clean motion blur and noise-free candy were out of reach on a CPU. The answer was not more samples: it was hero stills animated in comp (`blender-3d-shot` section 7), about 8× faster.
