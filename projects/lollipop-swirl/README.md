@@ -22,7 +22,33 @@ Comp (Remotion): grade, sun bloom, white flash on the cut, light vignette, grain
 
 Blender: bpy 5.3.1 (Cycles, CPU).
 
-## Status
+![Four frames: pop-in, spin, only colour before the cut, sky reveal](docs/preview.jpg)
 
-- Previz (low detail, 25 % size, every 2nd frame): `out/previz_A.mp4`, `out/previz_B.mp4` (not committed). Rebuild: `CAM_SPIN=A CAM_SKY=A bv/bin/python blender/scene.py -- --start 0 --end 239 --step 2 --pct 25 --samples 8 --previz --out previz/A`, encode to `public/previz_A.mp4`, then `npx remotion render src/index.ts PrevizA out/previz_A.mp4`.
-- Sound: `python3 sound/soundtrack.py` writes `public/music.wav` (about 4 s). Analyzer: 0 FAIL (-13.9 LUFS, -1.45 dBTP, pop at 6.0 s rises 3.5 dB).
+Final video: [`docs/lollipop-swirl.mp4`](docs/lollipop-swirl.mp4). Picked cameras: spin B (orbit), sky A (low angle).
+
+## Commands
+
+```sh
+python3 -m venv /home/user/bv && /home/user/bv/bin/pip install bpy==5.3.1 numpy pillow
+./render.sh                      # all 3D segments (resumes), then public/lollipop.mp4. About 1.5 h on 4 CPU cores
+python3 sound/soundtrack.py      # public/music.wav, about 4 s (needs fluidsynth, fluid-soundfont-gm, pedalboard, pyloudnorm)
+npm install && npx remotion render src/index.ts Reel out/reel.mp4 --browser-executable=<chrome-headless-shell>
+```
+
+Render time: spin 5-50 s per frame (heaviest at the end: close-up and motion blur), sky about 15 s per frame.
+
+## Checks (final video)
+
+| Check | Result |
+| --- | --- |
+| Format | h264 1080 × 1920, 240 frames, 8.0 s, AAC audio |
+| Clip / p99 | Under 2.5 % (except the white flash at 6.0 s and the sun disc), p99 178-232 |
+| Saturation | Spin 0.66, sky 0.80 (graded +25 % on purpose: "vivid candy") |
+| Audio | -14.0 LUFS, -2.1 dBTP, pop at 6.0 s: onset 0.5 frame, rise 3.4 dB. 0 FAIL |
+| Critique round 1 | 6/10. Comp fixes done: zoom to "only colour" 4.5-6 s, 2-frame flash + punch on the cut, sky grade and bloom, push-in on the hold, soft vignette |
+
+## Open items (3D, one re-render of about 1.5 h)
+
+- The outer end of the candy rope sticks out of the round shape.
+- The spiral centre has a small hole where the white stick shows.
+- The sun only peeks out next to the candy: put it right behind the disc so it shines through.
