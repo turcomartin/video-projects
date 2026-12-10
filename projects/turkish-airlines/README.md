@@ -2,21 +2,22 @@
 
 Instagram Reel / TikTok / Shorts, 1080 × 1920, 30 fps, 20 s. Director's card: [DIRECTOR.md](DIRECTOR.md) (approved 2026-12-10).
 
-Status: **previz v2** (card v2, after the feedback on v1: "sound not inspiring, no story, dark planet makes no sense, routes are random").
+Status: **previz v3** (card v3, after previz v2 feedback: "something missing at the beginning, too many lines, too long"). Length 15 s.
 
-## Shot list (card v2)
+## Shot list (card v3)
 
 | ID and time | Story beat | Camera | Transition | Source | Music / SFX | Feeling |
 | --- | --- | --- | --- | --- | --- | --- |
-| `hook` 0–2 s | Istanbul pulses (red rings). "FROM ISTANBUL" | Close on Istanbul, slow push-in | Content on frame 1 | globe | Piano motif alone, soft impact at 0 s | Curious |
-| `eu` 2–5 s | Europe routes grow out of Istanbul, nearest city first. "EUROPE" | Turn and pull back to Europe | Continuous camera move | globe | Bass pulse in 8ths | Energy starts |
-| `as` 5–8 s | Asia + Pacific routes. "ASIA" | Turn east, wider | Swell into 5 s | globe | + kick, strings in | Growing |
-| `af` 8–11 s | Africa routes. "AFRICA" | Turn south | Swell into 8 s | globe | + claps, bass in 16ths | Growing |
-| `am` 11–14 s | Americas routes (longest arcs). "THE AMERICAS" | Turn west, wide | Swell into 11 s | globe | + 16th hats, tom fill, riser | Peak build |
-| `full` 14–15 s | Full real network flares at once. "TO THE WORLD" | Fast pull back to the full globe | White flash on the hit | globe + comp | Breath 13.75 s, **big hit 14.0 s** (impact, crash, brass, D major) | Excitement |
-| `logo` 15–20 s | Red card, white logo, "Widen Your World", turkishairlines.com | Slow push-in | Cut on the downbeat | comp | Piano motif once more, D major add9 held, shimmer | Excitement, open |
+| `photo` 0–1.2 s | Real A350 above the Bosphorus | Slow push 1.00 to 1.08 | Content on frame 1 | `public/a350-istanbul.jpg` | Jet pass-by, L to R | Curious |
+| `space` 1.2–2 s | Photo shrinks into Istanbul; pull up to the globe. "FROM ISTANBUL" | Globe camera from 12 to 110 units over IST | Shrink + blur + fade | photo + globe | Whoosh peak 1.2 s | Lift-off |
+| `eu` 2–4 s | London, Paris, Rome (named) | Europe | Continuous | globe | Piano motif alone + bass pulse | Energy starts |
+| `as` 4–6 s | Dubai, Tokyo, Singapore, Sydney | Wide, east | Swell into 4 s | globe | + kick, strings, 16th arpeggios | Growing |
+| `af` 6–8 s | Cairo, Lagos, Nairobi, Cape Town | South | Swell into 6 s | globe | + claps, bass 16ths | Growing |
+| `am` 8–10 s | New York, Mexico City, Los Angeles, Sao Paulo | West, wide | Swell into 8 s | globe | + hats, tom fill, riser, breath | Peak build |
+| `full` 10–11 s | All 15 routes flare. "TO THE WORLD" | Pull back to the full globe | White flash | globe + comp | **Big hit 10.0 s** | Excitement |
+| `logo` 11–15 s | Red card, white logo, "Widen Your World", turkishairlines.com | Slow push-in | Cut on the downbeat | comp | Piano motif once more, D major add9, shimmer | Excitement, open |
 
-Routes: 244 active international passenger destinations from Wikipedia "List of Turkish Airlines destinations" (read 2026-12-10), airport coordinates from `airportsdata` (PyPI, MIT). Domestic routes, terminated, suspended, cargo-only and future routes are left out. Order: by continent, then nearest city first. Data: `globe/src/destinations.json`.
+Routes (v3): 15 hero cities, all on the real list. The list: 244 active international passenger destinations from Wikipedia "List of Turkish Airlines destinations" (read 2026-12-10), airport coordinates from `airportsdata` (PyPI, MIT). Domestic routes, terminated, suspended, cargo-only and future routes are left out. Order: by continent, then nearest city first. Data: `globe/src/destinations.json`.
 
 ## Assets and licenses
 
