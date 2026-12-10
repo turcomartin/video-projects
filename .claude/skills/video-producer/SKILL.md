@@ -27,7 +27,7 @@ A film without one idea gets the same notes every round ("no hook", "flat", "wha
 2. Ask the user for each line: **IDEA** (one sentence), **FEELING** (at the end), **IMAGE** (the one they remember), **SOUND** (the sound at the key moment), **ARC** (the feeling over time, with seconds), **MOOD** (per key shot), **NEVER**.
    - Use AskUserQuestion with 2-3 options for each line, made from the brief, plus "Other". Options help. **Never choose for the user and never use a default here**, unlike the other brief questions.
    - If the user says "you choose", give 2 complete cards and ask them to pick one or mix them.
-3. Write the user's answers as they gave them. Then show the full card and ask: "Do you approve this card?" Write their words and the date in **APPROVED_BY_USER**.
+3. Write the user's answers as they gave them. **Check the lines against each other** (for example, ARC "pop hook at 0-1 s" against SOUND "music box, then one pop": one pop or two?). Ask the user about each conflict before approval; do not guess. Then show the full card and ask: "Do you approve this card?" Write their words and the date in **APPROVED_BY_USER**.
 4. Run the gate. It must print PASS:
    ```sh
    python3 .claude/skills/video-producer/scripts/check_director_card.py projects/<name>/DIRECTOR.md
@@ -51,7 +51,7 @@ Write a shot list before you write code. Put it in the project README as a table
 | Camera | Low dolly 9–16°, then a crane to 62°, 50 mm, f/2.8, focus pull from the box edge to the donuts |
 | Light | Rims come up first, then the key light. Warm (tungsten) for food. |
 | Transition in/out | Fade from black / whip pan |
-| Source | 3D (`scene.py --shot box`) or comp |
+| Source | 3D frames (`scene.py --shot box`), a 3D still + comp (`stills.py`, see section 3) or comp |
 | Music | Strings swell 0–5 s, held chord on the end card |
 | SFX | Riser 3.9–4.75 s, breath 4.75–5 s, impact at 5 s (a **hit**), whoosh peak on the cut |
 | Feeling | The ARC beat from the Director's card for this time (for example "tension") |
@@ -69,6 +69,8 @@ Directing rules:
 - **No repeated beats across a cut.** The end of shot A and the start of shot B must not show the same action or the same framing (for example, a hand that reaches in twice). Check every cut on a contact sheet with 2 frames per second.
 
 ## 3. Segments (so you render again only what changed)
+
+**First ask: can a still do this shot?** If the object is flat and faces the camera and spins around the view axis, or the shot is a push-in, pan or small tilt (30° or less) on a subject that does not move, render one hero still and animate it in the edit (`blender-3d-shot` section 7). It costs minutes, not hours, and each pixel gets more samples. Example: 240 frames of 3D took 1.5 h and kept noise and blur smear; 3 stills took 12 min and were cleaner.
 
 Each shot is a separate render unit with its own output file. Only the edit (Remotion) puts them together.
 
@@ -111,7 +113,8 @@ Detail costs render time, so plan for it:
 2. Measure them (section 7), then look at them in a side-by-side image (`ffmpeg ... hstack`).
 3. Test 2–3 options at once (for example, 3 exposures or 2 view transforms) and choose with numbers and the picture. Send the best test still to the user when the change is visible and the full render is long.
 4. **Test the extreme frames, not only the easy ones:** the most deformation, every contact (an object on skin, a finger on a cap), every open and closed state (a mouth that parts), and the first and last frame of each move. Most defects showed only there (a torn lip line, a grey mouth interior, a nose in the frame).
-5. Start the full render only after this. Tell the user the time it takes, and offer to stop it if they want a change.
+5. **Test the closest frame of every push-in at full size**, at the point the move pulls the eye to. Defects there are the first thing a viewer sees, and small test frames miss them (a hole in a spiral center showed only in the last frame of the zoom).
+6. Start the full render only after this. Tell the user the time it takes, and offer to stop it if they want a change.
 
 ## 6. Materials and light (what users notice)
 
@@ -133,6 +136,7 @@ python3 .claude/skills/video-producer/scripts/qc_frames.py frames/box --neutral 
 | Number | Target | When it fails |
 | --- | --- | --- |
 | clip% (bright area) | under 2 % on products and 3D. White text and logos in comp are pure white on purpose: ignore them. | In 3D: lower the exposure or the light, or use AgX. You cannot recover clipped detail in comp. |
+| white% (all 3 channels ≥ 250) | under 1 % outside a sun, a flash or white graphics | This is lost detail. A high clip% with white% near 0 is saturated color (one channel full), not overexposure: do not lower the exposure for it. |
 | p99 luma | 225–245 | Over 250 = overexposed. Under 200 = dull. Change the exposure. |
 | p50 luma | Close between shots that follow each other (±25), except a planned dark-to-bright change | Change the exposure, or grade in comp |
 | crush% | Under 5 %, unless a black area is on purpose (an intro from black, a dark set) | Lift the fill light or the shadows |
@@ -156,6 +160,7 @@ After each full edit, start a new agent that has not seen your work or your reas
 - at most 5 problems that can be fixed, ranked by impact, each with where it is and the fix.
 
 Rules for useful critiques:
+- **Ask the user's real question** (for example, "Is this good enough to run as a paid commercial today?"). A score alone does not tell the user whether to ship; a verdict with blockers does (`video-critique` section 5).
 - **Never show stale footage.** Every still must come from the current code. A still from an old segment gets flagged as a new defect.
 - **Narrow critiques give the best hints.** One shot and one goal (for example, "make the lips seductive") gives concrete numbers. A general "score the film against Dior" gives the same low score every round.
 - **Stop when the score is flat for 2 rounds.** Tell the user the realistic ceiling and what blocks it (assets, hardware), and let them choose.
@@ -173,6 +178,7 @@ In Remotion (see `apple-show-video`):
 - Masked transitions (sweep, wipe, iris) reveal the color of the shot before, never black.
 - Film look on top of everything: a light vignette, grain (opacity about 0.08, a new seed each frame), and light leaks on the cuts.
 - Grade in one place (a wrapper per segment) so a change is one line.
+- **Motion blur in the edit** (`@remotion/motion-blur` `CameraMotionBlur`): put only moving layers inside it. A static gradient inside it gets bands (it is stacked once per sample). Check gradients with `eq=contrast=4`.
 - Text: one font (OFL), safe zone, a blur or letter-spacing entrance, no counters or UI unless the brief asks for them.
 - Audio: the master from `sound-designer` (`public/music.wav`). If a cut time changes in the edit, change `CUES` and render the sound again (4 s). Hits within 1 frame of the cut, true peak ≤ -1 dBTP, -14 LUFS ±1.
 

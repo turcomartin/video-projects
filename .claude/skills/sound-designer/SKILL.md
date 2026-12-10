@@ -35,7 +35,7 @@ Add 2 columns to the shot list: **Music** and **SFX**. For each cue, write the t
 
 Rules:
 - **The sound idea comes from the Director's card** (the `SOUND:` line). Every key moment has one clear sound, not five.
-- **Silence is a tool.** One short gap before the hit does more than a louder hit.
+- **Silence is a tool, in small doses.** A short dip (0.1-0.2 s) before the hit does more than a louder hit. A longer hole can sound like a mistake (see section 4).
 - **The hit is loud by contrast, not by peak.** The -1 dBTP ceiling is the same for the build and the hit. Keep the build under full level.
 - Copy the cue times from the shot list (`theme.ts`) into `CUES`. The music follows the picture, never the other way.
 
@@ -62,6 +62,7 @@ Lessons (each one cost a test round):
 - **Hard edges make true-peak spikes.** A clip that starts at full level, or a gain that snaps back in 0 ms, makes an intersample peak 4-5 dB over the sample peak. The master then turns everything down. `place()` adds a 2 ms fade-in and `suck_out` a 4 ms release.
 - **Full-band noise (up to 24 kHz) also makes intersample peaks.** Band-limit noise in SFX (under about 9-12 kHz).
 - **A riser at full level hides the hit.** The analyzer showed -1.8 dB at the hit until the riser went down 6 dB and the breath went up to 0.25 s.
+- **A breath is a dip, not a hole.** A 0.3 s silent gap before a hit passed the hit check but sounded abrupt (the analyzer now warns: `Hole before`). Keep the notes running into the hit, overlap the pad across the cut, and lean in: `suck_out(music, t, 0.2, depth_db=7, fade=0.3)` (rise 3.4 dB, smooth). The analyzer compares the hit with the mean of the 0.5 s before it. Ask the user to listen to the 0.5 s around each hit.
 
 ## 5. Measure (every render)
 
@@ -83,6 +84,7 @@ python3 $A projects/<name>/out/reel.mp4 --hits 10 --cues ...     # the final vid
 | Presence + air | ≥ 2 % | The mix is muffled: a high shelf on the lead, a brighter instrument |
 | First sound | ≤ 0.5 s | Feeds are scrolled: start on frame 1-15 |
 | Each hit | Onset ≤ 1 frame from the cue, rise ≥ 3 dB | Move the clip. More breath, a quieter build, `soft_clip` the SFX. |
+| Hole before each hit (WARN) | Under 0.15 s at 18 dB or more below the second before | Not always wrong: listen. If abrupt, keep notes running and use a gentle `suck_out` (section 4). |
 | Stem balance | The main music stems near the SFX RMS | `MUSIC_DB`, `level_db`, SFX gains |
 
 Then read the PNG: red lines (hits) must sit on a vertical edge in the spectrogram and a step up in the loudness curve. Look for a breath (a dip) before each hit.
