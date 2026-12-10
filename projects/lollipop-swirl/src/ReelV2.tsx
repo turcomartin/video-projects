@@ -111,7 +111,6 @@ const SpinShot: React.FC = () => {
   const cx = V2.center.x, cy = interpolate(zoomU, [0, 1], [V2.center.y, H / 2]);
   return (
     <AbsoluteFill style={{ perspective: 1800, overflow: 'hidden' }}>
-      <Sky />
       <Burst x={cx} y={cy} />
       <div
         style={{
@@ -189,6 +188,7 @@ const Grain: React.FC = () => {
 export const ReelV2: React.FC<{ blur: number }> = ({ blur }) => (
   <AbsoluteFill style={{ background: '#1d6cf0', width: W, height: H }}>
     <Sequence from={T.spin} durationInFrames={T.sky - T.spin}>
+      <Sky />{/* outside the motion blur: the sky does not move, and stacked samples made bands */}
       {blur > 1 ? (
         <CameraMotionBlur samples={blur} shutterAngle={180}>
           <SpinShot />

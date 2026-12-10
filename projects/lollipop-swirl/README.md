@@ -52,3 +52,16 @@ Render time: spin 5-50 s per frame (heaviest at the end: close-up and motion blu
 - The outer end of the candy rope sticks out of the round shape.
 - The spiral centre has a small hole where the white stick shows.
 - The sun only peeks out next to the candy: put it right behind the disc so it shines through.
+
+## v2: hero stills, animated in the edit (current)
+
+Final video: [`docs/lollipop-swirl-v2.mp4`](docs/lollipop-swirl-v2.mp4). Preview: `docs/preview-v2.jpg`.
+
+Why: the candy is a flat disc that faces the camera, so its spin is a 2D rotation of one picture. The 3D light is symmetric around the spin axis (a ring light in front; the sun right behind the centre), so a rotated still is physically correct. One still can use many samples: no noise and no 1.5 h render.
+
+| Step | Command | Time |
+| --- | --- | --- |
+| Stills (front 2400 px, back 1600 px, stick) | `bv/bin/python blender/stills.py -- --which stick,back,front --samples 128 --out public/stills` | about 12 min |
+| Edit (spin, orbit tilt, zoom, motion blur, sun halo, flash) | `npx remotion render src/index.ts ReelV2 out/reel_v2.mp4 --browser-executable=<chrome-headless-shell>` | about 5 min |
+
+v2 fixes from critique round 2: closed candy centre (solid dome), the rope end turns into the rim, the sun shines through the candy (translucent candy, halo, light wrap), full "only colour" at 6 s, bigger pop-in with a rainbow burst, a warm 2-frame flash. Checks: 240 frames, h264 + AAC, audio 0 FAIL, no white clipping (saturated reds and blues reach 255 in one channel on 2.4 % of the pixels).
