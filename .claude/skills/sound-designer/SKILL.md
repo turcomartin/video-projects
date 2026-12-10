@@ -62,6 +62,7 @@ Lessons (each one cost a test round):
 - **Hard edges make true-peak spikes.** A clip that starts at full level, or a gain that snaps back in 0 ms, makes an intersample peak 4-5 dB over the sample peak. The master then turns everything down. `place()` adds a 2 ms fade-in and `suck_out` a 4 ms release.
 - **Full-band noise (up to 24 kHz) also makes intersample peaks.** Band-limit noise in SFX (under about 9-12 kHz).
 - **A riser at full level hides the hit.** The analyzer showed -1.8 dB at the hit until the riser went down 6 dB and the breath went up to 0.25 s.
+- **A breath is a dip, not a hole.** A 0.3 s silent gap before a hit passes the analyzer but sounds abrupt. Keep the notes running into the hit, overlap the pad across the cut, and lean in: `suck_out(music, t, 0.2, depth_db=7, fade=0.3)` (rise 3.4 dB, smooth). The analyzer compares the hit with the mean of the 0.5 s before it. Ask the user to listen to the 0.5 s around each hit.
 
 ## 5. Measure (every render)
 
