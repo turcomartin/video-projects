@@ -52,8 +52,9 @@ const Cities: React.FC = () => {
       {data.labels.filter((c) => c.front && c.x > 0.02 && c.x < 0.98 && c.y > 0.08 && c.y < 0.92).map((c) => {
         const u = interpolate(c.age, [0, 0.3], [0, 1], { ...clamp, easing: EASE });
         const left = c.x > 0.62;
+        const clash = c.y * 1920 > 1330 && c.y * 1920 < 1560;      // would sit on the continent name: put it above the dot
         return (
-          <div key={c.name} style={{ position: 'absolute', top: c.y * 1920 - 24, left: left ? undefined : c.x * 1080 + 20, right: left ? (1 - c.x) * 1080 + 20 : undefined,
+          <div key={c.name} style={{ position: 'absolute', top: c.y * 1920 - (clash ? 78 : 24), left: left ? undefined : c.x * 1080 + 20, right: left ? (1 - c.x) * 1080 + 20 : undefined,
             fontFamily: 'Montserrat', fontWeight: 600, fontSize: 46, color: INK, opacity: u * out, filter: `blur(${(1 - u) * 6}px)`,
             textShadow: '0 0 10px #fff, 0 0 20px #fff, 0 0 4px #fff', whiteSpace: 'nowrap' }}>{c.name}</div>
         );

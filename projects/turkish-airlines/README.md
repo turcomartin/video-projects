@@ -2,14 +2,14 @@
 
 Instagram Reel / TikTok / Shorts, 1080 × 1920, 30 fps, 20 s. Director's card: [DIRECTOR.md](DIRECTOR.md) (approved 2026-12-10).
 
-Status: **previz v3** (card v3, after previz v2 feedback: "something missing at the beginning, too many lines, too long"). Length 15 s.
+Status: **final render v1** (card v3.1: boarding pass intro). Video: [docs/turkish-airlines.mp4](docs/turkish-airlines.mp4), 1080 × 1920, 30 fps, 15.0 s, 13.6 MB.
 
 ## Shot list (card v3)
 
 | ID and time | Story beat | Camera | Transition | Source | Music / SFX | Feeling |
 | --- | --- | --- | --- | --- | --- | --- |
-| `photo` 0–1.2 s | Real A350 above the Bosphorus | Slow push 1.00 to 1.08 | Content on frame 1 | `public/a350-istanbul.jpg` | Jet pass-by, L to R | Curious |
-| `space` 1.2–2 s | Photo shrinks into Istanbul; pull up to the globe. "FROM ISTANBUL" | Globe camera from 12 to 110 units over IST | Shrink + blur + fade | photo + globe | Whoosh peak 1.2 s | Lift-off |
+| `pass` 0–1.2 s | Boarding pass on red: real logo, FROM IST Istanbul, PASSENGER YOU, TO: split-flap codes of the 15 hero cities | Slide up | Content on frame 1 | comp (`BoardingPass` in `src/Reel.tsx`) | Split-flap clatter | Curious: to where? |
+| `dive` 1.2–2 s | Camera dives into the IST dot; it becomes Istanbul on the globe. "FROM ISTANBUL" | Card scales 1 to 9 around the dot; globe pulls back over IST | Fly-through + blur | comp + globe | Cabin "ding" 1.2 s, dive whoosh | Lift-off |
 | `eu` 2–4 s | London, Paris, Rome (named) | Europe | Continuous | globe | Piano motif alone + bass pulse | Energy starts |
 | `as` 4–6 s | Dubai, Tokyo, Singapore, Sydney | Wide, east | Swell into 4 s | globe | + kick, strings, 16th arpeggios | Growing |
 | `af` 6–8 s | Cairo, Lagos, Nairobi, Cape Town | South | Swell into 6 s | globe | + claps, bass 16ths | Growing |
@@ -51,3 +51,15 @@ Route glow: `ffmpeg -framerate 30 -i frames/globe_A_0.5/f%04d.png -filter_comple
 | Loudness range | 15.5 LU (target 15): planned engine roar to silence, from the Director's card |
 | Hole before the chime | 0.5 s silence: planned (card) |
 | Globe exposure | p99 113–129: a dark night look. Lift the city lights in look development. |
+
+## Final delivery checks (v1)
+
+| Check | Result |
+| --- | --- |
+| ffprobe | h264 1080 × 1920, 30 fps, 450 frames, 15.0 s, AAC audio |
+| Audio | PASS: -14.1 LUFS, -1.5 dBTP, hit at 10.0 s (0.5 frame, +3.6 dB). WARN: 0.24 s breath before the hit (planned on the card) |
+| Exposure | White land and the white card are pure white on purpose (flat graphics). Red end card p99 243–252. |
+| Contact sheet | No black or empty frames at the cuts. City names checked against the continent names. |
+| Not done | Separate critique round (video-critique) and a real Instagram upload test. |
+
+Commands for the final: `node globe/render.cjs A 1 36 329` (about 9 min), merge `frames/globe3_A/*.json` into `public/labels.json`, encode `public/globe3.mp4` (`-start_number 36`), `python3 sound/soundtrack.py`, then `npx remotion render src/index.ts Previz out/turkish-airlines-final.mp4 --crf=16`.

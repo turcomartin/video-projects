@@ -9,6 +9,7 @@ Projects came from [turcomartin/mywww](https://github.com/turcomartin/mywww) (th
 | Project | Format | Length | Status |
 | --- | --- | --- | --- |
 | [portfolio-reel](projects/portfolio-reel/) | Instagram Reel, 1080 × 1920, 30 fps | 22 s | First cut |
+| [turkish-airlines](projects/turkish-airlines/) | Reel, 1080 × 1920, 30 fps | 15 s | Final render v1 (spec ad) |
 
 ## Start a new video
 
