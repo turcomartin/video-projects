@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import ThreeGlobe from 'three-globe';
 import { feature } from 'topojson-client';
-import world from 'world-atlas/countries-110m.json';
+import world from 'world-atlas/countries-50m.json';
 import DEST from './destinations.json';
 
 const FPS = 30;
@@ -10,7 +10,10 @@ const W = innerWidth, H = innerHeight;
 const RED = '#c90119';
 const IST = { lat: 41.2753, lng: 28.7519 };            // Istanbul Airport (IST)
 // Same times as src/theme.ts and sound/soundtrack.py
-const T = { EU: 2, AS: 5, AF: 8, AM: 11, FULL: 14 };
+const T = { SPACE: 1.2, EU: 2, AS: 4, AF: 6, AM: 8, FULL: 10 };
+const NEXT = { EU: 'AS', AS: 'AF', AF: 'AM', AM: 'FULL' };
+const HERO = { EU: ['London', 'Paris', 'Rome'], AS: ['Dubai', 'Tokyo', 'Singapore', 'Sydney'], AF: ['Cairo', 'Lagos', 'Nairobi', 'Cape Town'], AM: ['New York City', 'Mexico City', 'Los Angeles', 'São Paulo'] };
+const SHOWN = { 'New York City': 'New York' };
 const GROUP = { EU: 'EU', AS: 'AS', OC: 'AS', AF: 'AF', NA: 'AM', SA: 'AM' };
 
 const rad = (d) => d * Math.PI / 180;
@@ -21,13 +24,12 @@ const ease = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 // one wave per continent, nearest city first: the network grows outward from Istanbul
 const routes = [];
 for (const g of ['EU', 'AS', 'AF', 'AM']) {
-  const list = DEST.filter((d) => GROUP[d.continent] === g).map((d) => ({ ...d, dist: angDist(IST, d) })).sort((a, b) => a.dist - b.dist);
-  list.forEach((d, i) => routes.push({
-    group: g, name: d.city, lat: d.lat, lng: d.lng,
-    startLat: d.lat, startLng: d.lng, endLat: IST.lat, endLng: IST.lng,  // drawn from the far end: a dash gap grows it out of IST
-    t0: T[g] + 0.15 + 2.0 * Math.pow(i / Math.max(1, list.length - 1), 0.8),
-    dur: 0.45 + 0.55 * d.dist / Math.PI,
-  }));
+  HERO[g].forEach((name, i) => {
+    const d = DEST.find((x) => x.city === name); const dist = angDist(IST, d);
+    routes.push({ group: g, name: SHOWN[name] || name, lat: d.lat, lng: d.lng,
+      startLat: d.lat, startLng: d.lng, endLat: IST.lat, endLng: IST.lng,
+      t0: T[g] + 0.15 + 0.3 * i, dur: 0.5 + 0.45 * dist / Math.PI });
+  });
 }
 const prog = (r, t) => ease((t - r.t0) / r.dur);
 
@@ -59,12 +61,12 @@ const rings = [0, 1, 2].map(() => {
 
 // camera keys: [t, lat, lng, alt]
 const KEYS = [
-  [0, 40, 29, 0.75], [1.7, 40.5, 29, 0.65],
-  [2.5, 45, 19, 1.5], [4.6, 46, 17, 1.6],
-  [5.5, 33, 62, 3.0], [7.6, 31, 70, 3.2],
-  [8.5, 14, 27, 2.9], [10.6, 11, 25, 3.0],
-  [11.5, 36, -22, 4.2], [13.7, 36, -28, 4.4],
-  [14.35, 28, 6, 6.0], [15, 28, 0, 6.3],
+  [1.2, 41.27, 28.75, 0.12], [2.0, 42, 25, 1.1],
+  [2.5, 45, 15, 1.5], [3.8, 46, 13, 1.6],
+  [4.45, 16, 82, 4.9], [5.8, 14, 86, 5.0],
+  [6.45, 10, 24, 2.9], [7.8, 8, 22, 3.0],
+  [8.45, 28, -38, 4.3], [9.8, 28, -42, 4.4],
+  [10.3, 26, 0, 5.8], [11, 26, -4, 6.0],
 ];
 function camAt(t) {
   let i = 0; while (i < KEYS.length - 2 && t > KEYS[i + 1][0]) i++;
@@ -78,21 +80,30 @@ window.setFrame = async (f) => {
   const t = f / FPS;
   const [, la, ln, alt] = camAt(t);
   const p = globe.getCoords(la, ln, alt); camera.position.set(p.x, p.y, p.z); camera.up.set(0, 1, 0); camera.lookAt(0, 0, 0);
-  const flash = t >= T.FULL ? Math.max(0, 1 - (t - T.FULL) / 0.5) : 0;      // the hit: every route flares once
+  const flash = t >= T.FULL ? Math.max(0, 1 - (t - T.FULL) / 0.5) : 0;
+  const section = t < T.EU ? 'HOOK' : t < T.AS ? 'EU' : t < T.AF ? 'AS' : t < T.AM ? 'AF' : t < T.FULL ? 'AM' : 'FULL';      // the hit: every route flares once
   globe.arcColor(() => flash > 0 ? `rgba(255,${Math.round(90 * flash)},${Math.round(100 * flash)},1)` : RED)
-    .arcStroke(0.12 * alt * (1 + 0.8 * flash))
+    .arcStroke(0.2 * alt * (1 + 0.8 * flash))
     .arcDashInitialGap((r) => 1 - prog(r, t));
-  const pts = routes.filter((r) => prog(r, t) >= 1).map((r) => ({ lat: r.lat, lng: r.lng, r: 0.07 * alt }));
-  pts.push({ lat: IST.lat, lng: IST.lng, r: 0.15 * alt });
+  const pts = routes.filter((r) => prog(r, t) >= 1).map((r) => ({ lat: r.lat, lng: r.lng, r: 0.1 * alt }));
+  pts.push({ lat: IST.lat, lng: IST.lng, r: (t < T.EU ? 0.25 : 0.15) * alt });
   globe.pointsData(pts);
   const scale = Math.max(1.2, alt * 3.2);                        // rings keep a similar screen size
   rings.forEach((m, k) => {
     const s = ((t - k * 0.6) % 1.8 + 1.8) % 1.8 / 1.8;           // a pulse every 0.6 s
-    const on = t < T.EU + 0.6 && t >= k * 0.6 ? 1 : 0;
+    const on = t >= T.SPACE + 0.3 + k * 0.6 && t < T.EU + 1.2 ? 1 : 0;
     m.scale.setScalar(0.2 + s * scale); m.material.opacity = on * (1 - s) * 0.9;
   });
   await new Promise((r) => setTimeout(r, 40));
   renderer.render(scene, camera);
+  // screen positions for the city names (drawn in the edit, crisp)
+  const proj = (lat, lng) => {
+    const c = globe.getCoords(lat, lng, 0.01); const v = new THREE.Vector3(c.x, c.y, c.z);
+    const front = v.clone().normalize().dot(camera.position.clone().sub(v)) > 0;
+    v.project(camera); return { x: (v.x + 1) / 2, y: (1 - v.y) / 2, front };
+  };
+  const labels = routes.filter((r) => r.group === section && t >= r.t0 + r.dur).map((r) => ({ name: r.name, age: +(t - r.t0 - r.dur).toFixed(3), ...proj(r.lat, r.lng) }));
+  return { t, ist: proj(IST.lat, IST.lng), labels };
 };
 let ready = false;
 globe.onGlobeReady(() => { ready = true; });

@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), http = require('http');
 const [V = 'A', S = '0.5', F0 = '0', F1 = '449'] = process.argv.slice(2);
 const W = Math.round(1080 * +S), H = Math.round(1920 * +S);
-const out = path.join(__dirname, '..', 'frames', `globe2_${V}${S === '1' ? '' : '_' + S}`);
+const out = path.join(__dirname, '..', 'frames', `globe3_${V}${S === '1' ? '' : '_' + S}`);
 fs.mkdirSync(out, { recursive: true });
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.png': 'image/png' };
 const srv = http.createServer((req, res) => {
@@ -19,8 +19,10 @@ const srv = http.createServer((req, res) => {
   const t0 = Date.now(); let n = 0;
   for (let f = +F0; f <= +F1; f++) {
     const fp = path.join(out, `f${String(f).padStart(4, '0')}.png`);
-    if (fs.existsSync(fp)) continue;
-    await p.evaluate((f) => window.setFrame(f), f);
+    const jp = fp.replace(/\.png$/, '.json');
+    if (fs.existsSync(fp) && fs.existsSync(jp)) continue;
+    const info = await p.evaluate((f) => window.setFrame(f), f);
+    fs.writeFileSync(jp, JSON.stringify(info));
     await p.screenshot({ path: fp + '.tmp.png' }); fs.renameSync(fp + '.tmp.png', fp); n++;
   }
   console.log(`${V}: ${n} frames, ${((Date.now() - t0) / 1000 / Math.max(n, 1)).toFixed(2)} s/frame`);

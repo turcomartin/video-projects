@@ -1,6 +1,9 @@
 import React from 'react';
 import { AbsoluteFill, Audio, Img, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, Easing } from 'remotion';
-import { f, INK, LABELS, RED, T, TAGLINE, TOTAL, URL_TEXT } from './theme';
+import { f, INK, LABELS, RED, SECTION_END, T, TAGLINE, TOTAL, URL_TEXT } from './theme';
+import CITY from '../public/labels.json';
+
+type City = { name: string; age: number; x: number; y: number; front: boolean };
 
 const fontCss = `
 @font-face { font-family: 'Montserrat'; font-weight: 400; src: url(${staticFile('fonts/montserrat-latin-400-normal.woff2')}) format('woff2'); }
@@ -33,6 +36,44 @@ const Label: React.FC<{ from: number; to: number; text: string }> = ({ from, to,
       </Enter>
       <div style={{ position: 'absolute', top: 1500, left: 540 - 60 * line, width: 120 * line, height: 6, background: RED, borderRadius: 3 }} />
     </div>
+  );
+};
+
+// city names at the projected airport position (from globe/render.cjs)
+const Cities: React.FC = () => {
+  const fr = useCurrentFrame();
+  const data = (CITY as Record<string, { labels: City[] }>)[String(fr)];
+  if (!data) return null;
+  const t = fr / 30;
+  const end = SECTION_END.find((e) => e > t) ?? T.globeEnd;
+  const out = interpolate(t, [end - 0.2, end], [1, 0], clamp);
+  return (
+    <AbsoluteFill>
+      {data.labels.filter((c) => c.front && c.x > 0.02 && c.x < 0.98 && c.y > 0.08 && c.y < 0.92).map((c) => {
+        const u = interpolate(c.age, [0, 0.3], [0, 1], { ...clamp, easing: EASE });
+        const left = c.x > 0.62;
+        return (
+          <div key={c.name} style={{ position: 'absolute', top: c.y * 1920 - 24, left: left ? undefined : c.x * 1080 + 20, right: left ? (1 - c.x) * 1080 + 20 : undefined,
+            fontFamily: 'Montserrat', fontWeight: 600, fontSize: 38, color: INK, opacity: u * out, filter: `blur(${(1 - u) * 6}px)`,
+            textShadow: '0 0 10px #fff, 0 0 20px #fff, 0 0 4px #fff', whiteSpace: 'nowrap' }}>{c.name}</div>
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
+
+// 0-1.2 s: the real A350 above the Bosphorus, slow push; 1.2-1.9 s: it shrinks into Istanbul (pull up to space)
+const Opening: React.FC = () => {
+  const fr = useCurrentFrame(); const t = fr / 30;
+  const push = interpolate(t, [0, T.space], [1.0, 1.08]);
+  const pull = interpolate(t, [T.space, T.space + 0.65], [1, 0.04], { ...clamp, easing: Easing.in(Easing.cubic) });
+  const op = interpolate(t, [T.space + 0.3, T.space + 0.65], [1, 0], clamp);
+  const blur = interpolate(t, [T.space, T.space + 0.5], [0, 10], clamp);
+  if (op <= 0) return null;
+  return (
+    <AbsoluteFill style={{ opacity: op, transform: `scale(${push * pull})`, filter: `blur(${blur}px)` }}>
+      <Img src={staticFile('a350-istanbul.jpg')} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '60% 50%' }} />
+    </AbsoluteFill>
   );
 };
 
@@ -70,15 +111,16 @@ const EndCard: React.FC = () => {
 
 export const Reel: React.FC = () => {
   const fr = useCurrentFrame();
-  const fadeIn = interpolate(fr, [0, 6], [0, 1], clamp);
   const flash = interpolate(fr, [f(T.hit), f(T.hit) + 2, f(T.hit) + 9], [0, 0.55, 0], clamp);   // the hit
   return (
     <AbsoluteFill style={{ background: '#f2f4f7' }}>
       <style>{fontCss}</style>
+      <Sequence from={f(T.space)} durationInFrames={f(T.globeEnd) - f(T.space)}>
+        <OffthreadVideo src={staticFile('globe3.mp4')} muted />
+      </Sequence>
       <Sequence from={0} durationInFrames={f(T.globeEnd)}>
-        <AbsoluteFill style={{ opacity: fadeIn }}>
-          <OffthreadVideo src={staticFile('globe2.mp4')} muted />
-        </AbsoluteFill>
+        <Opening />
+        <Cities />
         <AbsoluteFill style={{ background: 'radial-gradient(ellipse 80% 65% at 50% 50%, rgba(0,0,0,0) 60%, rgba(18,26,44,0.18) 100%)' }} />
         {LABELS.map(([a, b, s]) => <Label key={s} from={a} to={b} text={s} />)}
         <AbsoluteFill style={{ background: 'white', opacity: flash }} />
