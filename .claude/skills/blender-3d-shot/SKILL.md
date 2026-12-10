@@ -21,13 +21,13 @@ A 3D change costs minutes to hours of render time. A comp change costs seconds. 
 | Fine surface detail: drops, scratches, texture | Timing, cuts, speed, transitions |
 | Camera moves with real parallax or perspective | Flat backgrounds, blur, overlays |
 
-Rules:
-1. If it does not interact with light, put it in comp.
-2. If the client is likely to change it (copy, text color, timing), put it in comp.
-3. If a comp effect must follow a 3D object exactly (a glow around a contour, a highlight, a shadow), render a **mask pass** (`--mask`) and build the effect from the mask. The effect can then change without a 3D render.
-4. Do not add anything to a real product that the real product does not have. Messages go in comp.
-5. Fix brand colors in the 3D material and the view transform, not with comp filters. Saturation filters shift hues.
-6. **The motion can go in comp too.** A flat object that faces the camera and spins around the view axis, or a move without parallax: render one hero still and animate it in comp (section 7). Often 5-10× faster, with more samples per pixel.
+Ask yourself these questions about each part of the shot (an object, a light, a text, a move):
+1. **Does it interact with light?** No: put it in comp.
+2. **Will the client likely change it** (copy, text color, timing)? Yes: put it in comp.
+3. **Must a comp effect follow a 3D object exactly** (a glow around a contour, a highlight, a shadow)? Yes: render a **mask pass** (`--mask`) and build the effect from the mask, so the effect can change without a 3D render.
+4. **Does the real product have it?** No: do not add it in 3D. Messages go in comp.
+5. **Is it a brand color?** Yes: fix it in the 3D material and the view transform, not with comp filters (saturation filters shift hues).
+6. **Can a still do the motion?** Is the object flat, facing the camera, spinning around the view axis, or moving without parallax? Yes: render one hero still and animate it in comp (section 7). Often 5-10× faster, with more samples per pixel.
 
 ## 2. Setup (cloud container or any Linux machine)
 
@@ -92,7 +92,7 @@ Copy `templates/scene.py`. Keep this structure:
 
 ## 7. Hero stills animated in comp (minutes, not hours)
 
-Use this when section 1 rule 6 applies.
+Use this when the answer to section 1, question 6 is yes.
 
 1. **Light symmetric around the spin axis**, so a rotated still stays correct: a ring of area lights around the view axis plus a soft disk fill, or a sun right behind the center (a backlit glow). A key light from one side makes the highlights turn with the object.
 2. **Directional light goes in comp, fixed:** a soft gradient (screen, 0.3-0.5 opacity) clipped 5-10 % inside the object edge, or it shows as a ghost outside.
