@@ -62,17 +62,62 @@ const Cities: React.FC = () => {
   );
 };
 
-// 0-1.2 s: the real A350 above the Bosphorus, slow push; 1.2-1.9 s: it shrinks into Istanbul (pull up to space)
-const Opening: React.FC = () => {
-  const fr = useCurrentFrame(); const t = fr / 30;
-  const push = interpolate(t, [0, T.space], [1.0, 1.08]);
-  const pull = interpolate(t, [T.space, T.space + 0.65], [1, 0.04], { ...clamp, easing: Easing.in(Easing.cubic) });
-  const op = interpolate(t, [T.space + 0.3, T.space + 0.65], [1, 0], clamp);
-  const blur = interpolate(t, [T.space, T.space + 0.5], [0, 10], clamp);
-  if (op <= 0) return null;
+// 0-1.2 s: boarding pass on red; TO field flips like a departure board; 1.2 s: the camera dives into IST
+const CODES: [string, string][] = [['LHR', 'London'], ['CDG', 'Paris'], ['FCO', 'Rome'], ['DXB', 'Dubai'], ['HND', 'Tokyo'],
+  ['SIN', 'Singapore'], ['SYD', 'Sydney'], ['CAI', 'Cairo'], ['LOS', 'Lagos'], ['NBO', 'Nairobi'], ['CPT', 'Cape Town'],
+  ['JFK', 'New York'], ['MEX', 'Mexico City'], ['LAX', 'Los Angeles'], ['GRU', 'São Paulo']];
+const FLIP = 4;                                   // frames per code
+const DOT_Y = 960;                                // the IST dot sits on the screen center = the globe's Istanbul dot
+
+const Flap: React.FC<{ ch: string; k: number; age: number }> = ({ ch, k, age }) => {
+  const u = Math.min(1, Math.max(0, (age - k * 0.6) / 2.4));      // each cell flips a little after the one before
   return (
-    <AbsoluteFill style={{ opacity: op, transform: `scale(${push * pull})`, filter: `blur(${blur}px)` }}>
-      <Img src={staticFile('a350-istanbul.jpg')} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '60% 50%' }} />
+    <div style={{ width: 118, height: 150, borderRadius: 12, background: INK, color: 'white', position: 'relative', overflow: 'hidden',
+      display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Montserrat', fontWeight: 600, fontSize: 104 }}>
+      <div style={{ transform: `scaleY(${0.25 + 0.75 * u})` }}>{ch}</div>
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 74, height: 3, background: 'rgba(0,0,0,0.55)' }} />
+    </div>
+  );
+};
+
+const BoardingPass: React.FC = () => {
+  const fr = useCurrentFrame(); const t = fr / 30;
+  const slide = interpolate(fr, [0, 11], [260, 0], { ...clamp, easing: EASE });
+  const dive = interpolate(t, [T.space, T.space + 0.5], [1, 9], { ...clamp, easing: Easing.in(Easing.cubic) });
+  const op = interpolate(t, [T.space + 0.18, T.space + 0.45], [1, 0], clamp);
+  const bg = interpolate(t, [T.space, T.space + 0.3], [1, 0], clamp);
+  if (op <= 0) return null;
+  const i = Math.floor(Math.max(0, fr - 6) / FLIP) % CODES.length; const age = Math.max(0, fr - 6) % FLIP;
+  const [code, city] = CODES[i];
+  const label: React.CSSProperties = { fontFamily: 'Montserrat', fontWeight: 600, fontSize: 26, letterSpacing: '0.22em', color: '#8a93a6' };
+  return (
+    <AbsoluteFill>
+      <AbsoluteFill style={{ background: `radial-gradient(ellipse 90% 70% at 50% 42%, #d8142c 0%, ${RED} 55%, #9e0014 100%)`, opacity: bg }} />
+      <AbsoluteFill style={{ opacity: op, transform: `translateY(${slide}px) scale(${dive})`, transformOrigin: `540px ${DOT_Y}px`, filter: `blur(${(dive - 1) * 1.2}px)` }}>
+        <div style={{ position: 'absolute', left: 110, top: 200, width: 860, height: 1420, background: 'white', borderRadius: 40,
+          boxShadow: '0 40px 90px rgba(60,0,10,0.35)' }} />
+        {/* perforation: two notches and a dashed line */}
+        <div style={{ position: 'absolute', left: 80, top: 1215, width: 60, height: 60, borderRadius: 30, background: RED, opacity: bg }} />
+        <div style={{ position: 'absolute', left: 940, top: 1215, width: 60, height: 60, borderRadius: 30, background: RED, opacity: bg }} />
+        <div style={{ position: 'absolute', left: 170, top: 1244, width: 740, borderTop: '3px dashed #d5dae3' }} />
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 300, display: 'flex', justifyContent: 'center' }}>
+          <Img src={staticFile('logo-horizontal-color.png')} style={{ width: 540 }} />
+        </div>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 500, textAlign: 'center', ...label }}>BOARDING PASS</div>
+        <div style={{ position: 'absolute', left: 190, top: 610, ...label, fontSize: 24 }}>PASSENGER</div>
+        <div style={{ position: 'absolute', left: 190, top: 645, fontFamily: 'Montserrat', fontWeight: 600, fontSize: 64, color: INK }}>YOU</div>
+        <div style={{ position: 'absolute', right: 190, top: 610, ...label, fontSize: 24, textAlign: 'right' }}>CLASS</div>
+        <div style={{ position: 'absolute', right: 190, top: 645, fontFamily: 'Montserrat', fontWeight: 600, fontSize: 64, color: INK }}>ANY</div>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 860, textAlign: 'center', ...label }}>FROM</div>
+        <div style={{ position: 'absolute', left: 540 - 22, top: DOT_Y - 22, width: 44, height: 44, borderRadius: 22, background: RED }} />
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 990, textAlign: 'center', fontFamily: 'Montserrat', fontWeight: 600, fontSize: 170, color: INK, lineHeight: 1, letterSpacing: '0.02em' }}>IST</div>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 1165, textAlign: 'center', fontFamily: 'Montserrat', fontWeight: 400, fontSize: 40, color: INK }}>Istanbul</div>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 1290, textAlign: 'center', ...label }}>TO</div>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 1335, display: 'flex', justifyContent: 'center', gap: 14 }}>
+          {code.split('').map((ch, k) => <Flap key={k} ch={ch} k={k} age={age} />)}
+        </div>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 1505, textAlign: 'center', fontFamily: 'Montserrat', fontWeight: 400, fontSize: 40, color: INK }}>{city}</div>
+      </AbsoluteFill>
     </AbsoluteFill>
   );
 };
@@ -119,7 +164,7 @@ export const Reel: React.FC = () => {
         <OffthreadVideo src={staticFile('globe3.mp4')} muted />
       </Sequence>
       <Sequence from={0} durationInFrames={f(T.globeEnd)}>
-        <Opening />
+        <BoardingPass />
         <Cities />
         <AbsoluteFill style={{ background: 'radial-gradient(ellipse 80% 65% at 50% 50%, rgba(0,0,0,0) 60%, rgba(18,26,44,0.18) 100%)' }} />
         {LABELS.map(([a, b, s]) => <Label key={s} from={a} to={b} text={s} />)}

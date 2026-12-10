@@ -28,7 +28,7 @@ for (const g of ['EU', 'AS', 'AF', 'AM']) {
     const d = DEST.find((x) => x.city === name); const dist = angDist(IST, d);
     routes.push({ group: g, name: SHOWN[name] || name, lat: d.lat, lng: d.lng,
       startLat: d.lat, startLng: d.lng, endLat: IST.lat, endLng: IST.lng,
-      t0: T[g] + 0.15 + 0.3 * i, dur: 0.5 + 0.45 * dist / Math.PI });
+      t0: T[g] + 0.15 + 0.25 * i, dur: 0.45 + 0.4 * dist / Math.PI });
   });
 }
 const prog = (r, t) => ease((t - r.t0) / r.dur);
@@ -65,7 +65,7 @@ const KEYS = [
   [2.5, 45, 15, 1.5], [3.8, 46, 13, 1.6],
   [4.45, 16, 82, 4.9], [5.8, 14, 86, 5.0],
   [6.45, 10, 24, 2.9], [7.8, 8, 22, 3.0],
-  [8.45, 28, -38, 4.3], [9.8, 28, -42, 4.4],
+  [8.45, 24, -52, 5.3], [9.8, 23, -55, 5.4],
   [10.3, 26, 0, 5.8], [11, 26, -4, 6.0],
 ];
 function camAt(t) {

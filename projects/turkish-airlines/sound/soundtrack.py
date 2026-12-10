@@ -1,5 +1,5 @@
 """Turkish Airlines, card v3 (15 s): original modern cinematic score + SFX.
-0-1.2 s jet pass over the A350 photo; 1.2 s whoosh up to space; 2 s piano motif + pulse; the pulse builds
+0-1.2 s boarding pass (flap clatter); 1.2 s cabin ding + dive whoosh; 2 s piano motif + pulse; the pulse builds
 per continent (2/4/6/8 s); breath; big hit at 10 s (all routes); 11 s piano motif on the logo.
 120 BPM: 1 bar = 2 s, every cue on a downbeat. Run from the repo root:
   python3 projects/turkish-airlines/sound/soundtrack.py
@@ -65,15 +65,17 @@ music_stems = {tr.name: tr.render(DUR) for tr in (piano, bass, strings, pad, bra
 
 # ---- SFX
 N = int(DUR * SR); sfx = np.zeros((N, 2), np.float32); rng = np.random.default_rng(3)
-# jet pass-by over the photo (0-1.4 s): roar band sweeps down (doppler), turbine whine falls, pans L to R
-n = int(1.6 * SR); tt = _t(n); u = tt / 1.6
-nz = signal.sosfilt(signal.butter(4, 9000, "lowpass", fs=SR, output="sos"), rng.standard_normal(n))
-roar = _sweep_filter(nz, 1800, 500, "bandpass", q=0.7)
-f = 2600 * (0.55 ** u); whine = np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.08
-env = np.sin(np.pi * np.clip(u * 1.1, 0, 1)) ** 1.5 * np.minimum(1, tt / 0.05)
-jet = _pan((roar * 1.6 + whine) * env, np.linspace(-0.8, 0.8, n))
-place(sfx, jet, 0.0, -4)
-place(sfx, whoosh(0.8, 300, 6000), CUES["space"] - 0.8 * 0.55, -6)        # pull up to space
+# boarding pass: soft slide-in, split-flap clatter (3 cells per flip, every 4 frames), cabin "ding" at the dive
+place(sfx, whoosh(0.5, 200, 2500), 0.0, -20)
+fl = 6 / 30
+while fl < CUES["space"] - 0.05:
+    for k in range(3):
+        place(sfx, _pan(click(float(rng.uniform(1600, 2600)), 0.03)[:, 0] * 0.9, float(rng.uniform(-0.3, 0.3))), fl + k * 0.012, -17 + float(rng.uniform(-2, 2)))
+    fl += 4 / 30
+n = int(2.2 * SR); tt = _t(n); f0 = 880.0                       # the ding: a soft two-partial bell tone
+ding = (np.sin(2 * np.pi * f0 * tt) + 0.35 * np.sin(2 * np.pi * f0 * 2.01 * tt) + 0.12 * np.sin(2 * np.pi * f0 * 3.0 * tt)) * np.exp(-tt * 2.2) * np.minimum(1, tt / 0.004)
+place(sfx, room(_pan(ding * 0.5, 0.0), size=0.6, wet=0.3), CUES["space"], -6)
+place(sfx, whoosh(0.8, 300, 6000), CUES["space"] + 0.1, -12)       # the dive        # pull up to space
 place(sfx, impact(1.4, weight=0.45, bright=0.5), CUES["eu"] - 0.1, -14)     # Istanbul lights up
 for c in ("as_", "af", "am"): end_at(sfx, reverse_swell(0.8), CUES[c], -20)
 end_at(sfx, riser(1.8), CUES["hit"] - 0.25, -26)

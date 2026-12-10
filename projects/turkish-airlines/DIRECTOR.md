@@ -17,11 +17,11 @@ IMAGE: A stylized bright globe (white land, light grey-blue sea) with a few bold
 
 ## Sound
 <!-- The sound idea in one line: what we hear at the key moment. Example: "silence, then one metal click". -->
-SOUND: Modern cinematic. A jet passes over the photo, a whoosh up into space, then a piano motif and a pulse that builds; the pulse stops for a breath, then one big hit at 10 s; the piano motif plays once more on the logo.
+SOUND: Modern cinematic. Split-flap clatter on the boarding pass, the cabin 'ding' at the dive (1.2 s), then a piano motif and a pulse that builds; the pulse stops for a breath, then one big hit at 10 s; the piano motif plays once more on the logo.
 
 ## Arc
 <!-- How the feeling changes over time, 3-5 beats with seconds. Example: "0-3 s curious, 3-8 s tension, 8 s release". -->
-ARC: 15 s. 0-1.2 s the real A350 photo as a sharp landscape card, full width, in the middle of a red frame, 'ISTANBUL' above it (slow push); 1.2-2 s the photo card shrinks into the red Istanbul dot on the globe (hook); 2-4 s Europe (London, Paris, Rome), 4-6 s Asia (Dubai, Tokyo, Singapore, Sydney), 6-8 s Africa (Cairo, Lagos, Nairobi, Cape Town), 8-10 s Americas (New York, Mexico City, Los Angeles, Sao Paulo); 10 s all routes + big hit; 11-15 s logo.
+ARC: 15 s. 0-1.2 s red background, a white boarding pass slides up (real color logo, FROM: IST Istanbul, PASSENGER: YOU, TO: a split-flap field flipping the hero city codes); 1.2-2 s the camera dives into IST, which becomes the red Istanbul dot on the globe (hook); 2-4 s Europe (London, Paris, Rome), 4-6 s Asia (Dubai, Tokyo, Singapore, Sydney), 6-8 s Africa (Cairo, Lagos, Nairobi, Cape Town), 8-10 s Americas (New York, Mexico City, Los Angeles, Sao Paulo); 10 s all routes + big hit ('TO THE WORLD' answers the boarding pass); 11-15 s logo.
 
 ## Mood words
 <!-- For each key shot. Example: "box: warm, secret". -->
@@ -33,4 +33,4 @@ NEVER: No crashes or turbulence. No fake people or faces. No stock-music cliche.
 
 ## Approval
 <!-- The user's own words that approve this card, with the date. Claude does not write "yes" for the user. -->
-APPROVED_BY_USER:
+APPROVED_BY_USER: "Yes, I approve" (2026-12-10, card v3.1: boarding pass intro, after "the intro is terrible for a portrait format")

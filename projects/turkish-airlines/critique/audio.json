@@ -1,59 +1,61 @@
 {
  "metrics": {
   "duration_s": 15.0,
-  "lufs_integrated": -14.01,
-  "true_peak_dbtp": -1.68,
-  "sample_peak_dbfs": -1.69,
+  "lufs_integrated": -14.03,
+  "true_peak_dbtp": -1.69,
+  "sample_peak_dbfs": -1.7,
   "clipped_samples": 0,
-  "dc_offset": 0.00045,
-  "lufs_momentary_max": -9.72,
-  "loudness_range_lu": 5.68,
-  "stereo_correlation": 0.509,
-  "mono_loudness_drop_db": 1.62,
+  "dc_offset": 0.00044,
+  "lufs_momentary_max": -9.4,
+  "loudness_range_lu": 5.99,
+  "stereo_correlation": 0.459,
+  "mono_loudness_drop_db": 1.83,
   "band_energy_pct": {
-   "sub": 30.7,
-   "bass": 24.5,
-   "low-mid": 34.6,
-   "presence": 9.3,
+   "sub": 32.2,
+   "bass": 25.5,
+   "low-mid": 33.6,
+   "presence": 7.8,
    "air": 0.8
   },
-  "phone_loudness_drop_db": 1.13,
-  "first_sound_s": 0.05,
+  "phone_loudness_drop_db": 1.18,
+  "first_sound_s": 0.1,
   "silences_over_0.3s": [],
-  "tail_lufs_last_0.5s": -22.2,
+  "tail_lufs_last_0.5s": -21.9,
   "tempo_bpm": 119.7,
   "strong_onsets_s": [
-   1.909,
-   2.272,
-   2.517,
+   0.213,
+   0.747,
+   1.013,
+   1.141,
    3.019,
    3.52,
    4.021,
    6.517,
    7.019,
    9.269,
+   10.016,
    12.587,
    12.971,
    13.365
   ],
   "cues": [
    {
-    "cue_s": 0.05,
+    "cue_s": 0.2,
     "kind": "soft",
-    "nearest_onset_s": 0.032,
-    "offset_ms": -18.0,
-    "offset_frames": -0.54,
+    "nearest_onset_s": 0.213,
+    "offset_ms": 13.3,
+    "offset_frames": 0.4,
     "loudness_rise_db": 0.0,
     "hole_s": 0.0
    },
    {
     "cue_s": 1.2,
     "kind": "soft",
-    "nearest_onset_s": 1.909,
-    "offset_ms": 709.3,
-    "offset_frames": 21.28,
-    "loudness_rise_db": -6.3,
-    "hole_s": 0.0
+    "nearest_onset_s": 1.205,
+    "offset_ms": 5.3,
+    "offset_frames": 0.16,
+    "loudness_rise_db": 11.2,
+    "hole_s": 0.04
    },
    {
     "cue_s": 2.0,
@@ -61,8 +63,8 @@
     "nearest_onset_s": 2.016,
     "offset_ms": 16.0,
     "offset_frames": 0.48,
-    "loudness_rise_db": 6.4,
-    "hole_s": 0.38
+    "loudness_rise_db": -2.7,
+    "hole_s": 0.0
    },
    {
     "cue_s": 4.0,
@@ -88,16 +90,16 @@
     "nearest_onset_s": 8.021,
     "offset_ms": 21.3,
     "offset_frames": 0.64,
-    "loudness_rise_db": 0.7,
+    "loudness_rise_db": 0.8,
     "hole_s": 0.0
    },
    {
     "cue_s": 10.0,
     "kind": "hit",
-    "nearest_onset_s": 10.005,
-    "offset_ms": 5.3,
-    "offset_frames": 0.16,
-    "loudness_rise_db": 3.8,
+    "nearest_onset_s": 10.016,
+    "offset_ms": 16.0,
+    "offset_frames": 0.48,
+    "loudness_rise_db": 3.6,
     "hole_s": 0.24
    },
    {
@@ -116,13 +118,13 @@
   {
    "check": "Integrated loudness",
    "result": "PASS",
-   "value": "-14.01 LUFS",
+   "value": "-14.03 LUFS",
    "target": "-14.0 +/-1"
   },
   {
    "check": "True peak",
    "result": "PASS",
-   "value": "-1.68 dBTP",
+   "value": "-1.69 dBTP",
    "target": "<= -1.0"
   },
   {
@@ -134,49 +136,49 @@
   {
    "check": "DC offset",
    "result": "PASS",
-   "value": "0.00045",
+   "value": "0.00044",
    "target": "< 0.005"
   },
   {
    "check": "Loudness range",
    "result": "PASS",
-   "value": "5.68 LU",
+   "value": "5.99 LU",
    "target": "3-15 (has dynamics, not a wall)"
   },
   {
    "check": "Stereo correlation",
    "result": "PASS",
-   "value": "0.509",
+   "value": "0.459",
    "target": "> 0.2 (mono safe)"
   },
   {
    "check": "Mono loudness drop",
    "result": "PASS",
-   "value": "1.62 dB",
+   "value": "1.83 dB",
    "target": "< 3"
   },
   {
    "check": "Phone loudness drop",
    "result": "PASS",
-   "value": "1.13 dB",
+   "value": "1.18 dB",
    "target": "< 6 (audible on a phone)"
   },
   {
    "check": "Low end share (sub+bass)",
    "result": "PASS",
-   "value": "55.2 %",
+   "value": "57.7 %",
    "target": "<= 70 %"
   },
   {
    "check": "Presence + air share",
    "result": "PASS",
-   "value": "10.1 %",
+   "value": "8.6 %",
    "target": ">= 2 % (not muffled)"
   },
   {
    "check": "First sound",
    "result": "PASS",
-   "value": "0.05 s",
+   "value": "0.1 s",
    "target": "<= 0.5 s (feeds are scrolled)"
   },
   {
@@ -192,21 +194,21 @@
    "target": "matches BPM in the score"
   },
   {
-   "check": "Cue 0.05 s",
+   "check": "Cue 0.2 s",
    "result": "INFO",
-   "value": "onset -18.0 ms (-0.54 fr), rise 0.0 dB",
+   "value": "onset 13.3 ms (0.4 fr), rise 0.0 dB",
    "target": "soft mark: listen in context"
   },
   {
    "check": "Cue 1.2 s",
    "result": "INFO",
-   "value": "onset 709.3 ms (21.28 fr), rise -6.3 dB",
+   "value": "onset 5.3 ms (0.16 fr), rise 11.2 dB",
    "target": "soft mark: listen in context"
   },
   {
    "check": "Cue 2.0 s",
    "result": "INFO",
-   "value": "onset 16.0 ms (0.48 fr), rise 6.4 dB",
+   "value": "onset 16.0 ms (0.48 fr), rise -2.7 dB",
    "target": "soft mark: listen in context"
   },
   {
@@ -224,13 +226,13 @@
   {
    "check": "Cue 8.0 s",
    "result": "INFO",
-   "value": "onset 21.3 ms (0.64 fr), rise 0.7 dB",
+   "value": "onset 21.3 ms (0.64 fr), rise 0.8 dB",
    "target": "soft mark: listen in context"
   },
   {
    "check": "Hit 10.0 s",
    "result": "PASS",
-   "value": "onset 5.3 ms (0.16 fr), rise 3.8 dB",
+   "value": "onset 16.0 ms (0.48 fr), rise 3.6 dB",
    "target": "onset <= 1 frame, rise >= 3 dB"
   },
   {
