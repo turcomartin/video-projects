@@ -1,0 +1,7 @@
+node_modules/
+out/
+frames/
+globe/node_modules/
+globe/dist/
+sound/stems/
+public/globe_*.mp4

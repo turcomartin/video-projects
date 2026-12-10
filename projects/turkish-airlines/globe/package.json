@@ -1,0 +1,1 @@
+{"name":"ta-globe","private":true,"type":"module","scripts":{"build":"esbuild src/main.js --bundle --format=esm --outfile=dist/main.js --log-level=warning"},"dependencies":{"esbuild":"^0.28.2","three":"^0.187.0","three-globe":"^2.45.7"}}

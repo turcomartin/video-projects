@@ -1,0 +1,26 @@
+// Hub and destinations (airport lat, lng). Previz set: major cities on every continent.
+export const IST = { name: 'Istanbul', lat: 41.26, lng: 28.74 };
+export const CITIES = [
+  ['London',51.47,-0.45],['Paris',49.01,2.55],['Frankfurt',50.03,8.57],['Amsterdam',52.31,4.76],['Rome',41.80,12.25],
+  ['Madrid',40.47,-3.56],['Barcelona',41.30,2.08],['Berlin',52.36,13.50],['Munich',48.35,11.79],['Vienna',48.11,16.57],
+  ['Zurich',47.46,8.55],['Athens',37.94,23.94],['Warsaw',52.17,20.97],['Prague',50.10,14.26],['Budapest',47.44,19.26],
+  ['Stockholm',59.65,17.92],['Copenhagen',55.62,12.65],['Oslo',60.19,11.10],['Helsinki',60.32,24.96],['Dublin',53.42,-6.27],
+  ['Lisbon',38.77,-9.13],['Milan',45.63,8.72],['Brussels',50.90,4.48],['Bucharest',44.57,26.08],['Sofia',42.70,23.41],
+  ['Belgrade',44.82,20.29],['Tbilisi',41.67,44.95],['Baku',40.47,50.05],['Tehran',35.42,51.15],['Dubai',25.25,55.36],
+  ['Doha',25.27,51.61],['Riyadh',24.96,46.70],['Jeddah',21.68,39.16],['Cairo',30.12,31.41],['Amman',31.72,35.99],
+  ['Beirut',33.82,35.49],['Kuwait',29.24,47.97],['Muscat',23.59,58.28],['Casablanca',33.37,-7.59],['Tunis',36.85,10.23],
+  ['Algiers',36.69,3.21],['Lagos',6.58,3.32],['Accra',5.61,-0.17],['Dakar',14.74,-17.49],['Addis Ababa',8.98,38.80],
+  ['Nairobi',-1.32,36.93],['Johannesburg',-26.14,28.25],['Cape Town',-33.97,18.60],['Dar es Salaam',-6.88,39.20],
+  ['Kinshasa',-4.39,15.44],['Abidjan',5.26,-3.93],['Mauritius',-20.43,57.68],['Delhi',28.56,77.10],['Mumbai',19.09,72.87],
+  ['Karachi',24.91,67.16],['Islamabad',33.55,72.83],['Dhaka',23.84,90.40],['Colombo',7.18,79.88],['Male',4.19,73.53],
+  ['Kathmandu',27.70,85.36],['Almaty',43.35,77.04],['Tashkent',41.26,69.28],['Bangkok',13.69,100.75],['Singapore',1.36,103.99],
+  ['Kuala Lumpur',2.75,101.71],['Jakarta',-6.13,106.66],['Denpasar',-8.75,115.17],['Manila',14.51,121.02],
+  ['Ho Chi Minh City',10.82,106.66],['Hanoi',21.22,105.81],['Hong Kong',22.31,113.91],['Guangzhou',23.39,113.30],
+  ['Shanghai',31.14,121.81],['Beijing',40.08,116.58],['Seoul',37.46,126.44],['Tokyo',35.77,140.39],['Osaka',34.43,135.23],
+  ['Sydney',-33.94,151.18],['Melbourne',-37.67,144.84],['New York',40.64,-73.78],['Washington',38.95,-77.46],
+  ['Boston',42.36,-71.01],['Chicago',41.98,-87.90],['Atlanta',33.64,-84.43],['Miami',25.79,-80.29],['Houston',29.98,-95.34],
+  ['Dallas',32.90,-97.04],['Denver',39.86,-104.67],['Los Angeles',33.94,-118.41],['San Francisco',37.62,-122.38],
+  ['Seattle',47.45,-122.31],['Toronto',43.68,-79.63],['Montreal',45.47,-73.74],['Vancouver',49.19,-123.18],
+  ['Mexico City',19.44,-99.07],['Cancun',21.04,-86.88],['Bogota',4.70,-74.15],['Panama City',9.07,-79.38],
+  ['Havana',22.99,-82.41],['Sao Paulo',-23.43,-46.47],['Buenos Aires',-34.82,-58.54],
+].map(([name, lat, lng]) => ({ name, lat, lng }));
