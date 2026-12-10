@@ -98,6 +98,16 @@ def candy_mat(backlit=False):
     return m
 
 
+def solid_candy(mat, hexcol):
+    """Copy of the candy material with one colour (sphere UVs would show odd stripes)."""
+    m = mat.copy(); N = m.node_tree.nodes; L = m.node_tree.links
+    ramp = next(n for n in N if n.type == 'VALTORGB')
+    rgb = N.new('ShaderNodeRGB'); rgb.outputs[0].default_value = srgb(hexcol)
+    for l in list(ramp.outputs[0].links):
+        L.new(rgb.outputs[0], l.to_socket)
+    return m
+
+
 def spiral(sc, mat):
     """Rope on an Archimedean spiral in the XZ plane, facing -Y.
     v2 fixes: the centre is closed (the spiral starts at r=0 under a dome cap) and the outer end is
@@ -130,7 +140,8 @@ def spiral(sc, mat):
     ob = bpy.data.objects.new('Swirl', me); sc.collection.objects.link(ob); ob.data.materials.append(mat)
     for name, p, rr, sy in (('Core', c[0], TUBE_R * 1.15, 0.9), ('End', c[-1], rad[-1], 0.82)):   # dome core, end cap
         bpy.ops.mesh.primitive_uv_sphere_add(radius=rr, location=tuple(p), segments=32, ring_count=16)
-        s = bpy.context.object; s.name = name; s.scale = (1, sy, 1); s.data.materials.append(mat)
+        s = bpy.context.object; s.name = name; s.scale = (1, sy, 1)
+        s.data.materials.append(solid_candy(mat, CANDY[6] if name == 'Core' else CANDY[0]))   # no UV stripes on caps
         bpy.ops.object.shade_smooth()
     return ob
 

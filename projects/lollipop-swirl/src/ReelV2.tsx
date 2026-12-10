@@ -31,7 +31,7 @@ export const spinTurns = (f: number): number => {
 };
 
 const popScale = (f: number) =>
-  interpolate(f, [0, 4, 7, 10], [0.0, 1.2, 0.95, 1.0], { ...CLAMP, easing: Easing.out(Easing.quad) });
+  interpolate(f, [0, 4, 7, 10], [0.3, 1.2, 0.95, 1.0], { ...CLAMP, easing: Easing.out(Easing.quad) });
 
 const discAt = (f: number) => {
   if (f < V2.zoomFrom)
@@ -71,9 +71,9 @@ const Lollipop: React.FC<{ src: string; disc: number; turns: number; sheen: numb
       {/* fixed soft key-light sheen, clipped to the disc: the light stays still while the candy turns */}
       <div
         style={{
-          position: 'absolute', inset: still * (1 - DISC_IN_STILL) / 2, borderRadius: '50%', mixBlendMode: 'screen',
+          position: 'absolute', inset: still * (1 - DISC_IN_STILL * 0.9) / 2, borderRadius: '50%', mixBlendMode: 'screen',
           opacity: sheen,
-          background: 'radial-gradient(circle at 32% 26%, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.12) 30%, rgba(255,255,255,0) 55%)',
+          background: 'radial-gradient(circle at 32% 26%, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.1) 28%, rgba(255,255,255,0) 46%)',
         }}
       />
     </div>
