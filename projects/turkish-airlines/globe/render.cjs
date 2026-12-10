@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), http = require('http');
 const [V = 'A', S = '0.5', F0 = '0', F1 = '449'] = process.argv.slice(2);
 const W = Math.round(1080 * +S), H = Math.round(1920 * +S);
-const out = path.join(__dirname, '..', 'frames', `globe_${V}${S === '1' ? '' : '_' + S}`);
+const out = path.join(__dirname, '..', 'frames', `globe2_${V}${S === '1' ? '' : '_' + S}`);
 fs.mkdirSync(out, { recursive: true });
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.png': 'image/png' };
 const srv = http.createServer((req, res) => {

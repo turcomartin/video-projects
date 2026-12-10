@@ -1,73 +1,110 @@
-"""Turkish Airlines "The world is closer": sound design as code (no music, per the Director's card).
-0-5 s soft air. 5.0 s soft pulse (Istanbul lights up). 5-15 s engines build. 15.0 s hard cut to silence.
-15.5 s one soft chime (the hit), tail to 20 s.
-Run from the repo root: python3 projects/turkish-airlines/sound/soundtrack.py
+"""Turkish Airlines "Continent by continent" (card v2): original modern cinematic score.
+Piano motif + pulse that builds per continent; breath; big hit at 14.0 s (full network); motif again on the logo.
+120 BPM: 1 beat = 0.5 s, all cues on beats. Run from the repo root:
+  python3 projects/turkish-airlines/sound/soundtrack.py
 """
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, ".claude/skills/sound-designer/scripts"))
 from soundlib import *  # noqa
-from soundlib import _sweep_filter, _pan, _t
+from pedalboard import PeakFilter, HighShelfFilter
 
 DUR = 20.0
-CUES = dict(ist=5.0, cut=15.0, chime=15.5)     # same numbers as src/theme.ts
-HITS = ["chime"]
-N = int(DUR * SR); t = _t(N)
-rng = np.random.default_rng(7)
+B = 0.5
+CUES = dict(eu=2.0, as_=5.0, af=8.0, am=11.0, hit=14.0, logo=15.0)   # = src/theme.ts
+HITS = ["hit"]
 
-def noise(n):  # band-limited (under 11 kHz: no intersample spikes)
-    return signal.sosfilt(signal.butter(4, 11000, "lowpass", fs=SR, output="sos"), rng.standard_normal(n))
+# Key: B minor -> D major at the hit. One chord per 2 s bar from 2 s: Bm G D A | Bm G
+BARS = [chord("B2", "min"), chord("G2", "maj"), chord("D3", "maj"), chord("A2", "maj"), chord("B2", "min"), chord("G2", "maj")]
+def bar_chord(t): return BARS[min(len(BARS) - 1, int((t - 2.0) // 2))] if t >= 2 else chord("B2", "min")
 
-def seg(t0, t1):
-    return int(t0 * SR), int(t1 * SR)
+# ---- piano motif (8ths). Shape: up a fifth, step down, leap up: a "take-off" figure.
+MOTIF = ["B4", "F#5", "E5", "D5", "B5", "A5", "F#5", "E5"]   # one 2 s bar
+piano = Track("piano", GM["piano"])
+for k, n in enumerate(MOTIF):                                   # hook 0-2 s: motif alone
+    piano.add(0.02 + k * 0.25, 0.3, note(n), 72 + (8 if k in (0, 4) else 0))
+# continents: arpeggios of the bar chord, motif top note every bar, louder bar by bar
+t = 2.0
+while t < CUES["hit"] - 0.5:
+    c = bar_chord(t); tones = [c[0] + 12, c[1] + 12, c[2] + 12, c[0] + 24]
+    i = int((t - 2.0) / 0.25)
+    piano.add(t, 0.28, tones[i % 4], 62 + int(3 * (t - 2)))
+    if i % 8 == 0: piano.add(t, 0.9, c[2] + 24, 80)            # top note on each bar
+    t += 0.25
+# logo: the motif once more, slower, then D major add9 held
+for k, n in enumerate(["B4", "F#5", "E5", "D5", "B5", "A5"]):
+    piano.add(CUES["logo"] + 0.05 + k * 0.42, 0.6, note(n), 74 + (10 if k == 4 else 0))
+piano.add(CUES["logo"] + 2.6, 2.4, [note("D3"), note("A3"), note("E4"), note("F#4"), note("D5")], 70)
 
-# ---- air (0-7 s): soft wind, slow swells
-air = np.zeros((N, 2), np.float32)
-i0, i1 = seg(0, 7.5); n = i1 - i0; tt = _t(n)
-for ch, ph in ((0, 0.0), (1, 1.7)):
-    w = _sweep_filter(noise(n), 350, 900, "bandpass", q=0.8)
-    env = (0.6 + 0.4 * np.sin(2 * np.pi * 0.23 * tt + ph)) * np.minimum(1, tt / 0.12) * np.clip((7.5 - tt) / 2.5, 0, 1)
-    air[i0:i1, ch] = w * env * 0.35
-# low space tone under the air
-air[i0:i1] += _pan(np.sin(2 * np.pi * 55 * tt) * 0.05 * np.minimum(1, tt / 0.5) * np.clip((7.5 - tt) / 2.5, 0, 1), 0)
+# ---- pulse: synth bass 8ths from Europe, more energy each continent
+bass = Track("bass", GM["synth_bass"])
+t = CUES["eu"]
+while t < CUES["hit"] - 0.25:
+    r = bar_chord(t)[0] - 12
+    bass.add(t, 0.22, r, 70 + int(4 * (t - 2)))
+    t += 0.25 if t >= CUES["af"] else 0.5
+bass.add(CUES["hit"], 1.2, note("D1"), 120)
 
-# ---- engines (5-15 s): rumble + roar + turbine whine, all on one build curve
-eng = np.zeros((N, 2), np.float32)
-i0, i1 = seg(CUES["ist"], CUES["cut"]); n = i1 - i0; u = _t(n) / (CUES["cut"] - CUES["ist"])
-build = (0.12 + 0.88 * u ** 1.8) * np.minimum(1, _t(n) / 0.4)
-rumble = signal.sosfilt(signal.butter(2, 140, "lowpass", fs=SR, output="sos"), noise(n)) * 2.2
-roarL = _sweep_filter(noise(n), 400, 2400, "bandpass", q=0.6)
-roarR = _sweep_filter(noise(n), 420, 2500, "bandpass", q=0.6)
-f = 700 * (3.2) ** u                                   # whine rises 700 -> 2240 Hz
-ph = 2 * np.pi * np.cumsum(f * (1 + 0.003 * np.sin(2 * np.pi * 5.5 * _t(n)))) / SR
-whine = (np.sin(ph) + 0.35 * np.sin(1.5 * ph) + 0.15 * np.sin(2 * ph)) * 0.06 * (0.3 + 0.7 * u)
-eng[i0:i1, 0] = (rumble + roarL * 0.9 + whine) * build
-eng[i0:i1, 1] = (rumble + roarR * 0.9 + whine) * build
-nf = int(0.004 * SR); eng[i1 - nf:i1] *= np.linspace(1, 0, nf)[:, None]   # hard cut, 4 ms (no click)
-eng[i1:] = 0
+# ---- strings pad: from Asia, swell to the hit, D major on the hit
+strings = Track("strings", GM["strings"])
+t = 4.0
+while t < CUES["hit"]:
+    strings.add(t, 2.0, [p + 12 for p in bar_chord(t)], 80); t += 2.0
+strings.swell(CUES["as_"], CUES["hit"] - 0.3, 40, 95)
+strings.add(CUES["hit"], 1.8, [note("D3"), note("A3"), note("D4"), note("F#4"), note("A4")], 110).swell(CUES["hit"], CUES["logo"], 127, 30)
+pad = Track("pad", GM["warm_pad"])
+pad.add(CUES["logo"], 5.0, [note("D3"), note("A3"), note("E4")], 60).swell(CUES["logo"], DUR, 70, 0)
 
-# ---- pulse at 5.0 s: Istanbul lights up
-sfx = np.zeros((N, 2), np.float32)
-place(sfx, impact(1.6, weight=0.5, bright=0.4), CUES["ist"], -14)
+brass = Track("brass", GM["brass"])
+brass.add(CUES["hit"], 1.2, [note("D3"), note("A3"), note("D4")], 115).swell(CUES["hit"], CUES["hit"] + 1.2, 127, 40)
 
-# ---- the chime at 15.5 s: one soft bell (E5), inharmonic partials, long tail
-n = int(4.4 * SR); tt = _t(n); f0 = 659.25
-bell = sum(a * np.sin(2 * np.pi * f0 * r * tt) * np.exp(-tt * d) for r, a, d in
-           [(0.5, 0.35, 0.9), (1.0, 1.0, 1.2), (2.0, 0.35, 2.0), (2.76, 0.22, 3.2), (4.07, 0.10, 5.0), (5.4, 0.05, 7.0)])
-bell *= np.minimum(1, tt / 0.003) * np.clip((4.4 - tt) / 0.8, 0, 1)
-chime = room(_pan(bell * 0.75, 0.0), size=0.85, wet=0.35, damp=0.4)
-place(sfx, chime, CUES["chime"])
+# ---- drums: kick from Asia, claps from Africa, toms + 16th hats on the Americas
+drums = Track("drums", drums=True)
+t = CUES["as_"]
+while t < CUES["hit"] - 0.25:
+    k = int(round((t - CUES["as_"]) / B))
+    drums.hit(t, "kick", 100 if k % 2 == 0 else 80)
+    if t >= CUES["af"] and k % 2 == 1: drums.hit(t, "clap", 85)
+    if t >= CUES["am"]:
+        for s in (0, 0.125, 0.25, 0.375): drums.hit(t + s, "closed_hat", 35 + int(8 * (t - 11)))
+    t += B
+for k in range(8): drums.hit(CUES["hit"] - 1.5 + k * 0.125, ["low_tom", "mid_tom", "high_tom"][k % 3], 55 + 4 * k)
+drums.hit(CUES["hit"], "crash", 125); drums.hit(CUES["hit"], "kick", 127)
+
+music_stems = {tr.name: tr.render(DUR) for tr in (piano, bass, strings, pad, brass, drums)}
+
+# ---- SFX
+sfx = np.zeros((int(DUR * SR), 2), np.float32)
+place(sfx, impact(1.5, weight=0.5, bright=0.5), 0.0, -12)                  # Istanbul pulse (hook)
+for c in ("as_", "af", "am"):                                              # each continent: a swell into it
+    end_at(sfx, reverse_swell(0.9), CUES[c], -20)
+end_at(sfx, riser(2.4), CUES["hit"] - 0.25, -26)
+place(sfx, impact(3.0, weight=0.8, bright=1.3), CUES["hit"], 2)
+place(sfx, sub_drop(1.8), CUES["hit"], -15)
+place(sfx, whoosh(0.7, 400, 5000), CUES["logo"] - 0.7 * 0.55, -18)
+place(sfx, shimmer(4.0, root=86, notes=(0, 7, 12, 16)), CUES["logo"] + 2.6, -18)
 
 # ---- mix
-air = process(air, Pedalboard([HighpassFilter(40)]))
-eng = process(eng, Pedalboard([HighpassFilter(30)]))
-mix = air * 10 ** (8 / 20) + eng * 10 ** (-1 / 20) + soft_clip(sfx, 3)
-ic = int(CUES["cut"] * SR); mix[ic:int(CUES["chime"] * SR)] = 0         # silence 15.0-15.5 s
-out = master(mix, lufs=-14.0, tp=-1.0)
-ic2 = int(CUES["chime"] * SR); out[ic:ic2] = 0
+eq = dict(piano=Pedalboard([HighpassFilter(120), PeakFilter(3000, 2.5, 1.0), HighShelfFilter(8000, 2.0)]),
+          bass=Pedalboard([HighpassFilter(35), LowpassFilter(2500)]),
+          strings=Pedalboard([HighpassFilter(110), PeakFilter(300, -2, 1.0)]),
+          pad=Pedalboard([HighpassFilter(120)]), brass=Pedalboard([HighpassFilter(80)]),
+          drums=Pedalboard([HighpassFilter(30), Compressor(-14, 3, 5, 120)]))
+level_db = dict(piano=7, bass=0, strings=1, pad=-2, brass=0, drums=3)
+MUSIC_DB = float(os.environ.get("MUSIC_DB", 12))
+music = np.zeros_like(sfx)
+for name, x in music_stems.items():
+    y = process(x, eq[name]) * 10 ** ((level_db[name] + MUSIC_DB) / 20); music_stems[name] = y; music += y
+music = room(music, size=0.7, wet=0.2, width=0.7)
+music = duck(music, sfx, depth_db=3)
+sfx_wet = room(soft_clip(sfx, 8), size=0.5, wet=0.12)
+for k in HITS:
+    suck_out(music, CUES[k], 0.25, depth_db=18, fade=0.3); suck_out(sfx_wet, CUES[k], 0.25, depth_db=14, fade=0.3)
+mix = master(music + sfx_wet, lufs=-14.0, tp=-1.5)   # -1.5: room for the AAC encode
+nf = int(0.5 * SR); mix[-nf:] *= np.linspace(1, 0, nf)[:, None]
 os.makedirs(os.path.join(HERE, "stems"), exist_ok=True)
-for name, x in (("air", air), ("engines", eng), ("sfx", sfx)):
-    write(os.path.join(HERE, "stems", name + ".wav"), x)
-write(os.path.join(HERE, "..", "public", "music.wav"), out)
-print("ok", true_peak_db(out))
+for name, x in music_stems.items(): write(os.path.join(HERE, "stems", f"{name}.wav"), x)
+write(os.path.join(HERE, "stems", "sfx.wav"), sfx_wet)
+write(os.path.join(HERE, "..", "public", "music.wav"), mix)
+print("ok")

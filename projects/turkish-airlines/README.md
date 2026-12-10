@@ -2,18 +2,21 @@
 
 Instagram Reel / TikTok / Shorts, 1080 × 1920, 30 fps, 20 s. Director's card: [DIRECTOR.md](DIRECTOR.md) (approved 2026-12-10).
 
-Status: **previz**.
+Status: **previz v2** (card v2, after the feedback on v1: "sound not inspiring, no story, dark planet makes no sense, routes are random").
 
-## Shot list
+## Shot list (card v2)
 
-| ID and time | Story beat | Camera | Light | Transition | Source | Music / SFX | Feeling |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `earth` 0–5 s | Night Earth from space. City lights. Istanbul turns into view. | A: close on Europe and Anatolia, slow drift. B: whole globe, slow spin. | Night side only, warm city lights, blue rim of air | Fade up from black, content by 0.4 s | `globe/globe.py` frames | Soft air (filtered noise), no music | Calm |
-| `routes` 5–15 s | 5.0 s: Istanbul lights up red. Red routes leave Istanbul, one by one, then faster, to cities on every continent. | A: pull back from Europe to the full globe. B: full globe, spins east to west with the routes. | Same; red route glow adds light | Continuous | `globe/globe.py` frames | 5.0 s soft pulse (detail). Engines start at 5.0 s and build (rumble, roar, turbine whine) to a peak at 14.95 s | Wonder growing to wanderlust |
-| `cut` 15.0 s | Hard cut to empty navy. | — | — | Hard cut | comp | **Silence** | Held breath |
-| `logo` 15.5–20 s | White logo appears. 16.3 s "Widen Your World". 17.0 s turkishairlines.com | Slow push-in (1.00 to 1.04) | Navy gradient, soft vignette | Blur to sharp | comp (`public/logo-vertical-white.png`) | 15.5 s **one soft chime** (hit), tail to 20 s | Calm, premium |
+| ID and time | Story beat | Camera | Transition | Source | Music / SFX | Feeling |
+| --- | --- | --- | --- | --- | --- | --- |
+| `hook` 0–2 s | Istanbul pulses (red rings). "FROM ISTANBUL" | Close on Istanbul, slow push-in | Content on frame 1 | globe | Piano motif alone, soft impact at 0 s | Curious |
+| `eu` 2–5 s | Europe routes grow out of Istanbul, nearest city first. "EUROPE" | Turn and pull back to Europe | Continuous camera move | globe | Bass pulse in 8ths | Energy starts |
+| `as` 5–8 s | Asia + Pacific routes. "ASIA" | Turn east, wider | Swell into 5 s | globe | + kick, strings in | Growing |
+| `af` 8–11 s | Africa routes. "AFRICA" | Turn south | Swell into 8 s | globe | + claps, bass in 16ths | Growing |
+| `am` 11–14 s | Americas routes (longest arcs). "THE AMERICAS" | Turn west, wide | Swell into 11 s | globe | + 16th hats, tom fill, riser | Peak build |
+| `full` 14–15 s | Full real network flares at once. "TO THE WORLD" | Fast pull back to the full globe | White flash on the hit | globe + comp | Breath 13.75 s, **big hit 14.0 s** (impact, crash, brass, D major) | Excitement |
+| `logo` 15–20 s | Red card, white logo, "Widen Your World", turkishairlines.com | Slow push-in | Cut on the downbeat | comp | Piano motif once more, D major add9 held, shimmer | Excitement, open |
 
-Option B for the end: the logo over the A350 photo above Istanbul (darkened).
+Routes: 244 active international passenger destinations from Wikipedia "List of Turkish Airlines destinations" (read 2026-12-10), airport coordinates from `airportsdata` (PyPI, MIT). Domestic routes, terminated, suspended, cargo-only and future routes are left out. Order: by continent, then nearest city first. Data: `globe/src/destinations.json`.
 
 ## Assets and licenses
 
@@ -22,7 +25,10 @@ Option B for the end: the logo over the A350 photo above Istanbul (darkened).
 | `assets/source/logo-*.png` | Turkish Airlines media kit, given by the user | Turkish Airlines trademark |
 | `public/logo-*-white.png` | One-color white version of the given logo (shape not changed) | same |
 | `assets/source/a350-istanbul.jpg` | Turkish Airlines media kit, given by the user | Turkish Airlines |
-| `assets/earth/*` | NASA Blue Marble / Black Marble, from the `three-globe` npm package examples | NASA, public domain |
+| `assets/earth/*` | NASA Blue Marble / Black Marble (v1 only), from the `three-globe` npm package examples | NASA, public domain |
+| Country shapes | `world-atlas` countries-110m (Natural Earth) | ISC / public domain |
+| Route list | Wikipedia, List of Turkish Airlines destinations | CC BY-SA 4.0 (facts) |
+| Score | Original, `sound/soundtrack.py`, FluidR3_GM sound bank | MIT |
 
 ## Segments and commands
 
