@@ -21,7 +21,7 @@ SOUND: Modern cinematic. A jet passes over the photo, a whoosh up into space, th
 
 ## Arc
 <!-- How the feeling changes over time, 3-5 beats with seconds. Example: "0-3 s curious, 3-8 s tension, 8 s release". -->
-ARC: 15 s. 0-1.2 s real A350 above the Bosphorus (slow push), 1.2-2 s pull up to space, Istanbul becomes the red dot (hook); 2-4 s Europe (London, Paris, Rome), 4-6 s Asia (Dubai, Tokyo, Singapore, Sydney), 6-8 s Africa (Cairo, Lagos, Nairobi, Cape Town), 8-10 s Americas (New York, Mexico City, Los Angeles, Sao Paulo); 10 s all routes + big hit; 11-15 s logo.
+ARC: 15 s. 0-1.2 s the real A350 photo as a sharp landscape card, full width, in the middle of a red frame, 'ISTANBUL' above it (slow push); 1.2-2 s the photo card shrinks into the red Istanbul dot on the globe (hook); 2-4 s Europe (London, Paris, Rome), 4-6 s Asia (Dubai, Tokyo, Singapore, Sydney), 6-8 s Africa (Cairo, Lagos, Nairobi, Cape Town), 8-10 s Americas (New York, Mexico City, Los Angeles, Sao Paulo); 10 s all routes + big hit; 11-15 s logo.
 
 ## Mood words
 <!-- For each key shot. Example: "box: warm, secret". -->
@@ -33,4 +33,4 @@ NEVER: No crashes or turbulence. No fake people or faces. No stock-music cliche.
 
 ## Approval
 <!-- The user's own words that approve this card, with the date. Claude does not write "yes" for the user. -->
-APPROVED_BY_USER: "Yes, I approve" (2026-12-10, card v3 after previz v2 feedback)
+APPROVED_BY_USER:
