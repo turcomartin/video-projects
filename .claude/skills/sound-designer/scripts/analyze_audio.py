@@ -118,15 +118,34 @@ def analyze(x, sr, cues, hits, fps):
         cue_rows.append(dict(cue_s=c, kind=kind, nearest_onset_s=None if near is None else round(float(near), 3),
                              offset_ms=None if off is None else round(float(off), 1),
                              offset_frames=None if off is None else round(float(off / frame_ms), 2),
-                             loudness_rise_db=round(float(rise), 1)))
+                             loudness_rise_db=round(float(rise), 1), hole_s=hole_before(mono, sr, c)))
     r["cues"] = cue_rows
     return r, (t_st, st, on)
 
 
+def hole_before(mono, sr, c, win=0.02, depth_db=18.0):
+    """Longest run (s) in the 0.5 s before a cue that sits depth_db or more under the level of the
+    1 s before that. A short dip is a breath; a long hole (0.3 s at -30 dB) can sound abrupt."""
+    def lvl(t0, t1):
+        a = mono[max(0, int(t0 * sr)):max(0, int(t1 * sr))]
+        n = int(win * sr)
+        if len(a) < n: return np.array([])
+        a = a[:len(a) // n * n].reshape(-1, n)
+        return 20 * np.log10(np.sqrt((a ** 2).mean(1)) + 1e-9)
+    ref = lvl(c - 1.5, c - 0.5)
+    pre = lvl(c - 0.5, c)
+    if not len(ref) or not len(pre): return 0.0
+    low = pre < (10 * np.log10(np.mean(10 ** (ref / 10))) - depth_db)
+    best = run = 0
+    for v in low:
+        run = run + 1 if v else 0; best = max(best, run)
+    return round(best * win, 2)
+
+
 def verdicts(r, target, tp_max):
     v = []
-    def add(name, ok, val, want, info=False):
-        v.append((name, "INFO" if info else ("PASS" if ok else "FAIL"), val, want))
+    def add(name, ok, val, want, info=False, warn=False):
+        v.append((name, "INFO" if info else ("PASS" if ok else ("WARN" if warn else "FAIL")), val, want))
     add("Integrated loudness", abs(r["lufs_integrated"] - target) <= 1.0, f'{r["lufs_integrated"]} LUFS', f"{target} +/-1")
     add("True peak", r["true_peak_dbtp"] <= tp_max, f'{r["true_peak_dbtp"]} dBTP', f"<= {tp_max}")
     add("Clipped samples", r["clipped_samples"] == 0, r["clipped_samples"], "0")
@@ -146,6 +165,8 @@ def verdicts(r, target, tp_max):
         if c["kind"] == "hit":
             ok = c["offset_frames"] is not None and abs(c["offset_frames"]) <= 1.0 and c["loudness_rise_db"] >= 3
             add(f'Hit {c["cue_s"]} s', ok, val, "onset <= 1 frame, rise >= 3 dB")
+            add(f'Hole before {c["cue_s"]} s', c["hole_s"] < 0.15, f'{c["hole_s"]} s at -18 dB or lower',
+                "< 0.15 s (a dip, not a hole: listen if WARN)", warn=True)
         else:
             add(f'Cue {c["cue_s"]} s', True, val, "soft mark: listen in context", info=True)
     return v

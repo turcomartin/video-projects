@@ -92,16 +92,17 @@ Copy `templates/scene.py`. Keep this structure:
 
 ## 7. Hero stills animated in comp (minutes, not hours)
 
-Use this when the answer to section 1, question 6 is yes.
+Use this when the answer to section 1, question 6 is yes. Start from `templates/stills.py` (front, backlit and a fixed part, each a transparent PNG).
 
-1. **Light symmetric around the spin axis**, so a rotated still stays correct: a ring of area lights around the view axis plus a soft disk fill, or a sun right behind the center (a backlit glow). A key light from one side makes the highlights turn with the object.
+1. **Light symmetric around the spin axis**, so a rotated still stays correct: a ring of 12 **disk** area lights around the view axis (square lights mirror as squares on a flat face) plus a soft disk fill, or a sun right behind the center (a backlit glow). A key light from one side makes the highlights turn with the object.
 2. **Directional light goes in comp, fixed:** a soft gradient (screen, 0.3-0.5 opacity) clipped 5-10 % inside the object edge, or it shows as a ghost outside.
 3. **Camera:** orthographic, straight on, object centered, transparent background, 16-bit RGBA PNG.
 4. **Size:** at least the largest size on screen (a zoom to 2500 px needs a 2400 px still or more).
 5. **Separate layers** for parts that do not spin (a stick, a handle) and for each light setup (front, backlit).
 6. **Samples:** 128-256 with OIDN. About 9 min for 2400 px on 4 CPU cores.
-7. **In comp:** rotate with the spin function; CSS `perspective` + `rotateY`/`rotateX` for tilts of 30° or less; comp motion blur for fast spins.
-8. **Limits:** no parallax and no light change on the object while it moves. Objects with depth (a bottle, a face), large orbits and contact still need frame-by-frame 3D.
+7. **Check the symmetry:** rotate a test still by an odd angle (37°) and compare it with the original on the opaque pixels. A mean difference under 2 of 255 means the light is symmetric. (A placeholder disc: 0.69.) Do the check with a plain material: stripes and logos change when the object turns, on purpose.
+8. **In comp:** rotate with the spin function; CSS `perspective` + `rotateY`/`rotateX` for tilts of 30° or less; comp motion blur for fast spins.
+9. **Limits:** no parallax and no light change on the object while it moves. Objects with depth (a bottle, a face), large orbits and contact still need frame-by-frame 3D.
 
 ## 8. Review by a separate critique agent (required)
 

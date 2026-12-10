@@ -27,7 +27,7 @@ A film without one idea gets the same notes every round ("no hook", "flat", "wha
 2. Ask the user for each line: **IDEA** (one sentence), **FEELING** (at the end), **IMAGE** (the one they remember), **SOUND** (the sound at the key moment), **ARC** (the feeling over time, with seconds), **MOOD** (per key shot), **NEVER**.
    - Use AskUserQuestion with 2-3 options for each line, made from the brief, plus "Other". Options help. **Never choose for the user and never use a default here**, unlike the other brief questions.
    - If the user says "you choose", give 2 complete cards and ask them to pick one or mix them.
-3. Write the user's answers as they gave them. Then show the full card and ask: "Do you approve this card?" Write their words and the date in **APPROVED_BY_USER**.
+3. Write the user's answers as they gave them. **Check the lines against each other** (for example, ARC "pop hook at 0-1 s" against SOUND "music box, then one pop": one pop or two?). Ask the user about each conflict before approval; do not guess. Then show the full card and ask: "Do you approve this card?" Write their words and the date in **APPROVED_BY_USER**.
 4. Run the gate. It must print PASS:
    ```sh
    python3 .claude/skills/video-producer/scripts/check_director_card.py projects/<name>/DIRECTOR.md
@@ -51,7 +51,7 @@ Write a shot list before you write code. Put it in the project README as a table
 | Camera | Low dolly 9–16°, then a crane to 62°, 50 mm, f/2.8, focus pull from the box edge to the donuts |
 | Light | Rims come up first, then the key light. Warm (tungsten) for food. |
 | Transition in/out | Fade from black / whip pan |
-| Source | 3D (`scene.py --shot box`) or comp |
+| Source | 3D frames (`scene.py --shot box`), a 3D still + comp (`stills.py`, see section 3) or comp |
 | Music | Strings swell 0–5 s, held chord on the end card |
 | SFX | Riser 3.9–4.75 s, breath 4.75–5 s, impact at 5 s (a **hit**), whoosh peak on the cut |
 | Feeling | The ARC beat from the Director's card for this time (for example "tension") |

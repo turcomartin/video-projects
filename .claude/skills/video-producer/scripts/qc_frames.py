@@ -34,7 +34,7 @@ def stats(path, neutral=None):
     mid = (y > 15) & (y < 240)
     out = {
         'file': os.path.basename(path),
-        'clip%': round(100 * float(clip.sum()) / max(int(bright.sum()), 1), 1),
+        'clip%': round(100 * float((clip & bright).sum()) / max(int(bright.sum()), 1), 1),   # within the bright area: never over 100
         'white%': round(100 * float(white.mean()), 1),
         'crush%': round(100 * float((y <= 4).mean()), 1),
         'p1': int(np.percentile(y, 1)), 'p50': int(np.percentile(y, 50)), 'p99': int(np.percentile(y, 99)),
