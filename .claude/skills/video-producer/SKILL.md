@@ -205,8 +205,8 @@ In Remotion (see `apple-show-video`):
 - **Motion blur in the edit** (`@remotion/motion-blur` `CameraMotionBlur`): put only moving layers inside it. A static gradient inside it gets bands (it is stacked once per sample). Check gradients with `eq=contrast=4`.
 - Text: one font (OFL), safe zone, a blur or letter-spacing entrance, no counters or UI unless the brief asks for them.
 - **Brand colors stay pure.** Measure them on the final frames, do not trust the code:
-  - A white overlay on a brand color changes the color (55 % white on red reads as salmon). For a flash, lighten only the background, about 20–25 % for 3–4 frames, and keep text and logo out of it.
-  - A fade or a part-opacity layer on the end card mixes the logo with the color under it (a white logo at 91 % on red came out pink). Hold the end card and the logo at 100 % to the last frame. Check: the white logo pixels are 255, 255, 255.
+  - A white overlay on a saturated brand color turns it pastel (red becomes pink). For a flash, lighten only the background, about 20–25 % for 3–4 frames, and keep text and logo out of it.
+  - A logo or end card at less than 100 % opacity, or under a fade, takes on the color behind it. Hold the end card and the logo at 100 % to the last frame. Check: sample the logo pixels on the final frames; they match the colors of the logo file.
 - **Never scale a plate below 100 %.** A plate that is smaller than the frame shows its edges as a box. For a pull-back, render the plate with more margin (overscan), or move the camera in the render.
 - Audio: the master from `sound-designer` (`public/music.wav`). If a cut time changes in the edit, change `CUES` and render the sound again (4 s). Hits within 1 frame of the cut, true peak ≤ -1 dBTP, -14 LUFS ±1.
 

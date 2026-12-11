@@ -62,7 +62,7 @@ Write it once in `critique/brief.md` in the project and paste it into each promp
   ```sh
   python3 .claude/skills/video-critique/scripts/check_inputs.py critique/brief.md critique/audio.txt critique/audio.png critique/stills critique/cuts
   ```
-  A script that fails leaves an empty file or its error text. In Turkish Airlines round 3 the audio report held only a usage error (a wrong flag), so the sound critic had no report.
+  A script that fails leaves an empty file or its error text (for example, a wrong flag makes it print only its usage). A critic with no input still returns a confident report, so check before, not after.
 
 Before a full-edit round, send the cut to the user once and ask them to watch it **on their phone, at real size and speed, with sound**. Put their first reaction, word for word, in the brief. No agent can do this check.
 
@@ -89,10 +89,10 @@ Not reachable with these limits: <what, and which limit>
 
    | # | Defect | Where | Fixed in | Check |
    | --- | --- | --- | --- | --- |
-   | 1 | Routes draw backwards | 2–10 s | v2 | Frame 75: the London route touches IST, not London |
-   | 2 | Logo pink on the end card | 11–15 s | v3 | Logo pixels = 255, 255, 255 at frame 400 |
+   | 1 | <what was wrong, e.g. a line draws from the wrong end> | <shot, time> | <version> | <a frame to look at and what it must show> |
+   | 2 | <e.g. logo color changed on the end card> | <shot, time> | <version> | <a measurement and its target, e.g. logo pixels = the logo file colors> |
 
-   Before each round and each final, run every check on the new version. A failed check is a blocker and goes first in the next fix list. A later fix can undo an earlier one: in Turkish Airlines, the routes drew backwards again in v4, after the globe was rendered again.
+   Before each round and each final, run every check on the new version. A failed check is a blocker and goes first in the next fix list. A later fix can undo an earlier one, most often when a segment is rendered again from code or settings that changed for another fix.
 
 ## 7. When to stop
 

@@ -8,9 +8,8 @@ Each path must exist and must not be empty:
   and no error output (a Python traceback, an argparse usage error);
   an image: it opens and is larger than 16 x 16 px;
 - a folder: at least one file, and every file in it passes the file check.
-A script that fails leaves an empty file or its error text. In the Turkish Airlines round 3,
-analyze_audio.py got a wrong flag (--out; the flag is --png). The audio report held only the usage
-error, and the sound critic had no report.
+A script that fails leaves an empty file or its error text (a wrong flag prints only the usage).
+A critic with no input still returns a confident report, so check the inputs first.
 """
 import os
 import sys
