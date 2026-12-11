@@ -4,8 +4,11 @@
   python3 analyze_audio.py out/reel.mp4 --cues ... --json critique/audio.json
   python3 analyze_audio.py public/music.wav --stems sound/stems     # balance of the stems
 
---hits: strong sync points (an impact on a cut). Checked: an onset within 1 frame and a
-         loudness rise of 3 dB or more against the 0.5 s before.
+--hits: strong sync points (an impact on a cut). Checked: an onset within 1 frame, a
+         loudness rise of 3 dB or more against the 0.5 s before, and "Hit on phone": through a
+         300 Hz high-pass (a phone speaker) the hit is 3 dB or more over the loudest part of the
+         build (1.5 s before the breath), a WARN. A hit made of sub and bass passes the first
+         check and disappears on a phone.
 --cues:  soft marks (a whoosh, a swell, a cut with no hit). Drawn and measured, not failed.
 Prints a table with PASS / FAIL / INFO. The PNG (spectrogram, loudness curve, cues, onsets)
 is for the sound-designer critic, who cannot listen: it reads the picture and the numbers.
@@ -79,6 +82,9 @@ def analyze(x, sr, cues, hits, fps):
     sos = signal.butter(4, 250, "highpass", fs=sr, output="sos")
     phone = signal.sosfilt(sos, x, axis=0)
     r["phone_loudness_drop_db"] = round(r["lufs_integrated"] - meter.integrated_loudness(phone), 2)
+    # Hit on a phone: 300 Hz high-pass, hit max against the loudest 400 ms of the build
+    sos3 = signal.butter(4, 300, "highpass", fs=sr, output="sos")
+    t_ph, st_ph = short_term(signal.sosfilt(sos3, x, axis=0), sr)
 
     # First sound and silences
     rms_t, rms = short_term(x, sr, 0.1, 0.05)
@@ -115,10 +121,14 @@ def analyze(x, sr, cues, hits, fps):
         before = st[(t_st >= c - 0.85) & (t_st <= c - 0.25)]
         after = st[(t_st >= c + 0.2) & (t_st <= c + 0.7)]
         rise = (after.max() - before.mean()) if len(before) and len(after) else 0.0
+        build_ph = st_ph[(t_ph >= c - 2.0) & (t_ph <= c - 0.5)]
+        hit_ph = st_ph[(t_ph >= c) & (t_ph <= c + 0.7)]
+        phone_rise = (hit_ph.max() - build_ph.max()) if len(build_ph) and len(hit_ph) else 0.0
         cue_rows.append(dict(cue_s=c, kind=kind, nearest_onset_s=None if near is None else round(float(near), 3),
                              offset_ms=None if off is None else round(float(off), 1),
                              offset_frames=None if off is None else round(float(off / frame_ms), 2),
-                             loudness_rise_db=round(float(rise), 1), hole_s=hole_before(mono, sr, c)))
+                             loudness_rise_db=round(float(rise), 1), phone_rise_db=round(float(phone_rise), 1),
+                             hole_s=hole_before(mono, sr, c)))
     r["cues"] = cue_rows
     return r, (t_st, st, on)
 
@@ -165,6 +175,8 @@ def verdicts(r, target, tp_max):
         if c["kind"] == "hit":
             ok = c["offset_frames"] is not None and abs(c["offset_frames"]) <= 1.0 and c["loudness_rise_db"] >= 3
             add(f'Hit {c["cue_s"]} s', ok, val, "onset <= 1 frame, rise >= 3 dB")
+            add(f'Hit on phone {c["cue_s"]} s', c["phone_rise_db"] >= 3,
+                f'{c["phone_rise_db"]} dB over the build (300 Hz high-pass)', ">= 3 dB (bigger than the build on a phone: listen if WARN)", warn=True)
             add(f'Hole before {c["cue_s"]} s', c["hole_s"] < 0.15, f'{c["hole_s"]} s at -18 dB or lower',
                 "< 0.15 s (a dip, not a hole: listen if WARN)", warn=True)
         else:

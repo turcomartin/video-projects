@@ -62,7 +62,7 @@ Lessons (each one cost a test round):
 - **Hard edges make true-peak spikes.** A clip that starts at full level, or a gain that snaps back in 0 ms, makes an intersample peak 4-5 dB over the sample peak. The master then turns everything down. `place()` adds a 2 ms fade-in and `suck_out` a 4 ms release.
 - **Full-band noise (up to 24 kHz) also makes intersample peaks.** Band-limit noise in SFX (under about 9-12 kHz).
 - **A riser at full level hides the hit.** The analyzer showed -1.8 dB at the hit until the riser went down 6 dB and the breath went up to 0.25 s.
-- **A hit made of sub and bass disappears on a phone.** It can pass the full-range hit check and still be no louder than the build on a phone speaker, which plays almost nothing under 300 Hz. Check it: filter the mix with a 300 Hz high-pass and compare the hit with the loudest part of the build; aim for 3 dB or more (a target not yet confirmed by a listening test). Then play the build and the hit on a phone speaker, or ask the user to. Give the hit weight in 300 Hz–4 kHz too: a bright transient layer (a click, a crash, a bright stab), and less sub.
+- **A hit made of sub and bass disappears on a phone.** It can pass the full-range hit check and still be no louder than the build on a phone speaker, which plays almost nothing under 300 Hz. The analyzer warns about this (`Hit on phone`). It is a WARN, not a FAIL, because the 3 dB target is not yet confirmed by a listening test. On a WARN, play the build and the hit on a phone speaker, or ask the user to. Give the hit weight in 300 Hz–4 kHz too: a bright transient layer (a click, a crash, a bright stab), and less sub.
 - **A breath is a dip, not a hole.** A 0.3 s silent gap before a hit passed the hit check but sounded abrupt (the analyzer now warns: `Hole before`). Keep the notes running into the hit, overlap the pad across the cut, and lean in: `suck_out(music, t, 0.2, depth_db=7, fade=0.3)` (rise 3.4 dB, smooth). The analyzer compares the hit with the mean of the 0.5 s before it. Ask the user to listen to the 0.5 s around each hit.
 
 ## 5. Measure (every render)
@@ -85,6 +85,7 @@ python3 $A projects/<name>/out/reel.mp4 --hits 10 --cues ...     # the final vid
 | Presence + air | ≥ 2 % | The mix is muffled: a high shelf on the lead, a brighter instrument |
 | First sound | ≤ 0.5 s | Feeds are scrolled: start on frame 1-15 |
 | Each hit | Onset ≤ 1 frame from the cue, rise ≥ 3 dB | Move the clip. More breath, a quieter build, `soft_clip` the SFX. |
+| Hit on phone (WARN) | Through a 300 Hz high-pass, the hit is ≥ 3 dB over the loudest 400 ms of the build (2.0–0.5 s before) | The hit lives in the sub. Brighten it: a brighter impact, brass or a crash, and less sub drop. |
 | Hole before each hit (WARN) | Under 0.15 s at 18 dB or more below the second before | Not always wrong: listen. If abrupt, keep notes running and use a gentle `suck_out` (section 4). |
 | Stem balance | The main music stems near the SFX RMS | `MUSIC_DB`, `level_db`, SFX gains |
 
