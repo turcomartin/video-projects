@@ -1,12 +1,12 @@
 # projects/rosenthaler-grill/out/reel.mp4  (15.019 s, 48000 Hz)
-Integrated loudness       PASS  -14.12 LUFS   [target -14.0 +/-1]
-True peak                 FAIL  -0.92 dBTP   [target <= -1.0]
+Integrated loudness       PASS  -14.14 LUFS   [target -14.0 +/-1]
+True peak                 PASS  -1.4 dBTP   [target <= -1.0]
 Clipped samples           PASS  0   [target 0]
-DC offset                 PASS  0.00088   [target < 0.005]
-Loudness range            PASS  6.38 LU   [target 3-15 (has dynamics, not a wall)]
-Stereo correlation        PASS  0.868   [target > 0.2 (mono safe)]
-Mono loudness drop        PASS  0.48 dB   [target < 3]
-Phone loudness drop       PASS  2.09 dB   [target < 6 (audible on a phone)]
+DC offset                 PASS  0.00087   [target < 0.005]
+Loudness range            PASS  6.37 LU   [target 3-15 (has dynamics, not a wall)]
+Stereo correlation        PASS  0.867   [target > 0.2 (mono safe)]
+Mono loudness drop        PASS  0.49 dB   [target < 3]
+Phone loudness drop       PASS  2.1 dB   [target < 6 (audible on a phone)]
 Low end share (sub+bass)  PASS  60.0 %   [target <= 70 %]
 Presence + air share      PASS  7.6 %   [target >= 2 % (not muffled)]
 First sound               PASS  0.05 s   [target <= 0.5 s (feeds are scrolled)]
@@ -22,14 +22,14 @@ Cue 2.0 s                 INFO  onset 5.3 ms (0.16 fr), rise 13.8 dB   [target s
 Cue 4.5 s                 INFO  onset 12.0 ms (0.36 fr), rise 2.4 dB   [target soft mark: listen in context]
 Cue 6.5 s                 INFO  onset 6.7 ms (0.2 fr), rise 2.1 dB   [target soft mark: listen in context]
 Cue 8.5 s                 INFO  onset 12.0 ms (0.36 fr), rise 3.1 dB   [target soft mark: listen in context]
-Hit 10.0 s                PASS  onset 16.0 ms (0.48 fr), rise 5.6 dB   [target onset <= 1 frame, rise >= 3 dB]
-Hit on phone 10.0 s       PASS  4.0 dB over the build (300 Hz high-pass)   [target >= 3 dB (bigger than the build on a phone: listen if WARN)]
+Hit 10.0 s                PASS  onset 16.0 ms (0.48 fr), rise 5.5 dB   [target onset <= 1 frame, rise >= 3 dB]
+Hit on phone 10.0 s       PASS  3.8 dB over the build (300 Hz high-pass)   [target >= 3 dB (bigger than the build on a phone: listen if WARN)]
 Hole before 10.0 s        PASS  0.0 s at -18 dB or lower   [target < 0.15 s (a dip, not a hole: listen if WARN)]
-Cue 10.0 s                INFO  onset 16.0 ms (0.48 fr), rise 5.6 dB   [target soft mark: listen in context]
+Cue 10.0 s                INFO  onset 16.0 ms (0.48 fr), rise 5.5 dB   [target soft mark: listen in context]
 Hit 13.0 s                PASS  onset 13.3 ms (0.4 fr), rise 4.2 dB   [target onset <= 1 frame, rise >= 3 dB]
 Hit on phone 13.0 s       PASS  8.6 dB over the build (300 Hz high-pass)   [target >= 3 dB (bigger than the build on a phone: listen if WARN)]
 Hole before 13.0 s        PASS  0.0 s at -18 dB or lower   [target < 0.15 s (a dip, not a hole: listen if WARN)]
 Cue 13.0 s                INFO  onset 13.3 ms (0.4 fr), rise 4.2 dB   [target soft mark: listen in context]
-Band energy %: {'sub': 19.7, 'bass': 40.3, 'low-mid': 32.4, 'presence': 5.9, 'air': 1.7}
+Band energy %: {'sub': 19.7, 'bass': 40.3, 'low-mid': 32.3, 'presence': 5.9, 'air': 1.7}
 png: projects/rosenthaler-grill/critique/audio.png
-1 FAIL
+0 FAIL

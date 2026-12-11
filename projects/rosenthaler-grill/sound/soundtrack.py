@@ -178,7 +178,7 @@ for k in HITS:
     suck_out(music, CUES[k], 0.18, depth_db=7, fade=0.25)
 for c in ("adana", "pizza", "fair"):
     suck_out(music, CUES[c], 0.15, depth_db=8, fade=0.2)
-mix = master(music + sfx_wet, lufs=-14.0, tp=-1.0)
+mix = master(music + sfx_wet, lufs=-14.0, tp=-1.5)   # headroom: the AAC encode adds about 0.3 dB
 nf = int(0.5 * SR); mix[-nf:] *= np.linspace(1, 0, nf)[:, None]
 
 for name, x in music_stems.items():

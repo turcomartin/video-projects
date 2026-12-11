@@ -1,4 +1,4 @@
-# Critique brief — Rosenthaler Grill reel v2
+# Critique brief — Rosenthaler Grill reel v3
 
 ## Director's card (user-approved, word for word)
 IDEA: Real döner, fair price — honest food, freshly cut, at a price that still makes sense in Berlin.

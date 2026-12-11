@@ -163,10 +163,10 @@ const Sign: React.FC = () => {
       {/* other shops' signs (y 1150-1350) go soft and dark: our sign is the only readable one */}
       <div
         style={{
-          position: 'absolute', left: 0, right: 0, top: 1080, height: 360,
-          backdropFilter: 'blur(14px) brightness(0.6)',
-          WebkitMaskImage: 'linear-gradient(180deg, transparent, #000 25%, #000 75%, transparent)',
-          maskImage: 'linear-gradient(180deg, transparent, #000 25%, #000 75%, transparent)',
+          position: 'absolute', left: 0, right: 0, top: 960, height: 620,
+          backdropFilter: 'blur(10px) brightness(0.7)',
+          WebkitMaskImage: 'linear-gradient(180deg, transparent, #000 35%, #000 65%, transparent)',
+          maskImage: 'linear-gradient(180deg, transparent, #000 35%, #000 65%, transparent)',
         }}
       />
       {/* red spill of the sign on the street and facades */}
@@ -256,7 +256,7 @@ const Adana: React.FC = () => {
           style={{
             width: 1060,
             transform: `translateX(${w * 900}px) rotate(${rot}deg) scale(${1 + f * 0.0012})`,
-            filter: `${GRADE.food} blur(${w * 14}px) drop-shadow(0 40px 50px rgba(0,0,0,0.8))`,
+            filter: `${GRADE.food} saturate(1.12) blur(${w * 14}px) drop-shadow(0 40px 50px rgba(0,0,0,0.8))`,
           }}
         />
       </AbsoluteFill>
@@ -280,7 +280,7 @@ const Pizza: React.FC = () => {
           style={{
             width: 1000,
             transform: `scale(${1.6 - 0.6 * z + f * 0.001}) rotate(${f * 0.35}deg)`,
-            filter: `${GRADE.food} blur(${(1 - z) * 20}px) drop-shadow(0 40px 50px rgba(0,0,0,0.8))`,
+            filter: `${GRADE.food} saturate(1.12) blur(${(1 - z) * 20}px) drop-shadow(0 40px 50px rgba(0,0,0,0.8))`,
             opacity: Math.min(1, z * 2),
           }}
         />
@@ -318,7 +318,7 @@ const Fair: React.FC = () => {
   const f = useCurrentFrame();
   return (
     <AbsoluteFill style={{ background: '#000' }}>
-      <Plate src="img/doner.jpg" scale={1.25 + f * 0.002} filter="brightness(0.45) contrast(1.3) saturate(0.7)" blur={8} />
+      <Plate src="img/doner.jpg" scale={1.25 + f * 0.002} filter="brightness(0.6) contrast(1.2) saturate(0.85)" blur={6} />
       <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', textAlign: 'center', top: -60 }}>
         <Slam at={1} color={C.ink}>Echter</Slam>
         <Slam at={1} color={C.ink}>Döner.</Slam>
@@ -339,8 +339,8 @@ const Reviews: React.FC = () => {
   const h = interpolate(f, [58, 64], [0, 1], { ...clamp, easing: easeOut });
   return (
     <AbsoluteFill style={{ background: '#000' }}>
-      <Plate src="img/doner.jpg" scale={1.15 + f * 0.0015} filter="brightness(0.5) contrast(1.2) saturate(0.7)" blur={10} y={-120} />
-      <AbsoluteFill style={{ background: 'rgba(0,0,0,0.25)' }} />
+      <Plate src="img/street.jpg" scale={1.15 + f * 0.0007} filter="brightness(0.8) contrast(1.15) saturate(0.8)" blur={8} origin="80% 30%" />
+      <AbsoluteFill style={{ background: 'rgba(0,0,0,0.3)' }} />
       <AbsoluteFill style={{ alignItems: 'center', top: 470, textAlign: 'center' }}>
         <div
           style={{
@@ -384,7 +384,7 @@ const Reviews: React.FC = () => {
         >
           „Top Preis, Top Döner.“
         </div>
-        <div style={{ fontFamily: F.text, fontSize: 34, fontWeight: 500, color: '#cfc6c2', opacity: q, marginTop: 14 }}>
+        <div style={{ fontFamily: F.text, fontSize: 42, fontWeight: 600, color: '#e6deda', opacity: q, marginTop: 14 }}>
           — Gast auf Google
         </div>
         <div
@@ -414,7 +414,7 @@ const Welcome: React.FC = () => {
   const warm = interpolate(f, [0, 12], [0, 1], { ...clamp, easing: easeOut });
   const logo = interpolate(f, [0, 10], [0, 1], { ...clamp, easing: easeOut });
   const t1 = interpolate(f, [6, 16], [0, 1], { ...clamp, easing: easeOut });
-  const t2 = interpolate(f, [12, 22], [0, 1], { ...clamp, easing: easeOut });
+  const t2 = interpolate(f, [9, 17], [0, 1], { ...clamp, easing: easeOut });
   return (
     <AbsoluteFill style={{ background: '#000' }}>
       <Plate src="img/street.jpg" scale={1.12 + f * 0.0008} filter={GRADE.warm} blur={6} origin="60% 30%" />
@@ -466,9 +466,9 @@ const Welcome: React.FC = () => {
         <div
           style={{
             fontFamily: F.text,
-            fontWeight: 500,
-            fontSize: 36,
-            letterSpacing: '0.2em',
+            fontWeight: 600,
+            fontSize: 42,
+            letterSpacing: '0.14em',
             color: C.cream,
             marginTop: 14,
             opacity: t2,
@@ -497,7 +497,7 @@ const Flash: React.FC<{ at: number; color: string; peak?: number }> = ({ at, col
 const Leak: React.FC<{ at: number }> = ({ at }) => {
   const f = useCurrentFrame();
   const x = interpolate(f, [at - 6, at + 10], [-60, 160], clamp);
-  const o = interpolate(f, [at - 6, at, at + 10], [0, 0.85, 0], clamp);
+  const o = interpolate(f, [at - 8, at - 1, at + 6], [0, 0.7, 0], clamp);
   if (o <= 0) return null;
   return (
     <AbsoluteFill
@@ -531,7 +531,6 @@ export const Reel: React.FC = () => (
       </Sequence>
     ))}
     <Flash at={T.doner} color={C.red} peak={0.3} />
-    <Flash at={T.reviews} color={C.red} peak={0.2} />
     <Leak at={T.welcome} />
     <FilmLook />
     <Audio src={staticFile('music.wav')} />

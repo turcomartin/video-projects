@@ -41,6 +41,12 @@ npm install && npx remotion render src/index.ts Reel out/reel.mp4 --browser-exec
 | Round | Version | Creative dir. | Continuity | Colorist | Brand | Sound | Scroll viewer | Ceiling |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | v1 | 7 | 7 | 6 | 7 | 7 | 7 | 8–8.5 |
+| 2 | v2 | 6.5 | – | 7 | – | – | 7 | 8–8.5 |
 
 Round 1 fixes done in v2: neon notches, shop signs + police car hidden, sign readable from frame 0, döner black band + night grade, no empty first frames, reviews on the döner photo (brighter), quote/24h on the beats, bigger logo, amber warm end, food backgrounds lifted, stronger sign hit, accents on the food cuts, quieter end drums, less bass.
 Not done (open): real Rosenthaler Platz footage (asset), knife/cutting action (asset), count-up on 2.281 (the brief says no counters).
+
+Round 2 fixes done in v3: feathered blur band, brighter food/street behind the claim and the reviews, bigger small text, longer end-card hold, no pink flash at 10 s, light leak off the logo, +12 % saturation on the cutouts, master at -1.5 dBTP (the AAC encode had pushed v2 to -0.92 dBTP).
+Not done: one red for tags and logo (colorist wants logo crimson; brand critic accepts site red #F84343 — kept the site red).
+
+Final: `docs/rosenthaler-grill.mp4`.
