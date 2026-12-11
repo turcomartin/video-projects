@@ -1,10 +1,10 @@
-# Making of: you direct, Claude crafts
+# Idea to video: you direct, Claude crafts
 
-One 90 s vertical film (1080 × 1920, 30 fps) about how we built this AI video workflow, from the first reel (5 Dec) to the asset catalog (PR #11, 11 Dec).
+One 90 s vertical film (1080 × 1920, 30 fps). It shows how anyone can go from an idea to a finished video with this workflow, in 8 steps. The example is this film itself: every screen is a real step of making it.
 
-- Director's card: [DIRECTOR.md](DIRECTOR.md), approved 2026-12-11. Gate: `python3 .claude/skills/video-producer/scripts/check_director_card.py projects/making-of-series/DIRECTOR.md` gives PASS.
-- Storyboard page: `docs/series/index.html`.
-- Status: **previz v1** (half size, temp track). Next: your notes on direction, then detail.
+- Director's card: [DIRECTOR.md](DIRECTOR.md), v2 approved 2026-12-11 ("I approve the new card"). v1 (our build history) was replaced after the previz v1 note: "I want to show how someone else can go from an idea to a video". Gate: `python3 .claude/skills/video-producer/scripts/check_director_card.py projects/making-of-series/DIRECTOR.md` gives PASS.
+- Storyboard page (v1 plan): `docs/series/index.html`.
+- Status: **previz v2** (half size, temp track). Next: your notes on direction, then detail, then critique round 1.
 
 ## Method choice
 
@@ -20,29 +20,29 @@ Choice: **Remotion comp only**. Ceiling about 8–8.5, about 5 min per fix, so 3
 
 ## Structure (ARC)
 
-120 BPM: 1 beat = 0.5 s = 15 frames. 1 chapter = 10 s = 20 beats.
+120 BPM: 1 beat = 0.5 s = 15 frames. 1 step = 9 s = 18 beats.
 
-Each chapter has the same 3 parts:
-- **Problem** (2 s): one line, big type.
-- **You direct / Claude crafts** (5 s): left chip "You" with the decision, then "Claude" with what it made, on a real frame or real output.
-- **Proof** (3 s): one number lands (hit), and the new skill joins the skill list at the top of the frame (the IMAGE).
+Each step has the same parts: title and the dot moves on the step map (0 s), **You** (1.5 s), **Claude** and the real screen (3 s), proof number lands (6 s).
 
 ## Shot list
 
-| ID | Time | Story beat | Picture (source) | Transition | Music | SFX | Feeling |
+| ID | Time | Step | Skill | Real screen (source) | Proof | Music | SFX |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| open | 0–5 s | Problem: "A film needs a director, a 3D artist, a sound designer and a critic. I had one prompt." | Role words stack fast, light sweep across them | Content at frame 0 | Pulse starts, motif first phrase | Clicks per word; breath 4.8 s, hit at 5 s | Problem |
-| c1 | 5–15 s | First reel from the site | Site screenshot → reel frame (`portfolio-reel/docs/preview.jpg`) | Light sweep | Motif, piano | Whoosh on cut; tick when `apple-show-video` joins the list (13 s) | Fix → proof |
-| c2 | 15–25 s | Real glass in 3D | Bottle film, **sped up and blurred, no logo**; 300 frames counter; `scene.py` lines | Whip pan | Pulse adds hi-hat | Whoosh; hit on "300" (22 s) | Fix → proof |
-| c3 | 25–35 s | The logo lost its holes → a rule | Rule text "keep the holes" from `logo-write-on/SKILL.md`; skill file opens | Wipe up | Same | Tick ×2: `logo-write-on`, `blender-3d-shot` (33 s) | Fix → proof |
-| c4 | 35–45 s | Too bright, measured | Real `qc_frames.py` output, the "20.3 %" line highlights; blurred box frame | Zoom from blur | Bass enters | Hit on "20.3 %" (42 s); tick `video-producer` | Fix → proof |
-| c5 | 45–55 s | What is the film about? | **This film's own Director's card**, the gate prints PASS; 8 critic names fan out | Iris | Strings pad | Tick ×2: `video-critique`, `sound-designer` (53 s) | Fix → proof |
-| c6 | 55–65 s | 3D is not always better | Lollipop v1 (3D, 5/10) vs v2 (stills) split screen; "1.5 h → 12 min" | Split wipe | Pulse doubles | Hit on "12 min" (62 s) | Fix → proof |
-| c7 | 65–75 s | Do not build twice | `ASSETS.md` scrolls, `check_assets.py --fetch` prints PASS, "11 assets" | Flash on background only | Build (riser 72.5–74.75 s) | Tick `asset-library` (73 s); breath 74.8 s | Fix → proof |
-| proof | 75–85 s | Everything at once (IMAGE) | Full skill list (7), wall of real PASS checks, before/after mosaic of all 8 films (brand films blurred) | Hit at 75 s | Full band, motif high | Hit at 75 s; 8 small clicks as tiles land | Proof |
-| end | 85–90 s | End card | "You direct. Claude crafts." + skill count, 100 % opacity to the last frame | Slow push-in | Held chord | Shimmer, fade 0.5 s | Serious tool |
+| idea | 0–4 s | The idea | – | The user's first message (quote) | – | Pad, motif | Clicks at 0.2, 1.4, 2.6; riser; hit at 4 s |
+| s1 | 4–13 s | Director's card | video-producer | `DIRECTOR.md` lines + gate output (`evidence/director_card.txt`) | PASS | Motif | Hit at 4; ticks 5.5, 7; land 10 |
+| s2 | 13–22 s | Method | asset-library | Method table (this README) | 5 min per fix | Hi-hats in | Whoosh 13; land 19 |
+| s3 | 22–31 s | Shot list + sound | sound-designer | `evidence/audio_v2.txt` | 0 FAIL | Same | Whoosh 22; land 28 |
+| s4 | 31–40 s | Previz | apple-show-video | Previz v1 contact sheet + the user's real note | 1 note | Bass every beat | Whoosh 31; land 37 |
+| s5 | 40–49 s | Render | video-producer | `evidence/ffprobe_previz.txt` + render time (2 m 6.7 s) | 2 min | Strings in | Whoosh 40; land 46 |
+| s6 | 49–58 s | Measure | video-producer | `evidence/qc_previz.txt` | 0.1 % white | Claps, pulse doubles | Whoosh 49; land 55 |
+| s7 | 58–67 s | Critique | video-critique | 8 roles (`video-critique/SKILL.md`); final: round 1 result | 8 critics | Same | Whoosh 58; land 64 |
+| s8 | 67–76 s | Deliver | asset-library | `evidence/check_assets.txt`; final: delivery checks of this film | PASS | Build, riser | Whoosh 67; land 73 |
+| film | 76–86 s | The film plays | – | Previz v1 at 9× speed, label "You are watching v2" | – | Full band, motif high | Hit at 76 |
+| end | 86–90 s | End card | – | "Idea to video. You direct. Claude crafts." | – | Held chord | Shimmer, fade 0.5 s |
 
-Safe zone (9:16): x 60–960, y 220–1500. Captions sit there; the skill list sits at y 220–330.
+The step map (IMAGE) stays at the top (y 280–340) from 4 s to 86 s.
+
+Second pass (final): steps 7 and 8 get this film's own critique round and delivery checks, so their screens are real for the version you see.
 
 ## Look
 
@@ -52,7 +52,7 @@ Safe zone (9:16): x 60–960, y 220–1500. Captions sit there; the skill list s
 
 ## Never
 
-No fake screens, no "AI does it all" (every chapter shows the person's decision first), no AI voice clichés, no brand logos (brand films only sped up and blurred).
+No fake screens, no "AI does it all" (every step shows the person's decision first), no AI voice clichés, no brand logos (v2 shows no brand film).
 
 ## Files and commands
 
@@ -64,9 +64,9 @@ npx remotion render src/index.ts Film out/previz.mp4 --scale=0.5 --browser-execu
 ```
 
 - `src/theme.ts`: times (must match `sound/soundtrack.py`), colours, fonts.
-- `src/data.ts`: every chapter's text, media and numbers. Each line comes from a PR, a skill file or `evidence/`.
-- `src/Film.tsx`: open, chapters, proof, end card, skill list.
-- `public/media/`: frames and clips from each film's branch. Brand films (bottle, donut box, airline) and the lifestyle reel (creator's images) are sped up and blurred (gaussian sigma 40 on the clip, plus 14 px in the mosaic). `raw/` (gitignored) holds the sources.
+- `src/data.ts`: every step's text, screen and number. Each line comes from the user's words, the card, this README or `evidence/`.
+- `src/Film.tsx`: idea, 8 steps, step map, the film plays, end card.
+- `public/media/`: `previz-v1-fast.mp4` (previz v1 at 9× speed; its brand films are blurred, gaussian sigma 40) and `previz-v1-contact.png` (its contact sheet).
 - `evidence/`: real output of `check_director_card.py`, `qc_frames.py` and `check_assets.py --fetch`. On screen, the qc lines show only the clip and p99 columns (the other columns are cut for phone size); the values are unchanged.
 
 ## Sound (temp track)
@@ -75,14 +75,13 @@ npx remotion render src/index.ts Film out/previz.mp4 --scale=0.5 --browser-execu
 
 | Cue | Time (s) |
 | --- | --- |
-| Hits | 5, 75 |
-| Whoosh on cuts | 15, 25, 35, 45, 55, 65, 85 |
-| Proof number lands (soft impact) | 12, 22, 32, 42, 52, 62, 72 |
-| Skill joins the list (tick) | 13, 33, 33.5, 43, 53, 53.5, 73 |
-| Mosaic tiles (clicks) | 79–82.5, every 0.5 |
-| End shimmer | 85 |
+| Hits | 4, 76 |
+| Whoosh on cuts | 13, 22, 31, 40, 49, 58, 67, 86 |
+| Proof number lands (soft impact) | 10, 19, 28, 37, 46, 55, 64, 73 |
+| You / Claude chips (tick) | step + 1.5, step + 3 |
+| End shimmer | 86 |
 
-`analyze_audio.py` on `public/music.wav`: 0 FAIL. -14.4 LUFS, -1.17 dBTP, both hits within 1 frame. 1 WARN: the 5 s hit is 2.5 dB over the build on a phone speaker (target 3 dB): listen on a phone.
+`analyze_audio.py` on `public/music.wav` (v2): 0 FAIL, 0 WARN. -14.5 LUFS, -1.68 dBTP (master at -1.5 so the AAC encode stays under -1), both hits within 1 frame, both hits 3.5 dB or more over the build on a phone.
 
 ## Open items
 

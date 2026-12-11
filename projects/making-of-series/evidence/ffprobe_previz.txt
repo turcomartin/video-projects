@@ -1,0 +1,4 @@
+$ ffprobe previz.mp4
+stream|codec_name=h264|width=540|height=960|nb_frames=2700|
+stream|codec_name=aac|nb_frames=4221
+format|duration=90.005000

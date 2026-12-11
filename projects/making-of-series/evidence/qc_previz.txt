@@ -1,0 +1,7 @@
+$ python3 qc_frames.py previz.mp4 --every 450
+    previz.mp4 frame00000.png  clip   0.0%  white  0.0%  crush   0.0%  p1/p50/p99   5/  6/ 18  sat 0.69
+    previz.mp4 frame00450.png  clip  14.7%  white  0.1%  crush   0.9%  p1/p50/p99   4/  6/229  sat 0.56
+    previz.mp4 frame00900.png  clip  18.0%  white  0.1%  crush   1.5%  p1/p50/p99   3/  8/222  sat 0.47
+    previz.mp4 frame01350.png  clip  18.3%  white  0.1%  crush   0.9%  p1/p50/p99   4/  6/233  sat 0.57
+    previz.mp4 frame01800.png  clip  15.1%  white  0.1%  crush   1.2%  p1/p50/p99   3/  8/223  sat 0.60
+    previz.mp4 frame02250.png  clip   7.8%  white  0.0%  crush   0.1%  p1/p50/p99   5/  6/ 40  sat 0.65

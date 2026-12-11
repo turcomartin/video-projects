@@ -2,8 +2,8 @@ import React from 'react';
 import {
   AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame,
 } from 'remotion';
-import { CHAPTERS, Chapter, MOSAIC, Media, PASS_WALL, SKILLS } from './data';
-import { C, CHLEN, END, FONT, MONO, PART, PROOF, chStart, easeOut, sec } from './theme';
+import { IDEA_QUOTE, STEPS, Screen, Step } from './data';
+import { C, END, FILM, FONT, MONO, PART, STEP0, STEPLEN, easeInOut, easeOut, sec, stepStart } from './theme';
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
@@ -15,22 +15,19 @@ const fontFace = `
 }`;
 
 /** Blur-to-sharp entrance (keynote look). `at` is a frame in the parent sequence. */
-const In: React.FC<{ at: number; out?: number; style?: React.CSSProperties; children: React.ReactNode }> = ({
-  at, out, style, children,
-}) => {
+const In: React.FC<{ at: number; style?: React.CSSProperties; children: React.ReactNode }> = ({ at, style, children }) => {
   const f = useCurrentFrame();
   const p = interpolate(f, [at, at + 14], [0, 1], { ...clamp, easing: easeOut });
-  const q = out === undefined ? 0 : interpolate(f, [out, out + 8], [0, 1], clamp);
   return (
     <div style={{
-      opacity: p * (1 - q), filter: `blur(${(1 - p) * 14 + q * 10}px)`,
+      opacity: p, filter: `blur(${(1 - p) * 14}px)`,
       transform: `translateY(${(1 - p) * 30}px) scale(${1.04 - 0.04 * p})`, ...style,
     }}>{children}</div>
   );
 };
 
 const txt = (size: number, weight = 500, color: string = C.ink): React.CSSProperties => ({
-  fontFamily: FONT, fontSize: size, fontWeight: weight, color, letterSpacing: '-0.03em', lineHeight: 1.08,
+  fontFamily: FONT, fontSize: size, fontWeight: weight, color, letterSpacing: '-0.03em', lineHeight: 1.1,
 });
 
 /** Light line that sweeps across the frame. */
@@ -48,57 +45,64 @@ const Sweep: React.FC<{ at: number }> = ({ at }) => {
   );
 };
 
-/** Persistent skill list (the IMAGE line): each skill lights up when its chapter's tick plays. */
-const skillTimes = (): Record<string, number> => {
-  const t: Record<string, number> = {};
-  CHAPTERS.forEach((c, i) => c.skills.forEach((s, k) => { t[s] = sec(chStart(i) + 8 + k * 0.5); }));
-  return t;
-};
-const ST = skillTimes();
+/** The IMAGE line: 8 stations, a dot moves to the next station at each step. */
+const MAP_L = 110, MAP_R = 970, MAP_Y = 300;
+const sx = (i: number) => MAP_L + ((MAP_R - MAP_L) * i) / (STEPS.length - 1);
 
-const SkillBar: React.FC = () => {
+const StepMap: React.FC = () => {
   const f = useCurrentFrame();
-  const n = SKILLS.filter((s) => f >= ST[s]).length;
-  const show = interpolate(f, [sec(4.6), sec(5.2)], [0, 1], clamp);
+  const show = interpolate(f, [sec(STEP0 - 0.6), sec(STEP0)], [0, 1], clamp);
+  // position of the moving dot, in stations (0..7); it travels in the first 0.6 s of each step
+  let pos = 0;
+  STEPS.forEach((_, i) => {
+    if (i === 0) return;
+    pos += interpolate(f, [sec(stepStart(i)), sec(stepStart(i) + 0.6)], [0, 1], { ...clamp, easing: easeInOut });
+  });
+  const allDone = interpolate(f, [sec(FILM), sec(FILM + 0.5)], [0, 1], clamp);
+  const x = sx(0) + ((sx(1) - sx(0)) * pos);
   return (
-    <div style={{ position: 'absolute', top: 230, left: 60, right: 60, opacity: show }}>
-      <div style={{ ...txt(26, 500, C.muted), marginBottom: 14 }}>
-        Skills <span style={{ color: C.ink }}>{n}</span> / 7
-      </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-        {SKILLS.map((s) => {
-          const p = interpolate(f, [ST[s], ST[s] + 10], [0, 1], { ...clamp, easing: easeOut });
-          const flash = interpolate(f, [ST[s], ST[s] + 20], [1, 0], clamp);
-          return (
-            <div key={s} style={{
-              ...txt(24, 500, p > 0.5 ? C.ink : '#3a4253'), fontFamily: MONO, letterSpacing: 0,
-              padding: '8px 14px', borderRadius: 999,
-              border: `2px solid ${p > 0.5 ? C.blue : '#1b1f27'}`,
-              background: `rgba(78,112,255,${0.12 * p + 0.5 * flash * p})`,
-              transform: `scale(${1 + 0.08 * flash * p})`,
-            }}>{s}</div>
-          );
-        })}
-      </div>
+    <div style={{ position: 'absolute', inset: 0, opacity: show }}>
+      <div style={{ position: 'absolute', top: MAP_Y - 3, left: MAP_L, width: MAP_R - MAP_L, height: 6, background: C.line, borderRadius: 3 }} />
+      <div style={{ position: 'absolute', top: MAP_Y - 3, left: MAP_L, width: x - MAP_L, height: 6, background: C.blue, borderRadius: 3 }} />
+      {STEPS.map((s, i) => {
+        const reached = pos >= i - 0.02;
+        const current = Math.round(pos) === i && allDone < 0.5;
+        return (
+          <React.Fragment key={s.station}>
+            <div style={{
+              position: 'absolute', left: sx(i) - 13, top: MAP_Y - 13, width: 26, height: 26, borderRadius: 13,
+              background: reached ? C.blue : C.midnight, border: `4px solid ${reached ? C.blue : C.line}`,
+            }} />
+            <div style={{
+              ...txt(24, current ? 600 : 500, current ? C.ink : reached ? C.muted : '#4a5263'), letterSpacing: 0,
+              position: 'absolute', top: MAP_Y + 28, left: sx(i) - 70, width: 140, textAlign: 'center',
+            }}>{s.station}</div>
+          </React.Fragment>
+        );
+      })}
+      <div style={{
+        position: 'absolute', left: x - 22, top: MAP_Y - 22, width: 44, height: 44, borderRadius: 22,
+        background: C.orange, boxShadow: `0 0 40px ${C.orange}`, opacity: 1 - allDone,
+      }} />
     </div>
   );
 };
 
-/** One line of output, as printed. */
-const Term: React.FC<{ lines: string[]; hi?: number; at: number }> = ({ lines, hi, at }) => {
+const Term: React.FC<{ lines: string[]; hi?: number[]; at: number }> = ({ lines, hi = [], at }) => {
   const f = useCurrentFrame();
   return (
     <div style={{
-      background: 'rgba(12,14,18,0.92)', border: `2px solid ${C.line}`, borderRadius: 22, padding: '28px 30px',
-      fontFamily: MONO, fontSize: 27, lineHeight: 1.5, color: C.muted,
+      background: '#0c0e12', border: `2px solid ${C.line}`, borderRadius: 22, padding: '30px 32px',
+      fontFamily: MONO, fontSize: 28, lineHeight: 1.55, color: C.muted,
     }}>
       {lines.map((l, i) => {
-        const t = at + i * 8;
-        const o = interpolate(f, [t, t + 4], [0, 1], clamp);
-        const isHi = i === hi && f > t + 6;
+        const t = at + i * 7;
+        const isHi = hi.includes(i) && f > t + 8;
+        const pass = /PASS|0 FAIL/.test(l);
         return (
           <div key={i} style={{
-            opacity: o, whiteSpace: 'pre', color: i === 0 ? C.orange : isHi ? C.ink : C.muted,
+            opacity: interpolate(f, [t, t + 4], [0, 1], clamp), whiteSpace: 'pre', minHeight: '1.55em',
+            color: i === 0 ? C.orange : isHi ? C.ink : C.muted, fontWeight: pass && isHi ? 700 : 400,
             background: isHi ? 'rgba(78,112,255,0.35)' : 'transparent', borderRadius: 6,
           }}>{l}</div>
         );
@@ -107,155 +111,126 @@ const Term: React.FC<{ lines: string[]; hi?: number; at: number }> = ({ lines, h
   );
 };
 
-const MediaBox: React.FC<{ m: Media; at: number }> = ({ m, at }) => {
+const BOX: React.CSSProperties = {
+  position: 'relative', width: 960, height: 600, borderRadius: 36, overflow: 'hidden',
+  border: `2px solid ${C.line}`, background: '#0c0e12',
+};
+
+const ScreenBox: React.FC<{ s: Screen; at: number }> = ({ s, at }) => {
   const f = useCurrentFrame();
-  const zoom = interpolate(f, [0, sec(CHLEN)], [1.0, 1.08]);
-  const box: React.CSSProperties = {
-    position: 'relative', width: 960, height: 560, borderRadius: 36, overflow: 'hidden',
-    border: `2px solid ${C.line}`, background: C.panel, margin: '0 auto',
-  };
-  const fill: React.CSSProperties = { width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${zoom})` };
-  if (m.kind === 'img') return <div style={box}><Img src={staticFile(m.src)} style={fill} /></div>;
-  if (m.kind === 'video') {
-    return <div style={box}><OffthreadVideo src={staticFile(m.src)} muted style={fill} /></div>;
+  if (s.kind === 'term') {
+    return <div style={{ ...BOX, display: 'flex', alignItems: 'center', padding: 28 }}><div style={{ width: '100%' }}><Term lines={s.lines} hi={s.hi} at={at} /></div></div>;
   }
-  if (m.kind === 'split') {
-    const wipe = interpolate(f, [at + 20, at + 50], [100, 50], { ...clamp, easing: easeOut });
+  if (s.kind === 'table') {
     return (
-      <div style={box}>
-        <OffthreadVideo src={staticFile(m.a)} muted style={{ ...fill, position: 'absolute' }} />
-        <div style={{ position: 'absolute', inset: 0, clipPath: `inset(0 0 0 ${wipe}%)` }}>
-          <OffthreadVideo src={staticFile(m.b)} muted style={fill} />
+      <div style={{ ...BOX, padding: '50px 48px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr 1fr', rowGap: 6 }}>
+          {s.head.map((h) => <div key={h} style={{ ...txt(28, 500, C.muted), paddingBottom: 16, borderBottom: `2px solid ${C.line}` }}>{h}</div>)}
+          {s.rows.map((r, i) => r.map((c, k) => {
+            const on = i === s.hi && f > at + 40;
+            return (
+              <In key={`${i}-${k}`} at={at + 8 + i * 8}>
+                <div style={{
+                  ...txt(38, on ? 600 : 400, on ? C.ink : C.muted), padding: '26px 0', borderBottom: `2px solid ${C.line}`,
+                  background: on ? 'rgba(78,112,255,0.25)' : 'transparent', paddingLeft: k === 0 ? 12 : 0,
+                }}>{c}</div>
+              </In>
+            );
+          }))}
         </div>
-        <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${wipe}%`, width: 4, background: C.ink }} />
-        <div style={{ ...txt(24, 600), position: 'absolute', bottom: 22, left: 18, padding: '6px 12px', borderRadius: 10, background: 'rgba(5,7,11,0.75)' }}>{m.la}</div>
-        <div style={{ ...txt(24, 600), position: 'absolute', bottom: 22, right: 18, padding: '6px 12px', borderRadius: 10, background: 'rgba(78,112,255,0.85)', opacity: wipe < 60 ? 1 : 0 }}>{m.lb}</div>
       </div>
     );
   }
-  if (m.kind === 'term') {
+  if (s.kind === 'img') {
+    const z = interpolate(f, [0, sec(STEPLEN)], [1, 1.12]);
     return (
-      <div style={{ ...box, display: 'flex', alignItems: 'center', padding: 0 }}>
-        {m.bg && <Img src={staticFile(m.bg)} style={{ ...fill, position: 'absolute', inset: 0, opacity: 0.45 }} />}
-        <div style={{ position: 'relative', width: '100%', padding: 24 }}><Term lines={m.lines} hi={m.hi} at={at} /></div>
+      <div style={BOX}>
+        <Img src={staticFile(s.src)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top', transform: `scale(${z})`, opacity: 0.8 }} />
+        {s.quote && (
+          <In at={at + 30} style={{ position: 'absolute', left: 40, right: 40, bottom: 40 }}>
+            <div style={{ ...txt(40, 500, C.midnight), background: C.orange, padding: '24px 30px', borderRadius: 24 }}>{s.quote}</div>
+          </In>
+        )}
       </div>
     );
   }
   return (
-    <div style={{ ...box, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: 60, background: '#0c0e12' }}>
-      <In at={at}><div style={{ ...txt(58, 600), marginBottom: 36 }}>{m.title}</div></In>
-      {m.lines.map((l, i) => (
-        <In key={i} at={at + 10 + i * 8}><div style={{ ...txt(36, 400, C.muted), marginBottom: 18 }}>{l}</div></In>
+    <div style={{ ...BOX, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '40px 56px' }}>
+      <In at={at}><div style={{ ...txt(54, 600), marginBottom: 30 }}>{s.title}</div></In>
+      {s.lines.map((l, i) => (
+        <In key={i} at={at + 8 + i * 6}><div style={{ ...txt(36, 400, C.muted), marginBottom: 16 }}>{l}</div></In>
       ))}
-      {m.foot && <In at={at + 40}><div style={{ fontFamily: MONO, fontSize: 26, color: C.blue, marginTop: 28 }}>{m.foot}</div></In>}
+      {s.foot && <In at={at + 40}><div style={{ fontFamily: MONO, fontSize: 27, color: C.pass, marginTop: 20 }}>{s.foot}</div></In>}
     </div>
   );
 };
 
 const Who: React.FC<{ who: 'You' | 'Claude'; text: string; at: number }> = ({ who, text, at }) => (
-  <In at={at} style={{ display: 'flex', gap: 22, alignItems: 'flex-start', marginBottom: 26 }}>
+  <In at={at} style={{ display: 'flex', gap: 22, alignItems: 'flex-start', marginBottom: 28 }}>
     <div style={{
-      ...txt(28, 600, who === 'You' ? C.midnight : '#fff'), padding: '8px 18px', borderRadius: 999, flex: 'none',
+      ...txt(30, 600, who === 'You' ? C.midnight : '#fff'), padding: '8px 20px', borderRadius: 999, flex: 'none',
       background: who === 'You' ? C.orange : C.blue, letterSpacing: 0,
     }}>{who}</div>
-    <div style={{ ...txt(40, 500), paddingTop: 2 }}>{text}</div>
+    <div style={{ ...txt(42, 500), paddingTop: 2 }}>{text}</div>
   </In>
 );
 
-const ChapterScene: React.FC<{ c: Chapter; i: number }> = ({ c, i }) => {
+const StepScene: React.FC<{ s: Step; i: number }> = ({ s, i }) => {
   const f = useCurrentFrame();
   const you = sec(PART.you), cl = sec(PART.claude), land = sec(PART.land);
-  // Problem: big in the middle for 2 s, then it moves up as a header.
-  const up = interpolate(f, [you - 8, you + 6], [0, 1], { ...clamp, easing: easeOut });
   const dim = interpolate(f, [land - 6, land + 4], [0, 1], clamp);
   const pop = interpolate(f, [land, land + 10], [0, 1], { ...clamp, easing: easeOut });
   return (
     <AbsoluteFill>
-      <div style={{ position: 'absolute', left: 60, right: 60, top: interpolate(up, [0, 1], [760, 420]) }}>
-        <In at={-10}>
-          <div style={{ ...txt(26, 500, C.blue), marginBottom: 14, letterSpacing: 0 }}>
-            Chapter {i + 1} · {c.date} · {c.pr}
+      <div style={{ position: 'absolute', top: 410, left: 60, right: 60 }}>
+        <In at={-8}>
+          <div style={{ ...txt(28, 500, C.blue), letterSpacing: 0, marginBottom: 12 }}>
+            Step {i + 1} of 8 · <span style={{ fontFamily: MONO, fontSize: 26 }}>{s.skill}</span>
           </div>
-          <div style={{ ...txt(interpolate(up, [0, 1], [92, 54]), 500) }}>{c.problem}</div>
+          <div style={txt(68, 500)}>{s.title}</div>
         </In>
       </div>
-      {/* picture */}
-      <div style={{ position: 'absolute', top: 580, left: 60, right: 60, opacity: interpolate(f, [you, you + 10], [0, 1], clamp) * (1 - 0.85 * dim) }}>
-        <MediaBox m={c.media} at={you + 6} />
+      <div style={{ position: 'absolute', top: 580, left: 60, opacity: interpolate(f, [cl - 6, cl + 6], [0, 1], clamp) * (1 - 0.85 * dim) }}>
+        <ScreenBox s={s.screen} at={cl} />
       </div>
-      {/* you / Claude, under the picture, inside the safe zone */}
-      <div style={{ position: 'absolute', top: 1170, left: 60, right: 60, opacity: 1 - dim }}>
-        <Who who="You" text={c.you} at={you + 8} />
-        <Who who="Claude" text={c.claude} at={cl} />
+      <div style={{ position: 'absolute', top: 1220, left: 60, right: 60 }}>
+        <Who who="You" text={s.you} at={you} />
+        <Who who="Claude" text={s.claude} at={cl} />
       </div>
-      {/* proof number */}
       <div style={{ position: 'absolute', top: 700, left: 60, right: 60, textAlign: 'center', opacity: pop }}>
-        <div style={{ ...txt(220, 300), letterSpacing: '-0.05em', transform: `scale(${1.15 - 0.15 * pop})` }}>{c.num}</div>
-        <div style={{ ...txt(44, 500, C.orange), marginTop: 18 }}>{c.label}</div>
+        <div style={{ ...txt(210, 300), letterSpacing: '-0.05em', transform: `scale(${1.15 - 0.15 * pop})` }}>{s.num}</div>
+        <div style={{ ...txt(42, 500, C.orange), marginTop: 14 }}>{s.label}</div>
       </div>
       <Sweep at={land - 4} />
     </AbsoluteFill>
   );
 };
 
-const Open: React.FC = () => {
-  const words = ['A director.', 'A 3D artist.', 'A sound designer.', 'A critic.'];
-  const at = [sec(0.3), sec(1.0), sec(1.5), sec(2.0)];
-  const f = useCurrentFrame();
-  const strike = interpolate(f, [sec(3.0), sec(3.4)], [0, 1], { ...clamp, easing: easeOut });
-  return (
-    <AbsoluteFill style={{ padding: '420px 60px 0' }}>
-      <In at={0}><div style={{ ...txt(40, 500, C.muted), marginBottom: 30 }}>A film needs a crew:</div></In>
-      {words.map((w, k) => (
-        <In key={w} at={at[k]}>
-          <div style={{ ...txt(96, 500), marginBottom: 8, position: 'relative', opacity: 1 - 0.55 * strike }}>
-            {w}
-            <div style={{ position: 'absolute', left: 0, top: '55%', height: 6, background: C.orange, width: `${strike * 100}%` }} />
-          </div>
-        </In>
-      ))}
-      <In at={sec(3.0)}><div style={{ ...txt(96, 600, C.orange), marginTop: 60 }}>I had one prompt.</div></In>
-      <Sweep at={sec(3.6)} />
-    </AbsoluteFill>
-  );
-};
+const Idea: React.FC = () => (
+  <AbsoluteFill style={{ padding: '460px 60px 0' }}>
+    <In at={sec(0.2)}><div style={{ ...txt(44, 500, C.muted), marginBottom: 30 }}>You have an idea:</div></In>
+    <In at={sec(1.4)}><div style={{ ...txt(72, 500), marginBottom: 60 }}>{IDEA_QUOTE}</div></In>
+    <In at={sec(2.6)}><div style={{ ...txt(72, 600, C.orange) }}>Here is how it becomes a video.</div></In>
+    <Sweep at={sec(3.2)} />
+  </AbsoluteFill>
+);
 
-const ProofScene: React.FC = () => {
+const FilmPlays: React.FC = () => {
   const f = useCurrentFrame();
-  const wallOut = interpolate(f, [sec(3.8), sec(4.2)], [1, 0], clamp);
+  const p = interpolate(f, [0, 14], [0, 1], { ...clamp, easing: easeOut });
   return (
     <AbsoluteFill>
-      <div style={{ position: 'absolute', top: 500, left: 60, right: 60, opacity: wallOut }}>
-        <In at={0}><div style={{ ...txt(72, 500), marginBottom: 40 }}>Every step is checked.</div></In>
-        {PASS_WALL.map(([cmd, res], k) => (
-          <In key={cmd} at={8 + k * 8}>
-            <div style={{
-              display: 'flex', justifyContent: 'space-between', fontFamily: MONO, fontSize: 32, padding: '22px 26px',
-              border: `2px solid ${C.line}`, borderRadius: 16, marginBottom: 14, background: '#0c0e12',
-            }}>
-              <span style={{ color: C.muted }}>{cmd}</span>
-              <span style={{ color: res === 'measured' ? C.ink : '#6be39a', fontWeight: 700 }}>{res}</span>
-            </div>
-          </In>
-        ))}
+      <In at={0} style={{ position: 'absolute', top: 410, left: 60, right: 60 }}>
+        <div style={txt(56, 500)}>8 steps later: this film.</div>
+      </In>
+      <div style={{
+        position: 'absolute', top: 520, left: (1080 - 506) / 2, width: 506, height: 900, borderRadius: 40, overflow: 'hidden',
+        border: `3px solid ${C.line}`, transform: `scale(${0.92 + 0.08 * p})`, opacity: p, boxShadow: `0 0 120px rgba(78,112,255,0.35)`,
+      }}>
+        <OffthreadVideo src={staticFile('media/previz-v1-fast.mp4')} muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
       </div>
-      <div style={{ position: 'absolute', top: 470, left: 60, right: 60, display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
-        {MOSAIC.map((m, k) => {
-          const t = sec(4 + k * 0.5);
-          const p = interpolate(f, [t, t + 10], [0, 1], { ...clamp, easing: easeOut });
-          const st: React.CSSProperties = { width: '100%', height: '100%', objectFit: 'cover' };
-          return (
-            <div key={m.label} style={{ opacity: p, transform: `translateY(${(1 - p) * 60}px)`, position: 'relative' }}>
-              <div style={{ height: 400, borderRadius: 18, overflow: 'hidden', border: `2px solid ${C.line}` }}>
-                {m.video ? <OffthreadVideo src={staticFile(m.src)} muted style={{ ...st, filter: m.blur ? 'blur(14px)' : undefined }} /> : <Img src={staticFile(m.src)} style={{ ...st, filter: m.blur ? 'blur(14px)' : undefined }} />}
-              </div>
-              <div style={{ ...txt(22, 500, C.muted), marginTop: 8, letterSpacing: 0 }}>{m.label}</div>
-            </div>
-          );
-        })}
-      </div>
-      <In at={sec(7.5)} style={{ position: 'absolute', top: 1400, left: 60, right: 60 }}>
-        <div style={{ ...txt(48, 500) }}>8 films. 11 pull requests. 7 days.</div>
+      <In at={20} style={{ position: 'absolute', top: 1440, left: 60, right: 60, textAlign: 'center' }}>
+        <div style={txt(36, 500, C.muted)}>Previz v1, 9× speed. You are watching v2.</div>
       </In>
     </AbsoluteFill>
   );
@@ -263,12 +238,12 @@ const ProofScene: React.FC = () => {
 
 const EndCard: React.FC = () => {
   const f = useCurrentFrame();
-  const push = interpolate(f, [0, sec(5)], [1, 1.04]);
+  const push = interpolate(f, [0, sec(4)], [1, 1.04]);
   return (
-    <AbsoluteFill style={{ padding: '640px 60px 0', transform: `scale(${push})` }}>
-      <In at={0}><div style={{ ...txt(140, 500, C.orange), letterSpacing: '-0.055em' }}>You direct.</div></In>
-      <In at={12}><div style={{ ...txt(140, 500, C.blue), letterSpacing: '-0.055em' }}>Claude crafts.</div></In>
-      <In at={30}><div style={{ ...txt(40, 400, C.muted), marginTop: 50 }}>How we built an AI video studio, one film at a time.</div></In>
+    <AbsoluteFill style={{ padding: '560px 60px 0', transform: `scale(${push})` }}>
+      <In at={0}><div style={{ ...txt(76, 500, C.muted), marginBottom: 40 }}>Idea to video.</div></In>
+      <In at={10}><div style={{ ...txt(140, 500, C.orange), letterSpacing: '-0.055em' }}>You direct.</div></In>
+      <In at={20}><div style={{ ...txt(140, 500, C.blue), letterSpacing: '-0.055em' }}>Claude crafts.</div></In>
     </AbsoluteFill>
   );
 };
@@ -277,12 +252,12 @@ export const Film: React.FC = () => (
   <AbsoluteFill style={{ background: `radial-gradient(120% 60% at 70% 0%, #0f1630 0%, ${C.midnight} 55%)` }}>
     <style>{fontFace}</style>
     <Audio src={staticFile('music.wav')} />
-    <Sequence durationInFrames={sec(5)}><Open /></Sequence>
-    {CHAPTERS.map((c, i) => (
-      <Sequence key={i} from={sec(chStart(i))} durationInFrames={sec(CHLEN)}><ChapterScene c={c} i={i} /></Sequence>
+    <Sequence durationInFrames={sec(STEP0)}><Idea /></Sequence>
+    {STEPS.map((s, i) => (
+      <Sequence key={i} from={sec(stepStart(i))} durationInFrames={sec(STEPLEN)}><StepScene s={s} i={i} /></Sequence>
     ))}
-    <Sequence from={sec(PROOF)} durationInFrames={sec(END - PROOF)}><ProofScene /></Sequence>
+    <Sequence from={sec(FILM)} durationInFrames={sec(END - FILM)}><FilmPlays /></Sequence>
     <Sequence from={sec(END)}><EndCard /></Sequence>
-    <Sequence durationInFrames={sec(END)}><SkillBar /></Sequence>
+    <Sequence durationInFrames={sec(END)}><StepMap /></Sequence>
   </AbsoluteFill>
 );
