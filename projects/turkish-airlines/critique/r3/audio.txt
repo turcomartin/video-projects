@@ -1,0 +1,5 @@
+usage: analyze_audio.py [-h] [--hits HITS] [--cues CUES] [--fps FPS]
+                        [--lufs LUFS] [--tp TP] [--png PNG] [--json JSON]
+                        [--stems STEMS]
+                        audio
+analyze_audio.py: error: unrecognized arguments: --out projects/turkish-airlines/critique/r3/audio.png
