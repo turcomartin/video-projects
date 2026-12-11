@@ -143,6 +143,29 @@ const SUBS: [('You' | 'Claude'), number][][] = [
   [['Claude', 4], ['You', 70]],
 ];
 
+/** Words light up one by one, as if read aloud (about 4 words per second, faster if the line is short on time). */
+const Read: React.FC<{ text: string; from: number; to: number }> = ({ text, from, to }) => {
+  const f = useCurrentFrame();
+  const words = text.split(' ');
+  const per = Math.max(3, Math.min(8, (to - from) / words.length));
+  return (
+    <>
+      {words.map((w, k) => {
+        const t = from + k * per;
+        const on = ramp(f, t, t + 3);
+        const now = f >= t && f < t + per;
+        return (
+          <span key={k} style={{
+            color: on > 0.5 ? C.ink : '#5b6478', display: 'inline-block', marginRight: '0.28em',
+            transform: `translateY(${now ? -3 : 0}px)`,
+            textShadow: now ? '0 0 18px rgba(241,243,245,0.55)' : '0 2px 18px rgba(5,7,11,0.9)',
+          }}>{w}</span>
+        );
+      })}
+    </>
+  );
+};
+
 const Subtitle: React.FC<{ i: number }> = ({ i }) => {
   const f = useCurrentFrame();
   const s = STEPS[i];
@@ -159,7 +182,7 @@ const Subtitle: React.FC<{ i: number }> = ({ i }) => {
             ...txt(40, 500), lineHeight: 1.3, textShadow: '0 2px 18px rgba(5,7,11,0.9)',
           }}>
             <span style={{ color: who === 'You' ? C.orange : C.blue, fontWeight: 700 }}>{who}: </span>
-            {who === 'You' ? s.you : s.claude}
+            <Read text={who === 'You' ? s.you : s.claude} from={at + 4} to={next - 6} />
           </div>
         );
       })}
