@@ -10,3 +10,6 @@
 | 6 | Reviews almost black (p50 6, crush 40 %) | 10–13 s | v2 | qc_frames: p50 ≥ 18 at f330 |
 | 7 | Food backgrounds much darker than the döner shot | 4.5–8.5 s | v2 | qc_frames p50 of f150/f210 within ±10 of f090 |
 | 8 | Hit at 10 s buried (rise 1 dB) | audio | v1b | analyze_audio: Hit 10.0 rise ≥ 3 dB |
+| 9 | True peak over -1 dBTP after the AAC encode (-0.92) | audio | v3 | analyze_audio on out/reel.mp4: True peak ≤ -1.0 |
+| 10 | Ö dots of "DÖNER" touch the C of "ECHTER" (reads "EÇHTER") | fair, f255–300 | v4 | f270: clear gap between the lines |
+| 11 | Neon dims at f8 after a lit first frame; end of "Rosenthaler" in the right UI zone | sign, f0–15 | v4 | f008 readable; neon right edge x ≤ 960 |

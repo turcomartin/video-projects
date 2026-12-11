@@ -125,8 +125,8 @@ const FilmLook: React.FC = () => {
 /* ---------- 0 - 2 s: the red sign lights up over the dark street ---------- */
 
 // Neon flicker: frame -> on (1) / off (0). Matches the zaps in soundtrack.py (0.05, 0.16, 0.22, 0.38 s) and full on at 0.5 s.
-const FLICK: Record<number, number> = { 2: 1, 3: 0.3, 5: 1, 6: 0.2, 7: 0.8, 8: 0.3, 11: 1, 12: 0.4 };
-const neonOn = (f: number) => (f >= 15 ? 1 : (FLICK[f] ?? 0.6));
+const FLICK: Record<number, number> = { 3: 0.3, 4: 0.8, 6: 0.25, 7: 1, 9: 0.5 };
+const neonOn = (f: number) => (f >= 12 ? 1 : (FLICK[f] ?? 0.75));
 
 const NeonText: React.FC<{ on: number; size: number; color: string; font: string; children: React.ReactNode }> = ({
   on,
@@ -189,7 +189,7 @@ const Sign: React.FC = () => {
           left: 0,
           right: 0,
           textAlign: 'center',
-          transform: `rotate(-4deg) scale(${1 + f * 0.0007})`,
+          transform: `translateX(-20px) rotate(-4deg) scale(${0.94 + f * 0.0007})`,
         }}
       >
         <NeonText on={on} size={190} color={C.neon} font={F.script}>
@@ -301,7 +301,7 @@ const Slam: React.FC<{ at: number; color: string; children: React.ReactNode }> =
       style={{
         fontFamily: F.bold,
         fontSize: 230,
-        lineHeight: 0.88,
+        lineHeight: 1.04,
         color,
         opacity: p,
         transform: `scale(${1.25 - 0.25 * p})`,

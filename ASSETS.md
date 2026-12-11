@@ -152,7 +152,7 @@ Tools that every project uses (Director's card gate, `qc_frames.py`, `soundlib.p
 - what: `Sign` (neon text with frame-accurate flicker map `FLICK`, red spill, over a plate), `PriceBlock` (dish name + red price tag that stamps in), `StreetBokeh`, `Flash` (background-only), `Leak` (golden light leak), `FilmLook` (grain + vignette). A 15 s restaurant reel: sign → 3 dishes with prices → claim → reviews → warm end card.
 - use: replace images in `public/img/`, texts in `Reel.tsx`, times in `src/theme.ts` (= `CUES` in `sound/soundtrack.py`); render about 1.5 min
 - cost: render about 1.5 min (15 s)
-- score: v1 7/10 (6 roles), ceiling 8–8.5; v2 see project README
+- score: v1 7/10 (6 roles); v3 scroll viewer 7.5/10; ceiling 8–8.5
 - limits: Neon in Lobster: do not use a text stroke (overlapping contours show notches). Photos only: no real motion of food.
 - license: own code; Lobster, Bebas Neue, Raleway (OFL)
 - used_in: rosenthaler-grill

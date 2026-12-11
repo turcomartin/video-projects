@@ -128,7 +128,7 @@ music_stems["drums"] = drums
 
 # ---------- SFX
 sfx = np.zeros_like(drums)
-for t in (0.05, 0.16, 0.22, 0.38):                 # neon tube flickers on
+for t in (0.1, 0.2, 0.3):                 # neon tube flickers (frames 3, 6, 9)
     place(sfx, zap(), t, -16)
 place(sfx, zap(0.4), CUES["sign"], -9)            # tube catches
 place(sfx, impact(1.2, weight=0.35, bright=1.3), CUES["sign"], -12)
