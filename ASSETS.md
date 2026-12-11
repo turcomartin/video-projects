@@ -160,7 +160,7 @@ Tools that every project uses (Director's card gate, `qc_frames.py`, `soundlib.p
 ### electro-120-score
 - kind: score
 - where: claude/peaceful-bohr-dma9qv:projects/rosenthaler-grill/sound/soundtrack.py
-- what: Original 120 BPM dark minor house beat (no melody): numpy kick, clap, hats, rim, crash and neon "zap"; GM rolling synth bass, e-piano min7 chord stabs (3-3-2 on the off-beats), low string hits, warm pad, soft maj7 end chords; sidechain pump; drum and bass gaps before cut accents.
+- what: Original 120 BPM Berlin techno with subtle Turkish fusion (v6): A Hijaz scale, saz-like riff (GM shamisen 106 + nylon guitar 24, grace-note slides), synthesized darbuka (doum/tek, maqsum rhythm). Base: numpy kick, clap, hats, rim, crash and neon "zap"; GM rolling synth bass, e-piano min7 chord stabs (3-3-2 on the off-beats), low string hits, warm pad, soft maj7 end chords; sidechain pump; drum and bass gaps before cut accents.
 - use: `python3 projects/rosenthaler-grill/sound/soundtrack.py` (4 s), edit `CUES`
 - cost: 4 s
 - score: sound designer 7/10 (round 1), ceiling 8.5

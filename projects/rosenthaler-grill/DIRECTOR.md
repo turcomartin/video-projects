@@ -13,7 +13,7 @@ FEELING: Warm welcome.
 IMAGE: The red "Rosenthaler Grill" name glows over a dark Berlin street, "24h" under it.
 
 ## Sound
-SOUND: Upbeat Berlin electro beat all through, hits on each cut.
+SOUND: Upbeat Berlin electro beat all through, hits on each cut. Subtle Turkish fusion: a short saz-like pluck in a Hijaz scale and darbuka-style hand drums on a dark techno base (no cliché).
 
 ## Arc
 ARC: 15 s — 0-2 s hook (sign at night), 2-10 s food and prices, 10-13 s reviews/trust, 13-15 s warm welcome + address.
@@ -28,4 +28,4 @@ NEVER: No fake people or hands (no CG faces/hands). No cheap clichés (no flags,
 FORMAT: 9:16 Reel, German text.
 
 ## Approval
-APPROVED_BY_USER: "Yes, I approve" — 2026-12-11 (after conflicts resolved: "Keep the 3 limits"; "Gritty, then warm end").
+APPROVED_BY_USER: "Yes, I approve" — 2026-12-11. SOUND change approved: "Make it more turkish berlin electro" + chose "Subtle fusion (Recommended)" — 2026-12-11 (after conflicts resolved: "Keep the 3 limits"; "Gritty, then warm end").
