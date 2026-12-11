@@ -162,16 +162,16 @@ const BottleShot: React.FC = () => {
       </Cap>
       <Cap from={sec(3)} to={crane} top={250}>
         <Headline size={96}>Like in 1915.</Headline>
-        <Label style={{ marginTop: 28 }}>And every year since.</Label>
+        <Label style={{ marginTop: 28, color: '#f4eee8', textShadow: '0 2px 12px #0008' }}>And every year since.</Label>
       </Cap>
       <Cap from={top} to={sec(10) + 20} top={250}>
         <Headline size={96}>
           The <span style={gradientText}>cap.</span>
         </Headline>
       </Cap>
-      <Cap from={top + 15} to={sec(10) + 20} top={1440}>
+      <Cap from={top + 15} to={sec(10) + 20} top={1385}>
         <Label style={{ color: '#2a0b06', fontWeight: 600 }}>21 crimps. Hand-counted.</Label>
-        <Label style={{ marginTop: 18, color: '#5a2a20' }}>Twist-off? Never heard of her.</Label>
+        <Label style={{ marginTop: 18, color: '#2a0b06', fontWeight: 600 }}>Twist-off? Never heard of her.</Label>
       </Cap>
       <AbsoluteFill style={{ background: C.ink, opacity: flash, mixBlendMode: 'overlay' }} />
     </AbsoluteFill>
