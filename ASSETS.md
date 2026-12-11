@@ -122,6 +122,17 @@ Tools that every project uses (Director's card gate, `qc_frames.py`, `soundlib.p
 - license: own code; TikTok Sans (OFL)
 - used_in: chiara-reel
 
+### card-deal
+- kind: Remotion component
+- where: components/card-deal/
+- what: `CardDeal`: N cards fly in from below with a rotation (one every 4 frames) into a grid; a keyframe camera whips (2.2x, motion blur) to 3 chosen cards and pulls back; the cards stack into one pile; a payoff line slams in. The camera (`Key`, `camAt`, `World`) is in `camera.tsx` and is reusable alone.
+- use: copy `CardDeal.tsx` and `camera.tsx`; `<CardDeal cards={[{kicker, title, note}]} focus={[0, 6, 3]} payoff={...} />`; demo: `npx remotion render demo/index.ts CardDealDemo out/card-deal.mp4`
+- cost: 150 frames (5 s) in 13 s on 4 cores
+- score: not critiqued; the user: 'I loved the step 7'
+- limits: Card size and grid spacing are fixed (240 x 320, 280 x 400); titles over 3 lines overflow. The title, step map and subtitles of the source film are not included.
+- license: own code; Work Sans (OFL)
+- used_in: making-of-series
+
 ## Sound
 
 ### tk-cinematic-score
