@@ -5,7 +5,7 @@ The user writes or approves every line. Claude may suggest options, but never fi
 
 ## Idea
 <!-- One sentence: "This film is about ..." Not a product feature. A human truth or a tension. -->
-IDEA: You direct, Claude crafts.
+IDEA: Anyone can go from an idea to a finished video: you direct, Claude crafts. Idea to video, step by step. The example is this film itself.
 
 ## Feeling
 <!-- What the viewer must FEEL at the end. 1-3 words. Example: "desire", "calm confidence". -->
@@ -13,7 +13,7 @@ FEELING: This is a serious tool.
 
 ## Image
 <!-- The one image the viewer remembers tomorrow. Concrete: what is in frame, how it is lit. -->
-IMAGE: One long video with all in one go: the skill list grows, the checks say PASS, before and after frames.
+IMAGE: The step map: a route with 8 stations; a dot moves to the next station each step.
 
 ## Sound
 <!-- The sound idea in one line: what we hear at the key moment. Example: "silence, then one metal click". -->
@@ -21,7 +21,7 @@ SOUND: Text only for now (captions, voice-over later, cut stays the same). Mostl
 
 ## Arc
 <!-- How the feeling changes over time, 3-5 beats with seconds. Example: "0-3 s curious, 3-8 s tension, 8 s release". -->
-ARC: 90 s, 9:16. 0-5 s problem, 5-75 s seven fixes (about 10 s each: problem → fix → proof), 75-90 s proof.
+ARC: 90 s, 9:16. 8 steps, about 9 s each: 0-4 s the idea, 4-76 s eight steps (9 s each), 76-90 s the finished film plays.
 
 ## Mood words
 <!-- For each key shot. Example: "box: warm, secret". -->
@@ -33,4 +33,4 @@ NEVER: No fake screens. No 'AI does it all'. No AI voice clichés. No brand logo
 
 ## Approval
 <!-- The user's own words that approve this card, with the date. Claude does not write "yes" for the user. -->
-APPROVED_BY_USER: "I approve the card" (2026-12-11)
+APPROVED_BY_USER:
