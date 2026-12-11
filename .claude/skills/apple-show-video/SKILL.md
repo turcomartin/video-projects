@@ -22,7 +22,7 @@ Working example: `projects/portfolio-reel/` in the video-projects repo (22 s por
 - One idea per shot. Big, tight type: weight 500-560, letter-spacing about `-0.055em`.
 - Text entrance: blur to sharp + small rise + scale 1.04 to 1. Easing `bezier(0.16, 1, 0.3, 1)`. No bounce.
 - A light line sweeps and reveals the hero text through a moving mask.
-- Silence (about 0.2 s) before the hero moment, then a big hit + short flash.
+- Silence (about 0.2 s) before the hero moment, then a big hit + short flash. On a brand color, flash only the background (see `video-producer` section 9: brand colors stay pure).
 - Hero object (phone) rises from below with `rotateX` 28° to 0° and a colored glow behind it.
 - Device frames are generic. Do not copy brand details (no notch shape, no logos, no product names). A small punch-hole dot is enough.
 
