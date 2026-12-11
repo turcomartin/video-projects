@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Making of: AI video studio</title>
+<meta name="claude:search" content="A storyboard for a series of short animated vertical tutorials about how an AI video workflow was built with Claude, one episode per stage of the repository history. A phone-shaped player animates each episode's beats: a question, three steps, the Claude move and a result number. Dark page in blue and orange with a pipeline map and a production plan. Also a series plan, episode guide or content calendar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a creator's series plan, calm and sure
+   IDEA a reel storyboard: the phone plays each episode, the list beside it is the season
+   PICTURE a 9:16 phone that animates question, steps, Claude move, result
+   COLOUR site palette: midnight ground, ink, muted grey, blue lead, orange accent
+   TYPE Work Sans (the site's face), light display weight, medium body
+   LAYOUT laptop: phone left, season list right; phone: title, phone, list */
+:root{color-scheme:dark;--bg:#05070b;--bg2:#0b0f18;--line:#1b1f27;--ink:#f1f3f5;--mut:#a0aab8;--blue:#4e70ff;--org:#ff914d}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Work Sans',system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:300;font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+h2{font-weight:400;font-size:clamp(26px,3vw,34px);line-height:1.1;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+.lead{color:var(--mut);font-size:17px;max-width:62ch;margin:0}
+.lead b{color:var(--ink);font-weight:500}
+.top{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(24px,4vw,56px);margin-top:28px;align-items:start}
+/* phone */
+.ph{position:relative;aspect-ratio:9/16;width:100%;max-width:380px;border-radius:38px;background:linear-gradient(160deg,#0b0f18,#05070b 60%);border:1px solid #2a3140;box-shadow:inset 0 0 0 6px #11151f;overflow:hidden}
+.ph:after{content:"";position:absolute;inset:0;background:radial-gradient(90% 50% at 70% 0%,rgba(78,112,255,.22),transparent 70%);pointer-events:none}
+.bars{position:absolute;top:22px;left:22px;right:22px;display:flex;gap:5px;z-index:3}
+.bars i{flex:1;height:3px;border-radius:2px;background:#2a3140;overflow:hidden}
+.bars i b{display:block;height:100%;width:0;background:var(--ink)}
+.bars i.done b{width:100%}
+.bars i.on b{animation:fill var(--d) linear forwards}
+@keyframes fill{to{width:100%}}
+.tag{position:absolute;top:38px;left:22px;right:22px;font-size:13px;color:var(--mut);z-index:3;display:flex;justify-content:space-between}
+.sc{position:absolute;inset:70px 26px 30px;display:flex;flex-direction:column;justify-content:center;opacity:0;transform:translateY(14px);transition:opacity .45s,transform .6s cubic-bezier(.16,1,.3,1)}
+.sc.on{opacity:1;transform:none}
+.q{font-size:clamp(26px,7.4vw,34px);font-weight:500;line-height:1.1;letter-spacing:-.02em}
+.q em{font-style:normal;color:var(--org)}
+.kick{font-size:14px;color:var(--blue);font-weight:600;margin-bottom:14px}
+.st{list-style:none;margin:0;padding:0;display:grid;gap:18px}
+.st li{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start;font-size:18px;line-height:1.3;opacity:0;transform:translateX(-12px);transition:.5s cubic-bezier(.16,1,.3,1)}
+.sc.on .st li{opacity:1;transform:none}
+.sc.on .st li:nth-child(2){transition-delay:.7s}.sc.on .st li:nth-child(3){transition-delay:1.4s}.sc.on .st li:nth-child(4){transition-delay:2.1s}
+.dot{width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:600}
+.term{background:#0c0e12;border:1px solid #2a3140;border-radius:14px;padding:16px;font-size:15px;line-height:1.45}
+.term .p{color:var(--org);font-weight:500}
+.term .r{color:var(--mut);margin-top:10px}
+.term .r b{color:var(--ink);font-weight:500}
+.cl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin-bottom:10px}
+.cl i{width:10px;height:10px;border-radius:50%;background:var(--org)}
+.big{font-size:clamp(46px,13vw,64px);font-weight:300;letter-spacing:-.03em;line-height:1;color:var(--ink)}
+.big+p{color:var(--mut);font-size:17px;margin:12px 0 28px}
+.nx{border-top:1px solid #2a3140;padding-top:16px;font-size:15px;color:var(--mut)}
+.nx b{display:block;color:var(--org);font-weight:500;font-size:18px;margin-top:4px}
+.ctl{display:flex;gap:8px;margin-top:14px;max-width:380px}
+button{font:inherit;color:var(--ink);background:#11151f;border:1px solid #2a3140;border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{border-color:var(--blue)}
+button:focus-visible{outline:2px solid var(--org);outline-offset:2px}
+.ctl button:first-child{flex:1}
+/* season list */
+.eps{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.ep{border-bottom:1px solid var(--line)}
+.ep button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:14px;width:100%;padding:14px 10px;cursor:pointer;border-radius:10px;align-items:baseline}
+.ep button:hover{background:#0b0f18}
+.ep button:focus-visible{outline:2px solid var(--org)}
+.ep .d{color:var(--mut);font-size:14px;white-space:nowrap}
+.ep .t{font-size:18px;line-height:1.3}
+.ep .s{color:var(--mut);font-size:13px;white-space:nowrap}
+.ep.on button{background:#0b0f18}
+.ep.on .t{color:var(--org)}
+.ep.on .d{color:var(--blue)}
+.meta{display:flex;flex-wrap:wrap;gap:28px;margin-top:22px}
+.meta div{font-size:14px;color:var(--mut)}
+.meta b{display:block;font-size:30px;font-weight:300;color:var(--ink);line-height:1.1}
+/* recipe */
+.alt{background:var(--bg2)}
+.rec{display:flex;margin-top:24px;border-radius:12px;overflow:hidden;min-height:96px}
+.rec div{padding:12px;font-size:14px;line-height:1.3;border-right:1px solid var(--bg2);display:flex;flex-direction:column;justify-content:space-between}
+.rec b{font-weight:600;font-size:15px}
+.rec span{color:rgba(241,243,245,.78)}
+.ticks{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;margin-top:6px}
+/* table */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin-top:22px;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mut);font-size:14px;padding:10px 12px;border-bottom:1px solid #2a3140}
+td{padding:14px 12px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.45}
+td:first-child{white-space:nowrap;color:var(--blue);font-weight:500}
+td .n{display:block;font-size:22px;font-weight:300;color:var(--ink);white-space:nowrap}
+td .k{color:var(--mut);font-size:13px}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.9em;color:var(--org);overflow-wrap:anywhere}
+/* pipeline */
+.route{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:28px;margin-top:28px;counter-reset:s}
+.stn{position:relative;padding:44px 14px 0 0}
+.stn:before{content:"";position:absolute;top:16px;left:0;right:0;height:3px;background:var(--blue)}
+.stn:after{content:"";position:absolute;top:8px;left:0;width:19px;height:19px;border-radius:50%;background:var(--bg);border:3px solid var(--blue)}
+.stn.hot:after{border-color:var(--org);background:var(--org)}
+.stn b{display:block;font-weight:500;font-size:16px;line-height:1.25}
+.stn span{display:block;color:var(--mut);font-size:14px;margin-top:4px}
+.stn em{font-style:normal;font-size:13px;color:var(--org)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,56px)}
+.cols ul{margin:12px 0 0;padding-left:20px}
+.cols li{margin-bottom:10px}
+.cols li b{font-weight:500}
+.card{background:#0b0f18;border:1px solid var(--line);border-radius:16px;padding:22px}
+.card h3{margin:0 0 6px;font-weight:500;font-size:20px}
+.card p{margin:0 0 10px;color:var(--mut)}
+.qs{display:grid;gap:12px;margin-top:12px}
+.qs div{border-left:3px solid var(--org);padding-left:12px}
+.qs b{font-weight:500}
+.qs span{display:block;color:var(--mut);font-size:14px}
+.note{color:var(--mut);font-size:13px;margin-top:16px}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}.ph,.ctl{margin-inline:auto}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.route{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.rec{flex-direction:column}.rec div{flex:none!important;border-right:0;border-bottom:1px solid var(--bg2)}.ticks{display:none}
+ .ep button{grid-template-columns:minmax(0,1fr) auto}.ep .d{grid-column:1/-1}
+ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:grid;grid-template-columns:7em minmax(0,1fr);gap:10px;border:0;padding:4px 0}.stack td::before{content:attr(data-l);color:var(--mut);font-size:12px}}
+@media(prefers-reduced-motion:reduce){.sc,.st li{transition:none!important}.bars i.on b{animation:none;width:100%}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+<h1>Making of: an AI video studio, in 7 short tutorials</h1>
+<p class="lead">One episode for each stage of this repo, from the first reel on <b>5 December</b> to the asset catalog on <b>11 December</b>. Each episode is <b>30 seconds</b>: a question, 3 steps, the Claude move, one number.</p>
+<div class="top">
+ <div>
+  <div class="ph" id="ph" aria-live="polite">
+   <div class="bars" id="bars"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+   <div class="tag"><span id="tagL"></span><span id="tagR"></span></div>
+   <div class="sc" id="s0"><div class="kick" id="k0"></div><div class="q" id="q"></div></div>
+   <div class="sc" id="s1"><div class="kick">How we did it</div><ol class="st" id="st"></ol></div>
+   <div class="sc" id="s2"><div class="cl"><i></i>Claude Code</div><div class="term"><div class="p" id="pr"></div><div class="r" id="rs"></div></div></div>
+   <div class="sc" id="s3"><div class="big" id="bn"></div><p id="bl"></p><div class="nx">Next episode<b id="nq"></b></div></div>
+  </div>
+  <div class="ctl"><button id="pp" type="button">Pause</button><button id="pv" type="button" aria-label="Previous beat">Back</button><button id="nv" type="button" aria-label="Next beat">Next</button></div>
+ </div>
+ <div>
+  <ol class="eps" id="eps"></ol>
+  <div class="meta"><div><b>11</b>pull requests</div><div><b>7</b>skills</div><div><b>8</b>films made</div><div><b>7</b>days</div></div>
+ </div>
+</div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>Every episode uses the same 30-second recipe</h2>
+<p class="lead">The viewer learns the shape once. Then each episode only changes the content. Sound off works too: every beat has its words on screen.</p>
+<div class="rec">
+ <div style="flex:3;background:var(--org);color:#05070b"><b>Hook</b><span style="color:#05070b">The question</span></div>
+ <div style="flex:12;background:var(--blue)"><b>3 steps</b><span>4 s each, one line, one picture</span></div>
+ <div style="flex:9;background:#2a3140"><b>Claude move</b><span>The prompt, then what Claude made</span></div>
+ <div style="flex:4;background:#323a4a"><b>Result</b><span>One real number</span></div>
+ <div style="flex:2;background:#3a3f4a"><b>Next</b></div>
+</div>
+<div class="ticks"><span>0 s</span><span>3</span><span>15</span><span>24</span><span>28</span><span>30 s</span></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Each episode is one step of the build, with real proof</h2>
+<p class="lead">Every number comes from a pull request or commit in <code>turcomartin/video-projects</code>.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Episode</th><th>Question</th><th>3 steps</th><th>How Claude helped</th><th>Proof</th></tr></thead><tbody id="tb"></tbody></table></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>What the workflow does now: 8 stations from idea to delivery</h2>
+<p class="lead">The finale shows this route once, end to end. Orange stations are the gates where a person decides or a check must say PASS.</p>
+<div class="route" id="route"></div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+<div>
+<h2>How we make the series</h2>
+<ul>
+ <li><b>Format.</b> 9:16, 1080 × 1920, 30 fps, 30 s each. Remotion, like the portfolio reel.</li>
+ <li><b>Look.</b> Reuse <code>portfolio-reel/src/theme.ts</code>: midnight, ink, blue <code>#4e70ff</code>, orange <code>#ff914d</code>, Work Sans, the same easing.</li>
+ <li><b>Real footage.</b> Frames from each film, real terminal output, real PR pages. No invented screens.</li>
+ <li><b>Sound.</b> One original motif from <code>sound-designer</code> for the whole series, a hit on each result number, -14 LUFS.</li>
+ <li><b>Claude's part.</b> <code>video-producer</code> runs each episode: Director's card, shot list, previz, a critique round with the scroll-test viewer and brand critic.</li>
+ <li><b>Brands.</b> Coke, Dunkin' and Turkish Airlines frames show with a "parody, not affiliated" line.</li>
+</ul>
+</div>
+<div class="card">
+<h3>Your call before we start</h3>
+<p>The <code>video-producer</code> skill does not start until you approve a Director's card. These lines are yours to choose:</p>
+<div class="qs">
+ <div><b>Idea</b><span>"Claude learns from every film" or "From one prompt to a studio"?</span></div>
+ <div><b>Feeling at the end</b><span>"I can do this too" or "This is a serious tool"?</span></div>
+ <div><b>Image to remember</b><span>The skill list growing, or the phone checks saying PASS?</span></div>
+ <div><b>Voice</b><span>Text on screen only, or a voice-over too?</span></div>
+</div>
+<p class="note" style="margin-top:20px">I will ask these in the chat, with options.</p>
+</div>
+</div></section>
+
+<script>
+{
+const E=[
+{d:'5 Dec',pr:'first commit',q:'Can Claude turn my <em>website</em> into a keynote reel?',st:['Take screenshots of the site with a script','Lock each scene to a 120 BPM beat','Write the music as code'],p:'> Make a keynote-style reveal of my portfolio site',r:'Wrote 6 Remotion scenes, <b>compose.py</b> for the score, and the <b>apple-show-video</b> skill.',n:'22 s',l:'first reel, cuts on the beat',sk:'apple-show-video'},
+{d:'6 Dec',pr:'PR #1, #2',q:'Can it make <em>photoreal 3D</em>?',st:['Measure the bottle shape from a photo','Build glass, cola and drops in Blender code','Render in 4 parallel chunks'],p:'> Re-introduce a cola bottle, Apple style',r:'Wrote <b>scene.py</b> for Cycles, made the logo write itself, re-cut the end card after feedback.',n:'300',l:'3D frames, about 30 s each',sk:'project: coke-reintro'},
+{d:'6 Dec',pr:'PR #3, #4',q:'How do we stop the <em>same mistake</em> twice?',st:['Write each lesson as a rule','Put rules and scripts in a skill','Make it general, not one brand'],p:'> Turn what we learned into a skill',r:'The filled-in logo bug became rule 2: <b>keep the holes</b>. Added a pixel compare and a critique agent.',n:'2 skills',l:'logo-write-on, blender-3d-shot',sk:'logo-write-on, blender-3d-shot'},
+{d:'7 Dec',pr:'PR #5, #6',q:'Who <em>directs</em> the film?',st:['Shot list before code','Each shot renders as its own segment','Measure frames before you look'],p:'> python3 qc_frames.py dunkin-box.mp4',r:'Found the box shot <b>overexposed</b>. Fix: -1.5 stops. Then: previz the whole film first.',n:'20.3 %',l:'clipped pixels, found by numbers',sk:'video-producer'},
+{d:'9 Dec',pr:'PR #7',q:'What is the film <em>about</em>?',st:['You fill a 7-line Director\'s card','A script blocks work until it passes','Critic agents score every round'],p:'> /video-critique round 2',r:'Each critic is a <b>fresh agent</b> with one brief. One merged fix list, cheapest fix first.',n:'8 critics',l:'creative, CG, colour, sound and more',sk:'video-critique, sound-designer'},
+{d:'10 Dec',pr:'PR #8, #9',q:'Is 3D always the <em>best</em> way?',st:['Ask: can a still do this shot?','Render 3 hero stills','Animate them in the edit'],p:'> Critics say the method limits the score',r:'Changed the <b>method</b>, not the settings. Cleaner frames, every round-2 defect fixed.',n:'1.5 h → 12 min',l:'3D spin vs hero stills',sk:'video-producer (stills)'},
+{d:'11 Dec',pr:'PR #10, #11',q:'Why build the <em>same thing</em> twice?',st:['Catalog every asset in ASSETS.md','Choose the method by score per render time','Re-check every fixed defect'],p:'> python3 check_assets.py --fetch',r:'<b>PASS</b>. Plus a phone-speaker hit check and a check that critics get real inputs.',n:'11 assets',l:'from 8 projects, ready to reuse',sk:'asset-library'}];
+const NX='Your next film. What should it be?';
+const RT=[['Director\'s card','You define the idea. A script gates it.',1,'ep 5'],['Method choice','Reuse first, best score per render time',0,'ep 6, 7'],['Shot list + sound','Cuts and hits from one table',0,'ep 4, 5'],['Previz','The whole film, rough, first',0,'ep 4'],['Segments','Render only what changed',0,'ep 2, 4'],['Measure','Exposure and colour in numbers',1,'ep 4'],['Critique','8 critic agents, one fix list',1,'ep 5'],['Deliver','Regressions, assets, phone check',1,'ep 7']];
+const $=id=>document.getElementById(id);
+const D=[3200,4600,4200,4200];
+let ep=0,b=0,play=true,t=null;
+const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(rm)play=false;
+$('eps').innerHTML=E.map((e,i)=>`<li class="ep"><button type="button" data-i="${i}"><span class="d">${e.d}</span><span class="t">${e.q.replace(/<\/?em>/g,'')}</span><span class="s">${e.pr}</span></button></li>`).join('');
+$('tb').innerHTML=E.map((e,i)=>`<tr><td>Ep ${i+1}<span class="k" style="display:block;font-weight:400">${e.d}, ${e.pr}</span></td><td>${e.q.replace(/<\/?em>/g,'')}</td><td>${e.st.map(x=>/[?.]$/.test(x)?x:x+'.').join(' ')}</td><td>${e.r}<span class="k" style="display:block;margin-top:4px">Skill: ${e.sk}</span></td><td><span class="n">${e.n}</span><span class="k">${e.l}</span></td></tr>`).join('');
+$('route').innerHTML=RT.map(r=>`<div class="stn${r[2]?' hot':''}"><b>${r[0]}</b><span>${r[1]}</span><em>${r[3]}</em></div>`).join('');
+function load(){const e=E[ep];
+ $('tagL').textContent='Episode '+(ep+1)+' of 7';$('tagR').textContent=e.d;
+ $('k0').textContent=e.pr;$('q').innerHTML=e.q;
+ $('st').innerHTML=e.st.map((s,i)=>`<li><span class="dot">${i+1}</span><span>${s}</span></li>`).join('');
+ $('pr').textContent=e.p;$('rs').innerHTML=e.r;$('bn').textContent=e.n;$('bl').textContent=e.l;
+ $('nq').textContent=ep<6?E[ep+1].q.replace(/<\/?em>/g,''):NX;
+ document.querySelectorAll('.ep').forEach((li,i)=>li.classList.toggle('on',i===ep));}
+function show(){
+ [0,1,2,3].forEach(i=>$('s'+i).classList.toggle('on',i===b));
+ const bars=$('bars').children;
+ [...bars].forEach((x,i)=>{x.className='';x.style.setProperty('--d',D[i]+'ms');if(i<b)x.className='done';});
+ void $('bars').offsetWidth;
+ if(play)bars[b].className='on';else bars[b].className='done';
+ clearTimeout(t);if(play)t=setTimeout(step,D[b]);}
+function step(){b++;if(b>3){b=0;ep=(ep+1)%7;load();}show();}
+function back(){b--;if(b<0){b=3;ep=(ep+6)%7;load();}show();}
+$('eps').addEventListener('click',ev=>{const x=ev.target.closest('button');if(!x)return;ep=+x.dataset.i;b=0;load();show();});
+$('pp').addEventListener('click',()=>{play=!play;$('pp').textContent=play?'Pause':'Play';show();});
+$('nv').addEventListener('click',step);$('pv').addEventListener('click',back);
+document.addEventListener('keydown',ev=>{if(ev.key==='ArrowRight')step();if(ev.key==='ArrowLeft')back();});
+$('pp').textContent=play?'Pause':'Play';
+load();show();
+}
+</script>
+</body>
+</html>
