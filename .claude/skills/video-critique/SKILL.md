@@ -11,7 +11,7 @@ One general critic gives the same low score every round and few concrete hints. 
 `python3 .claude/skills/video-producer/scripts/check_director_card.py projects/<name>/DIRECTOR.md`
 If it fails, stop and ask the user for the missing lines. Every role judges against that card.
 
-Scripts next to this file: `scripts/cut_strips.py` (frames at full frame rate around each cut, and a shot-length table) and `scripts/check_inputs.py` (every critic input exists and holds a report, not an error).
+Scripts next to this file: `scripts/cut_strips.py` (frames at full frame rate around each cut, and a shot-length table).
 
 ## 1. Roles
 
@@ -58,11 +58,7 @@ Write it once in `critique/brief.md` in the project and paste it into each promp
 - The `qc_frames.py` output for the colorist.
 - The reference images for anatomy and brand.
 - Absolute paths. Each role reads the images with the Read tool.
-- **Check the inputs, then start the agents.** It must print PASS:
-  ```sh
-  python3 .claude/skills/video-critique/scripts/check_inputs.py critique/brief.md critique/audio.txt critique/audio.png critique/stills critique/cuts
-  ```
-  A script that fails leaves an empty file or its error text (for example, a wrong flag makes it print only its usage). A critic with no input still returns a confident report, so check before, not after.
+- **Check the inputs, then start the agents.** Open each input file: it exists, it is not empty, and it holds a report or an image, not an error message. A script that fails leaves an empty file or its error text (for example, a wrong flag makes it print only its usage). A critic with no input still returns a confident report, so check before, not after.
 
 Before a full-edit round, send the cut to the user once and ask them to watch it **on their phone, at real size and speed, with sound**. Put their first reaction, word for word, in the brief. No agent can do this check.
 
