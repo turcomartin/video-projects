@@ -21,12 +21,13 @@ A 3D change costs minutes to hours of render time. A comp change costs seconds. 
 | Fine surface detail: drops, scratches, texture | Timing, cuts, speed, transitions |
 | Camera moves with real parallax or perspective | Flat backgrounds, blur, overlays |
 
-Rules:
-1. If it does not interact with light, put it in comp.
-2. If the client is likely to change it (copy, text color, timing), put it in comp.
-3. If a comp effect must follow a 3D object exactly (a glow around a contour, a highlight, a shadow), render a **mask pass** (`--mask`) and build the effect from the mask. The effect can then change without a 3D render.
-4. Do not add anything to a real product that the real product does not have. Messages go in comp.
-5. Fix brand colors in the 3D material and the view transform, not with comp filters. Saturation filters shift hues.
+Ask yourself these questions about each part of the shot (an object, a light, a text, a move):
+1. **Does it interact with light?** No: put it in comp.
+2. **Will the client likely change it** (copy, text color, timing)? Yes: put it in comp.
+3. **Must a comp effect follow a 3D object exactly** (a glow around a contour, a highlight, a shadow)? Yes: render a **mask pass** (`--mask`) and build the effect from the mask, so the effect can change without a 3D render.
+4. **Does the real product have it?** No: do not add it in 3D. Messages go in comp.
+5. **Is it a brand color?** Yes: fix it in the 3D material and the view transform, not with comp filters (saturation filters shift hues).
+6. **Can a still do the motion?** Is the object flat, facing the camera, spinning around the view axis, or moving without parallax? Yes: render one hero still and animate it in comp (section 7). Often 5-10× faster, with more samples per pixel.
 
 ## 2. Setup (cloud container or any Linux machine)
 
@@ -50,6 +51,8 @@ Copy `templates/scene.py`. Keep this structure:
 4. **Camera = `shot(f)`**, a pure function of the frame number. All motion lives there. Write in the docstring which time in the edit frame 0 is, and keep it in step with the edit's timeline.
 5. **Fixed seed** (`use_animated_seed = False`). Every run gives the same noise, so partial re-renders blend in.
 6. `--save x.blend` only to inspect in the Blender UI. The `.py` file is the source of truth. Do not commit `.blend` files or raw frames.
+7. **Camera traps:** set `clip_start` low (0.005 m) for close-ups; the default 0.1 m cuts into a near object (a black smear). Put roll in the rotation (`to_track_quat('-Z', 'Y') @ Quaternion((0, 0, 1), roll)`), not in `matrix_world`: it is stale until the view layer updates.
+8. **Close and tuck the ends of procedural geometry** (swept tubes, spirals, ribbons). An open center or a free end reads as an error. Cap ends with a solid material: sphere UVs show stripe textures as odd bands.
 
 ## 4. Look: general rules
 
@@ -63,6 +66,10 @@ Copy `templates/scene.py`. Keep this structure:
 - **Caustics:** keep them subtle or off. Strong caustics look fake.
 - **Color management:** use the Standard view transform with an exposure offset when exact brand colors matter. AgX and Filmic shift saturated colors (red turns to salmon). Check colors by sampling pixels in a still, not by eye in the node editor.
 - **Set colors:** take them from the brand palette. A "mood" color outside the palette looks off-brand.
+- **Hands:** a free rigged hand reads as a mannequin, also with a leather material. Prefer a shadow-only hand: set `visible_camera`, `visible_diffuse` and `visible_glossy` to False and keep `visible_shadow` True, then project the shadow with a hard spot onto a matte surface. Polished metal shows no shadow, so do not use it as the screen. If a stock mesh joins another part (a sleeve on a wrist), measure the joint from the mesh and place the part on that center.
+- **Skin under pressure:** a Displace modifier with a sphere Blend texture on an empty at the contact point makes a soft dent. Mask it with a vertex group, and keep it 3–6 mm away from seams and hidden geometry (a closed mouth line). If you do not, the hidden faces show through.
+- **A mouth that opens:** use a shape key that moves the lips by their distance from the mouth line and keeps the corners closed. Put a dark, curved sheet behind the lips, because the inside of a scanned head is not modeled.
+- **Haze, mist and smoke:** a volume on a CPU makes the render several times slower. Do it in comp (animated noise layers) and hide or show the object in 3D at the densest frame.
 
 ## 5. Render workflow
 
@@ -83,9 +90,23 @@ Copy `templates/scene.py`. Keep this structure:
    - It works only if nothing else changed: same scene, seed, samples and camera.
 3. **Light, material or camera changed:** full re-render. Stills first, then parallel chunks.
 
-## 7. Review by a separate critique agent (required)
+## 7. Hero stills animated in comp (minutes, not hours)
 
-After the full render, start a NEW agent (Agent tool, general-purpose). Give it the reference images, 6 stills (start, middle and end of each camera move) and the checks below. Do not give it your opinion. For each check it answers PASS or FAIL with evidence:
+Use this when the answer to section 1, question 6 is yes. Start from `templates/stills.py` (front, backlit and a fixed part, each a transparent PNG).
+
+1. **Light symmetric around the spin axis**, so a rotated still stays correct: a ring of 12 **disk** area lights around the view axis (square lights mirror as squares on a flat face) plus a soft disk fill, or a sun right behind the center (a backlit glow). A key light from one side makes the highlights turn with the object.
+2. **Directional light goes in comp, fixed:** a soft gradient (screen, 0.3-0.5 opacity) clipped 5-10 % inside the object edge, or it shows as a ghost outside.
+3. **Camera:** orthographic, straight on, object centered, transparent background, 16-bit RGBA PNG.
+4. **Size:** at least the largest size on screen (a zoom to 2500 px needs a 2400 px still or more).
+5. **Separate layers** for parts that do not spin (a stick, a handle) and for each light setup (front, backlit).
+6. **Samples:** 128-256 with OIDN. About 9 min for 2400 px on 4 CPU cores.
+7. **Check the symmetry:** rotate a test still by an odd angle (37°) and compare it with the original on the opaque pixels. A mean difference under 2 of 255 means the light is symmetric. (A placeholder disc: 0.69.) Do the check with a plain material: stripes and logos change when the object turns, on purpose.
+8. **In comp:** rotate with the spin function; CSS `perspective` + `rotateY`/`rotateX` for tilts of 30° or less; comp motion blur for fast spins.
+9. **Limits:** no parallax and no light change on the object while it moves. Objects with depth (a bottle, a face), large orbits and contact still need frame-by-frame 3D.
+
+## 8. Review by a separate critique agent (required)
+
+Use the CG supervisor role of `video-critique` (plus the anatomy or brand role for people or products), or do it as below. After the full render, start a NEW agent (Agent tool, general-purpose). Give it the reference images, 6 stills (start, middle and end of each camera move) and the checks below. Do not give it your opinion. For each check it answers PASS or FAIL with evidence:
 
 1. Shape and proportions match the reference.
 2. Materials read correctly: glass is clear, light passes through liquids, painted metal is not chrome.
