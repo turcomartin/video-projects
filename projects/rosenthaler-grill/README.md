@@ -31,7 +31,7 @@ npm install && npx remotion render src/index.ts Reel out/reel.mp4 --browser-exec
 - Photos and logo: rosenthalergrill.com (the restaurant's own).
 - Night street: Poly Haven "hansaplatz" HDRI (CC0), Hamburg — stand-in, not the real street.
 - Fonts: Lobster, Bebas Neue, Raleway (OFL).
-- Music: original, code-made (numpy drums, FluidR3_GM sound bank, MIT).
+- Music: original, code-made (numpy drums, FluidR3_GM sound bank, MIT). v5: dark minor house (Am7–Am7–Dm7–Em7 chord stabs, rolling bass, rim) after user feedback "music is bit childish" (v4 had a saw-lead melody, brass stabs and a bell arpeggio).
 
 ## Notes
 - Opening hours: site footer says "Montag bis Sonntag 24 x 7"; the About page says 7:00–3:00. Tripadvisor, MapQuest, Wanderlog and offen.net say 24 h. The video says 24h.

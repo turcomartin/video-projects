@@ -160,10 +160,10 @@ Tools that every project uses (Director's card gate, `qc_frames.py`, `soundlib.p
 ### electro-120-score
 - kind: score
 - where: claude/peaceful-bohr-dma9qv:projects/rosenthaler-grill/sound/soundtrack.py
-- what: Original 120 BPM electro/house beat: numpy kick, clap, hats, crash and neon "zap"; GM synth bass, saw lead, brass stab, warm pad, e-piano end chord; sidechain pump; drum and bass gaps before cut accents.
+- what: Original 120 BPM dark minor house beat (no melody): numpy kick, clap, hats, rim, crash and neon "zap"; GM rolling synth bass, e-piano min7 chord stabs (3-3-2 on the off-beats), low string hits, warm pad, soft maj7 end chords; sidechain pump; drum and bass gaps before cut accents.
 - use: `python3 projects/rosenthaler-grill/sound/soundtrack.py` (4 s), edit `CUES`
 - cost: 4 s
 - score: sound designer 7/10 (round 1), ceiling 8.5
-- limits: GM saw lead can sound thin. Cut accents inside a steady beat reach only 2–3 dB rise.
+- limits: A GM saw-lead melody + brass stabs + bell arpeggio read as "childish" to the user: keep it melody-free. Cut accents inside a steady beat reach only 2–3 dB rise.
 - license: own code; FluidR3_GM (MIT)
 - used_in: rosenthaler-grill

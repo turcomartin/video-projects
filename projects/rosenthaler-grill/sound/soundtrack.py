@@ -1,5 +1,5 @@
-"""Rosenthaler Grill reel — original 120 BPM Berlin electro beat (score as code).
-Drums synthesized in numpy (punchier than GM drums), bass/lead/pad via FluidSynth (FluidR3_GM, MIT).
+"""Rosenthaler Grill reel — original 120 BPM dark minor house beat (Berlin) (score as code).
+Drums synthesized in numpy (punchier than GM drums), bass/chords/pad via FluidSynth (FluidR3_GM, MIT).
 Run from repo root: python3 projects/rosenthaler-grill/sound/soundtrack.py  -> public/music.wav
 Cue times = src/theme.ts T (seconds)."""
 import os, sys
@@ -46,6 +46,11 @@ def crash(length=1.6):
     n = sosfilt(butter(2, [2500, 9500], 'band', fs=SR, output='sos'), rng.standard_normal((len(t), 2)), axis=0)
     return (n * (np.exp(-t * 3.2) * np.minimum(1, t / 0.002))[:, None] * 0.5).astype(np.float32)
 
+def rim(length=0.06):
+    t = np.arange(int(length * SR)) / SR
+    x = np.sin(2 * np.pi * 1700 * t) * 0.6 + sosfilt(butter(2, [1500, 5000], 'band', fs=SR, output='sos'), rng.standard_normal(len(t))) * 0.5
+    return x * np.exp(-t * 90) * 0.5
+
 def zap(length=0.09, f=120):
     """Neon tube buzz burst (100 Hz mains hum + harmonics, band-limited)."""
     t = np.arange(int(length * SR)) / SR
@@ -67,6 +72,7 @@ for k in range(nb):
     place(drums, st(hat() * 0.6, -0.25), t + B / 4, -14)    # 16th ghost
     place(drums, st(hat() * 0.6, -0.25), t + 3 * B / 4, -14)
     if k % 4 == 3: place(drums, st(hat(open_=True), 0.2), t + B / 2, -10)
+    if k % 2 == 0: place(drums, st(rim(), -0.3), t + 3 * B / 4, -12)
 # snare-roll build into the drop (1.0 -> 1.8)
 for i in range(13):
     place(drums, clap(0.12), 1.0 + i * 0.0625, -24 + i * 1.2)
@@ -77,53 +83,50 @@ for c in (4.5, 6.5, 8.5):   # a 16th-note gap in the drums before each food cut:
     ramp = np.linspace(1, 0, int(0.02 * SR))[:, None]
     drums[i0:i0 + len(ramp)] *= ramp; drums[i0 + len(ramp):i1] = 0
 
-# ---------- harmony: Am - F - C - G (i VI III VII), warm end on Fmaj7 -> C
+# ---------- harmony: dark minor house. Am7 - Am7 - Dm7 - Em7 (no melody: chords + bass groove).
+# Warm end: Fmaj7 -> Cmaj7, low voicings, no bells.
 bar = 4 * B
-prog = ["A2", "F2", "C3", "G2"]
-kinds = ["min", "maj", "maj", "maj"]
+prog = [("A2", "min7"), ("A2", "min7"), ("D3", "min7"), ("E2", "min7")]
+root_at = lambda t: note(prog[int(t // bar) % 4][0]) - 12           # bass register (A1 = 33)
 
-bass = Track("bass", GM["synth_bass"])
+bass = Track("bass", GM["synth_bass"])                # rolling bass: off-beat 8th + 16th pickup
 for k in range(int(2.0 / B), int(13.0 / B)):
-    t = k * B; root = note(prog[int(t // bar) % 4])
+    t = k * B; r = root_at(t)
     if round(t + B / 2, 2) not in (4.25, 6.25, 8.25):   # space before the food cuts
-        bass.add(t + B / 2, B * 0.42, root, 100)        # offbeat pumping bass
-    bass.add(t, B * 0.2, root - 12 + 12, 70)
-for t, r in ((13.0, "F2"), (14.0, "C2")):
-    bass.add(t, 1.0, note(r), 95)
+        bass.add(t + B / 2, B * 0.3, r, 104)
+        bass.add(t + 3 * B / 4, B * 0.18, r + (12 if k % 4 == 3 else 0), 84)
+for t, r in ((13.0, "F1"), (14.0, "C2")):
+    bass.add(t, 1.0, note(r), 92)
 
-lead = Track("lead", GM["saw_lead"])
-motif = ["E5", "A5", "C6", "B5", "A5", "E5", "G5", "A5"]   # one motif, on 8ths
-steps = [0, 1, 2, 3, 5, 6, 7]
-for k in range(int((10.0 - 2.0) / (B / 2))):
-    t = 2.0 + k * B / 2
-    if k % 16 in (4, 12): continue                  # small gaps = groove
-    if 8.5 <= t < 10.0 and k % 2: continue          # thinner under the statement
-    n = note(motif[k % 8]) + (0 if int(t // bar) % 2 == 0 else -2 if k % 8 == 2 else 0)
-    lead.add(t + rng.uniform(-0.006, 0.006), B * 0.35, n, 72 + 14 * (k % 2 == 0))
-# reviews 10-13: lead an octave down, softer
-for k in range(int(3.0 / (B / 2))):
-    t = 10.0 + k * B / 2
-    if k % 4 == 3: continue
-    lead.add(t, B * 0.3, note(motif[k % 8]) - 12, 62)
+chords = Track("chords", GM["epiano"])                # deep-house chord stabs, 3-3-2 rhythm per bar
+for i in range(int(2.0 / bar), int(13.0 / bar) + 1):
+    t0 = i * bar
+    root, kind = prog[i % 4]
+    ch = chord(root.replace("2", "3"), kind)
+    for off in (0.5, 2.0, 3.5):                        # beats: all on an "and", 3-3-2 shape
+        t = t0 + off * B
+        if 2.0 <= t < 13.0 and not (9.5 <= t < 10.0):
+            chords.add(t, 0.18, ch, 88)
+# under the claim (8.5-10) the stabs stay: they are the groove
 
-stab = Track("stab", GM["brass"])                   # sign hit + statement words
-for t in (0.5, 2.0, 8.5, 9.0, 10.0):  # 0.5 = the sign: as big as the drop
-    stab.add(t, 0.22 if t != 10.0 else 0.4, chord("A3", "min") + ([69, 76] if t in (0.5, 2.0, 10.0) else []), 112 if t in (0.5, 2.0, 10.0) else 96)
+stab = Track("stab", GM["synth_strings"])             # dark low hits: sign, drop, claim words, reviews
+for t in (0.5, 2.0, 8.5, 9.0, 10.0):
+    big = t in (0.5, 2.0, 10.0)
+    stab.add(t, 0.35 if big else 0.2, [note("A1"), note("E2"), note("A2")] + (chord("A3", "min7") if big else []), 112 if big else 92)
 
-pad = Track("pad", GM["warm_pad"])
+pad = Track("pad", GM["warm_pad"])                    # dark bed under everything
 for i in range(int(13.0 / bar) + 1):
     t = i * bar
     if t >= 13.0: break
-    pad.add(t, min(bar, 13.0 - t) + 0.05, chord(prog[i % 4].replace("2", "3"), kinds[i % 4]), 55)
-pad.add(13.0, 1.0, chord("F3", "maj7"), 90).add(14.0, 1.0, chord("C4", "add9"), 95)
-pad.swell(0, 2.0, 40, 70).swell(2.0, 12.9, 70, 70).swell(13.0, 13.6, 90, 115).swell(14.4, 15.0, 115, 20)
+    root, kind = prog[i % 4]
+    pad.add(t, min(bar, 13.0 - t) + 0.05, chord(root.replace("2", "3"), kind)[:3], 50)
+pad.add(13.0, 1.0, chord("F3", "maj7"), 86).add(14.0, 1.0, chord("C3", "maj7"), 90)
+pad.swell(0, 2.0, 40, 65).swell(2.0, 12.9, 60, 60).swell(13.0, 13.6, 80, 110).swell(14.4, 15.0, 110, 20)
 
-keys = Track("keys", GM["epiano"])                  # the warm welcome
-keys.add(13.0, 1.0, chord("F4", "maj7"), 80).add(14.0, 1.0, chord("C5", "add9"), 85)
-for k, n in enumerate(["C5", "E5", "G5", "C6"]):
-    keys.add(14.0 + k * 0.125, 0.8, note(n), 60 + 6 * k)
+keys = Track("keys", GM["epiano"])                    # the warm welcome: two soft chords, no arpeggio
+keys.add(13.0, 1.0, chord("F3", "maj7"), 96).add(14.0, 1.0, chord("C3", "maj7"), 92)
 
-music_stems = {tr.name: tr.render(DUR) for tr in (bass, lead, stab, pad, keys)}
+music_stems = {tr.name: tr.render(DUR) for tr in (bass, chords, stab, pad, keys)}
 music_stems["drums"] = drums
 
 # ---------- SFX
@@ -146,19 +149,18 @@ for t in (11.0, 12.0):   # quote and 24h land on these beats
     place(sfx, impact(0.5, weight=0.1, bright=1.4), t, -15)
 place(sfx, impact(1.5, weight=0.3, bright=1.2), CUES["reviews"], -9)
 end_at(sfx, reverse_swell(1.0), CUES["welcome"], -18)
-place(sfx, impact(1.5, weight=0.25, bright=0.9), CUES["welcome"], -12)
-place(sfx, shimmer(2.0), CUES["welcome"] + 0.5, -18)
+place(sfx, impact(1.5, weight=0.25, bright=1.1), CUES["welcome"], -7)
 
 # ---------- mix
 eq = dict(
     bass=Pedalboard([HighpassFilter(35), LowpassFilter(2500), Compressor(-18, 4, 3, 80)]),
-    lead=Pedalboard([HighpassFilter(300), LowpassFilter(7000), PeakFilter(3000, 2.5, 1.0)]),
-    stab=Pedalboard([HighpassFilter(200), PeakFilter(1800, 3, 1.0)]),
+    chords=Pedalboard([HighpassFilter(220), LowpassFilter(3200), PeakFilter(1200, 2, 1.0)]),
+    stab=Pedalboard([HighpassFilter(45), LowpassFilter(5000), PeakFilter(1500, 3, 1.0)]),
     pad=Pedalboard([HighpassFilter(150), HighShelfFilter(6000, -3)]),
     keys=Pedalboard([HighpassFilter(150), PeakFilter(2500, 2, 1.0)]),
     drums=Pedalboard([HighpassFilter(28), Compressor(-12, 3, 3, 100)]),
 )
-level_db = dict(bass=2, lead=2, stab=0, pad=-3, keys=3, drums=-12)
+level_db = dict(bass=2, chords=2, stab=0, pad=-1, keys=8, drums=-12)
 MUSIC_DB = float(os.environ.get("MUSIC_DB", 12))
 music = np.zeros_like(sfx)
 for name, x in music_stems.items():
