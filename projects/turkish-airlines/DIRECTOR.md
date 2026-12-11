@@ -5,7 +5,7 @@ The user writes or approves every line. Claude may suggest options, but never fi
 
 ## Idea
 <!-- One sentence: "This film is about ..." Not a product feature. A human truth or a tension. -->
-IDEA: From Istanbul, one airline connects every continent: a real plane above the Bosphorus pulls up to space, and Europe, Asia, Africa and the Americas light up one by one with named hero cities (real Turkish Airlines destinations).
+IDEA: From Istanbul, one airline connects every continent: a boarding pass from IST dives onto the globe, and Europe, Asia, Africa and the Americas light up one by one with named hero cities (real Turkish Airlines destinations).
 
 ## Feeling
 <!-- What the viewer must FEEL at the end. 1-3 words. Example: "desire", "calm confidence". -->
@@ -33,4 +33,4 @@ NEVER: No crashes or turbulence. No fake people or faces. No stock-music cliche.
 
 ## Approval
 <!-- The user's own words that approve this card, with the date. Claude does not write "yes" for the user. -->
-APPROVED_BY_USER: "Yes, I approve" (2026-12-10, card v3.1: boarding pass intro, after "the intro is terrible for a portrait format")
+APPROVED_BY_USER: "Yes, I approve" (2026-12-10, card v3.1: boarding pass intro); IDEA line corrected to match: "Yes, correct it" (2026-12-11, after critique round 1)

@@ -23,21 +23,39 @@ const Enter: React.FC<{ at: number; dur?: number; children: React.ReactNode; sty
   );
 };
 
-// continent name: in with a blur, out fast before the next one
+// continent name: hard cut in on the beat (excitement), on a white backing so routes pass behind it
+const TITLE_TOP: Record<string, number> = { AFRICA: 260 };
 const Label: React.FC<{ from: number; to: number; text: string }> = ({ from, to, text }) => {
   const fr = useCurrentFrame();
-  const out = interpolate(fr, [f(to) - 5, f(to)], [1, 0], clamp);
-  const line = interpolate(fr, [f(from) + 4, f(from) + 16], [0, 1], { ...clamp, easing: EASE });
+  const pop = interpolate(fr, [f(from), f(from) + 3], [1.04, 1], clamp);
+  const line = interpolate(fr, [f(from) + 2, f(from) + 10], [0, 1], { ...clamp, easing: EASE });
   if (fr < f(from) || fr >= f(to)) return null;
+  const top = TITLE_TOP[text] ?? 1400;
   return (
-    <div style={{ opacity: out }}>
-      <Enter at={from} dur={0.5} style={{ top: 1400 }}>
-        <div style={{ fontFamily: 'Montserrat', fontWeight: 600, fontSize: 64, letterSpacing: '0.18em', color: INK, paddingLeft: '0.18em', textShadow: '0 0 18px #fff, 0 0 36px #fff, 0 0 6px #fff' }}>{text}</div>
-      </Enter>
-      <div style={{ position: 'absolute', top: 1500, left: 540 - 60 * line, width: 120 * line, height: 6, background: RED, borderRadius: 3 }} />
+    <div>
+      <div style={{ position: 'absolute', left: 0, right: 0, top, display: 'flex', justifyContent: 'center', transform: `scale(${pop})` }}>
+        <div style={{ fontFamily: 'Montserrat', fontWeight: 600, fontSize: 64, letterSpacing: '0.18em', color: INK, paddingLeft: '0.18em',
+          background: 'rgba(255,255,255,0.72)', borderRadius: 18, padding: '6px 22px 6px 40px' }}>{text}</div>
+      </div>
+      <div style={{ position: 'absolute', top: top + 104, left: 540 - 60 * line, width: 120 * line, height: 6, background: RED, borderRadius: 3 }} />
     </div>
   );
 };
+
+// label layout: side away from the screen edge; above the dot near the title band; push down when two labels overlap
+function place(cs: City[], t: number) {
+  const band = t >= T.af && t < T.am ? [200, 400] : [1330, 1560];          // where the continent title is
+  const boxes: { x0: number; x1: number; y0: number; y1: number }[] = [];
+  return [...cs].sort((a, b) => a.y - b.y).map((c) => {
+    const left = c.x > 0.62; const w = c.name.length * 27; const x = c.x * 1080;
+    const x0 = left ? x - 20 - w : x + 20; const x1 = x0 + w;
+    let top = c.y * 1920 - 24;
+    if (top + 56 > band[0] && top < band[1]) top = c.y * 1920 + (band[0] < 1000 ? 30 : -78);
+    for (const b of boxes) if (x0 < b.x1 && x1 > b.x0 && top < b.y1 && top + 56 > b.y0) top = b.y1 + 6;
+    boxes.push({ x0, x1, y0: top, y1: top + 56 });
+    return { c, top, left };
+  });
+}
 
 // city names at the projected airport position (from globe/render.cjs)
 const Cities: React.FC = () => {
@@ -49,12 +67,10 @@ const Cities: React.FC = () => {
   const out = interpolate(t, [end - 0.2, end], [1, 0], clamp);
   return (
     <AbsoluteFill>
-      {data.labels.filter((c) => c.front && c.x > 0.02 && c.x < 0.98 && c.y > 0.08 && c.y < 0.92).map((c) => {
+      {place(data.labels.filter((c) => c.front && c.x > 0.02 && c.x < 0.98 && c.y > 0.08 && c.y < 0.92), t).map(({ c, top, left }) => {
         const u = interpolate(c.age, [0, 0.3], [0, 1], { ...clamp, easing: EASE });
-        const left = c.x > 0.62;
-        const clash = c.y * 1920 > 1330 && c.y * 1920 < 1560;      // would sit on the continent name: put it above the dot
         return (
-          <div key={c.name} style={{ position: 'absolute', top: c.y * 1920 - (clash ? 78 : 24), left: left ? undefined : c.x * 1080 + 20, right: left ? (1 - c.x) * 1080 + 20 : undefined,
+          <div key={c.name} style={{ position: 'absolute', top, left: left ? undefined : c.x * 1080 + 20, right: left ? (1 - c.x) * 1080 + 20 : undefined,
             fontFamily: 'Montserrat', fontWeight: 600, fontSize: 46, color: INK, opacity: u * out, filter: `blur(${(1 - u) * 6}px)`,
             textShadow: '0 0 10px #fff, 0 0 20px #fff, 0 0 4px #fff', whiteSpace: 'nowrap' }}>{c.name}</div>
         );
@@ -88,7 +104,8 @@ const BoardingPass: React.FC = () => {
   const op = interpolate(t, [T.space + 0.18, T.space + 0.45], [1, 0], clamp);
   const bg = interpolate(t, [T.space, T.space + 0.3], [1, 0], clamp);
   if (op <= 0) return null;
-  const i = Math.floor(Math.max(0, fr - 6) / FLIP) % CODES.length; const age = Math.max(0, fr - 6) % FLIP;
+  const ff = Math.min(fr, 30);   // the flaps settle before the dive at 1.2 s
+  const i = Math.floor(Math.max(0, ff - 6) / FLIP) % CODES.length; const age = fr >= 30 ? FLIP : Math.max(0, ff - 6) % FLIP;
   const [code, city] = CODES[i];
   const label: React.CSSProperties = { fontFamily: 'Montserrat', fontWeight: 600, fontSize: 26, letterSpacing: '0.22em', color: '#8a93a6' };
   return (
@@ -137,13 +154,13 @@ const EndCard: React.FC = () => {
   const fr = useCurrentFrame();      // local: 0 = 15.0 s
   const t0 = T.globeEnd;
   const push = interpolate(fr, [0, f(T.end - t0)], [1, 1.04]);
-  const out = interpolate(fr, [f(T.end - t0) - 12, f(T.end - t0)], [1, 0], clamp);
+  const logo = interpolate(fr, [0, 9], [0.6, 1], { ...clamp, easing: EASE });
   return (
-    <AbsoluteFill style={{ background: `radial-gradient(ellipse 90% 70% at 50% 42%, #d8142c 0%, ${RED} 55%, #9e0014 100%)`, opacity: out }}>
+    <AbsoluteFill style={{ background: `radial-gradient(ellipse 90% 70% at 50% 42%, #d8142c 0%, ${RED} 55%, #9e0014 100%)` }}>
       <AbsoluteFill style={{ transform: `scale(${push})` }}>
-        <Enter at={T.logo - t0 + 0.05} dur={0.9} style={{ top: 600 }}>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 600, display: 'flex', justifyContent: 'center', opacity: logo, transform: `scale(${1.04 - 0.04 * logo})` }}>
           <Img src={staticFile('logo-vertical-white.png')} style={{ width: 500 }} />
-        </Enter>
+        </div>
         <Enter at={T.line - t0} style={{ top: 1120 }}>
           <div style={{ fontFamily: 'Montserrat', fontWeight: 600, fontSize: 66, color: 'white', letterSpacing: '-0.01em' }}>{TAGLINE}</div>
         </Enter>
@@ -157,12 +174,18 @@ const EndCard: React.FC = () => {
 
 export const Reel: React.FC = () => {
   const fr = useCurrentFrame();
-  const flash = interpolate(fr, [f(T.hit), f(T.hit) + 2, f(T.hit) + 9], [0, 0.55, 0], clamp);   // the hit
+  const flash = interpolate(fr, [f(T.hit), f(T.hit) + 1, f(T.hit) + 4], [0, 0.22, 0], clamp);   // the hit: a light flash
+  const glow = interpolate(fr, [f(T.hit), f(T.hit) + 2, f(T.hit) + 18], [0, 1, 0], clamp);       // and a red glow on the routes
   return (
     <AbsoluteFill style={{ background: '#f2f4f7' }}>
       <style>{fontCss}</style>
       <Sequence from={f(T.space)} durationInFrames={f(T.globeEnd) - f(T.space)}>
         <OffthreadVideo src={staticFile('globe3.mp4')} muted />
+        {glow > 0 && (
+          <AbsoluteFill style={{ opacity: glow, mixBlendMode: 'multiply', filter: 'blur(9px) saturate(1.6)' }}>
+            <OffthreadVideo src={staticFile('globe3.mp4')} muted />
+          </AbsoluteFill>
+        )}
       </Sequence>
       <Sequence from={0} durationInFrames={f(T.globeEnd)}>
         <BoardingPass />

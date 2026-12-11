@@ -26,8 +26,8 @@ const routes = [];
 for (const g of ['EU', 'AS', 'AF', 'AM']) {
   HERO[g].forEach((name, i) => {
     const d = DEST.find((x) => x.city === name); const dist = angDist(IST, d);
-    routes.push({ group: g, name: SHOWN[name] || name, lat: d.lat, lng: d.lng,
-      startLat: d.lat, startLng: d.lng, endLat: IST.lat, endLng: IST.lng,
+    routes.push({ group: g, name: SHOWN[name] || name, lat: d.lat, lng: d.lng, dist,
+      startLat: IST.lat, startLng: IST.lng, endLat: d.lat, endLng: d.lng,
       t0: T[g] + 0.15 + 0.25 * i, dur: 0.45 + 0.4 * dist / Math.PI });
   });
 }
@@ -48,7 +48,8 @@ const globe = new ThreeGlobe({ animateIn: false })
   .showAtmosphere(true).atmosphereColor('#a9c4ff').atmosphereAltitude(0.12)
   .polygonsData(countries).polygonCapColor(() => '#ffffff').polygonSideColor(() => 'rgba(190,200,212,0.9)')
   .polygonStrokeColor(() => '#d9e0e8').polygonAltitude(0.006).polygonsTransitionDuration(0)
-  .arcsData(routes).arcStroke(0.5).arcAltitudeAutoScale(0.32).arcCurveResolution(96)
+  .arcsData(routes).arcStroke(0.5).arcAltitude((r) => 0.05 + 0.42 * (r.dist / Math.PI) ** 2)   // low for short routes; high enough that long ones never dip under the surface
+  .arcCurveResolution(96)
   .arcDashLength(1).arcDashGap(2).arcDashAnimateTime(0).arcsTransitionDuration(0)
   .pointsData([]).pointColor(() => RED).pointAltitude(0.008).pointRadius((d) => d.r).pointsMerge(false).pointsTransitionDuration(0);
 scene.add(globe);
@@ -61,12 +62,12 @@ const rings = [0, 1, 2].map(() => {
 
 // camera keys: [t, lat, lng, alt]
 const KEYS = [
-  [1.2, 41.27, 28.75, 0.12], [2.0, 42, 25, 1.1],
+  [1.2, 41.2753, 28.7519, 0.12], [1.55, 41.2753, 28.7519, 0.2], [2.0, 42, 25, 1.1],
   [2.5, 45, 15, 1.5], [3.8, 46, 13, 1.6],
-  [4.45, 16, 82, 4.9], [5.8, 14, 86, 5.0],
+  [4.45, 12, 88, 5.4], [5.8, 10, 92, 5.5],
   [6.45, 10, 24, 2.9], [7.8, 8, 22, 3.0],
-  [8.45, 24, -52, 5.3], [9.8, 23, -55, 5.4],
-  [10.3, 26, 0, 5.8], [11, 26, -4, 6.0],
+  [8.45, 24, -44, 6.0], [9.8, 23, -47, 6.1],
+  [10.3, 26, 10, 7.0], [11, 26, 6, 7.2],
 ];
 function camAt(t) {
   let i = 0; while (i < KEYS.length - 2 && t > KEYS[i + 1][0]) i++;
@@ -82,8 +83,8 @@ window.setFrame = async (f) => {
   const p = globe.getCoords(la, ln, alt); camera.position.set(p.x, p.y, p.z); camera.up.set(0, 1, 0); camera.lookAt(0, 0, 0);
   const flash = t >= T.FULL ? Math.max(0, 1 - (t - T.FULL) / 0.5) : 0;
   const section = t < T.EU ? 'HOOK' : t < T.AS ? 'EU' : t < T.AF ? 'AS' : t < T.AM ? 'AF' : t < T.FULL ? 'AM' : 'FULL';      // the hit: every route flares once
-  globe.arcColor(() => flash > 0 ? `rgba(255,${Math.round(90 * flash)},${Math.round(100 * flash)},1)` : RED)
-    .arcStroke(0.2 * alt * (1 + 0.8 * flash))
+  globe.arcColor(() => RED)
+    .arcStroke(0.2 * alt * (1 + 1.2 * flash))
     .arcDashInitialGap((r) => 1 - prog(r, t));
   const pts = routes.filter((r) => prog(r, t) >= 1).map((r) => ({ lat: r.lat, lng: r.lng, r: 0.1 * alt }));
   pts.push({ lat: IST.lat, lng: IST.lng, r: (t < T.EU ? 0.25 : 0.15) * alt });
