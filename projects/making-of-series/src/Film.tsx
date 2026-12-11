@@ -3,7 +3,7 @@ import {
   AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame,
 } from 'remotion';
 import { IDEA_QUOTE, STEPS } from './data';
-import { C, END, FILM, FONT, MONO, PART, STEP0, STEPLEN, easeInOut, easeOut, sec, stepStart } from './theme';
+import { C, END, FILM, FONT, MONO, STEP0, STEPLEN, easeInOut, easeOut, sec, stepStart } from './theme';
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 const W = 1080, H = 1920;
@@ -130,15 +130,42 @@ const Scrims: React.FC = () => (
   </>
 );
 
-const Who: React.FC<{ who: 'You' | 'Claude'; text: string; at: number }> = ({ who, text, at }) => (
-  <In at={at} style={{ display: 'flex', gap: 22, alignItems: 'flex-start', marginBottom: 24 }}>
-    <div style={{
-      ...txt(30, 600, who === 'You' ? C.midnight : '#fff'), padding: '8px 20px', borderRadius: 999, flex: 'none',
-      background: who === 'You' ? C.orange : C.blue, letterSpacing: 0,
-    }}>{who}</div>
-    <div style={{ ...txt(42, 500), paddingTop: 2 }}>{text}</div>
-  </In>
-);
+// Subtitles: one line at a time, timed to the camera move that shows that part
+// (Claude's work, or your decision). [who, frame in the step]
+const SUBS: [('You' | 'Claude'), number][][] = [
+  [['Claude', 2], ['You', 90]],
+  [['Claude', 10], ['You', 86]],
+  [['Claude', 10], ['You', 100]],
+  [['Claude', 4], ['You', 76]],
+  [['You', 4], ['Claude', 40]],
+  [['You', 4], ['Claude', 38]],
+  [['You', 4], ['Claude', 48]],
+  [['Claude', 4], ['You', 70]],
+];
+
+const Subtitle: React.FC<{ i: number }> = ({ i }) => {
+  const f = useCurrentFrame();
+  const s = STEPS[i];
+  const subs = SUBS[i];
+  return (
+    <>
+      {subs.map(([who, at], k) => {
+        const next = k + 1 < subs.length ? subs[k + 1][1] : sec(STEPLEN) - 2;
+        const p = ramp(f, at, at + 6) * (1 - ramp(f, next - 4, next));
+        return (
+          <div key={who} style={{
+            position: 'absolute', top: 1360, left: 80, right: 80, textAlign: 'center',
+            opacity: p, transform: `translateY(${(1 - p) * 16}px)`, filter: `blur(${(1 - p) * 6}px)`,
+            ...txt(40, 500), lineHeight: 1.3, textShadow: '0 2px 18px rgba(5,7,11,0.9)',
+          }}>
+            <span style={{ color: who === 'You' ? C.orange : C.blue, fontWeight: 700 }}>{who}: </span>
+            {who === 'You' ? s.you : s.claude}
+          </div>
+        );
+      })}
+    </>
+  );
+};
 
 const StepFrame: React.FC<{ i: number; children: React.ReactNode }> = ({ i, children }) => {
   const s = STEPS[i];
@@ -154,10 +181,7 @@ const StepFrame: React.FC<{ i: number; children: React.ReactNode }> = ({ i, chil
           <div style={txt(64, 600)}>{s.title}</div>
         </In>
       </div>
-      <div style={{ position: 'absolute', top: 1310, left: 60, right: 60 }}>
-        <Who who="You" text={s.you} at={sec(PART.you)} />
-        <Who who="Claude" text={s.claude} at={sec(PART.claude)} />
-      </div>
+      <Subtitle i={i} />
     </AbsoluteFill>
   );
 };

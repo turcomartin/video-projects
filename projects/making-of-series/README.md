@@ -4,7 +4,7 @@ One 50 s vertical film (1080 × 1920, 30 fps). It shows how anyone can go from a
 
 - Director's card: [DIRECTOR.md](DIRECTOR.md), v2 approved 2026-12-11 ("I approve the new card"). v1 (our build history) was replaced after the previz v1 note: "I want to show how someone else can go from an idea to a video". Gate: `python3 .claude/skills/video-producer/scripts/check_director_card.py projects/making-of-series/DIRECTOR.md` gives PASS.
 - Storyboard page (v1 plan): `docs/series/index.html`.
-- Status: **previz v4** (half size, temp track). v3 note: "You are repeating patterns at each stage. A push and zoom means actually zooming in" → each step has its own camera idea, with real 2–6× zooms on full-frame material (see "Camera per step"). Next: your notes, then detail, then critique round 1.
+- Status: **previz v5** (half size, temp track). v3 note: "You are repeating patterns at each stage. A push and zoom means actually zooming in" → each step has its own camera idea, with real 2–6× zooms on full-frame material (see "Camera per step"). Next: your notes, then detail, then critique round 1. v4 note: "I don't like the you claude section" → kept, restyled as subtitles: one line at a time, no pills, each timed to the camera move that shows it.
 
 ## Method choice
 
