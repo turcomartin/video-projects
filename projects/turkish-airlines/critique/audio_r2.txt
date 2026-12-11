@@ -1,0 +1,18 @@
+# /tmp/claude-0/s/496064179263/scratchpad/final.wav  (15.019 s, 48000 Hz)
+Integrated loudness       PASS  -14.14 LUFS   [target -14.0 +/-1]
+True peak                 PASS  -1.57 dBTP   [target <= -1.0]
+Clipped samples           PASS  0   [target 0]
+DC offset                 PASS  0.00041   [target < 0.005]
+Loudness range            PASS  4.49 LU   [target 3-15 (has dynamics, not a wall)]
+Stereo correlation        PASS  0.481   [target > 0.2 (mono safe)]
+Mono loudness drop        PASS  1.8 dB   [target < 3]
+Phone loudness drop       PASS  1.26 dB   [target < 6 (audible on a phone)]
+Low end share (sub+bass)  PASS  61.5 %   [target <= 70 %]
+Presence + air share      PASS  9.8 %   [target >= 2 % (not muffled)]
+First sound               PASS  0.05 s   [target <= 0.5 s (feeds are scrolled)]
+Silences > 0.3 s          INFO  none   [target only where planned]
+Tempo                     INFO  119.7   [target matches BPM in the score]
+Hit 10.0 s                PASS  onset 16.0 ms (0.48 fr), rise 3.1 dB   [target onset <= 1 frame, rise >= 3 dB]
+Hole before 10.0 s        PASS  0.1 s at -18 dB or lower   [target < 0.15 s (a dip, not a hole: listen if WARN)]
+Band energy %: {'sub': 37.8, 'bass': 23.7, 'low-mid': 28.7, 'presence': 8.7, 'air': 1.1}
+0 FAIL
