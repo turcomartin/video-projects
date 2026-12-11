@@ -34,4 +34,13 @@ npm install && npx remotion render src/index.ts Reel out/reel.mp4 --browser-exec
 - Music: original, code-made (numpy drums, FluidR3_GM sound bank, MIT).
 
 ## Notes
+- Opening hours: site footer says "Montag bis Sonntag 24 x 7"; the About page says 7:00–3:00. Tripadvisor, MapQuest, Wanderlog and offen.net say 24 h. The video says 24h.
 - Home page prices differ from the menu (Adana 14,90 vs 16,90; Prosciutto from 6,90 vs 7,90). The video uses the menu.
+
+## Critique rounds
+| Round | Version | Creative dir. | Continuity | Colorist | Brand | Sound | Scroll viewer | Ceiling |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | v1 | 7 | 7 | 6 | 7 | 7 | 7 | 8–8.5 |
+
+Round 1 fixes done in v2: neon notches, shop signs + police car hidden, sign readable from frame 0, döner black band + night grade, no empty first frames, reviews on the döner photo (brighter), quote/24h on the beats, bigger logo, amber warm end, food backgrounds lifted, stronger sign hit, accents on the food cuts, quieter end drums, less bass.
+Not done (open): real Rosenthaler Platz footage (asset), knife/cutting action (asset), count-up on 2.281 (the brief says no counters).

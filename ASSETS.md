@@ -134,3 +134,36 @@ Tools that every project uses (Director's card gate, `qc_frames.py`, `soundlib.p
 - limits: General MIDI instruments cap the feel at about 8.5. Check the hit through a 300 Hz high-pass (phone): it must be at least 3 dB over the build.
 - license: own code; FluidR3_GM sound bank (MIT)
 - used_in: turkish-airlines
+
+### night-street-plate
+- kind: script
+- where: claude/peaceful-bohr-dma9qv:projects/rosenthaler-grill/scripts/plate.py
+- what: Reprojects an equirectangular photo or HDRI (Poly Haven) into a flat 9:16 (or any size) plate, with exposure for HDR input (`EXP`). Used to make a real night-street backplate from the CC0 "hansaplatz" HDRI (Hamburg, Gründerzeit corner, shops at night).
+- use: `EXP=-1.2 python3 -I scripts/plate.py hansaplatz_8k.hdr public/img/street.jpg 64 10 72 1440 2560` (yaw, pitch, vertical FOV, W, H); needs `opencv-python-headless` for .hdr
+- cost: about 20 s per plate (8k HDR)
+- score: plate in Rosenthaler Grill v1: critics 6–7 (limit: "visibly Hamburg, not Berlin")
+- limits: A still photo (no motion). Shop signs and cars in the photo must be hidden in comp. 8k source gives about 22 px/degree: soft at 72° FOV on 2560 px.
+- license: own code; Poly Haven HDRIs (CC0)
+- used_in: rosenthaler-grill
+
+### neon-sign-food-reel
+- kind: Remotion component
+- where: claude/peaceful-bohr-dma9qv:projects/rosenthaler-grill/src/Reel.tsx
+- what: `Sign` (neon text with frame-accurate flicker map `FLICK`, red spill, over a plate), `PriceBlock` (dish name + red price tag that stamps in), `StreetBokeh`, `Flash` (background-only), `Leak` (golden light leak), `FilmLook` (grain + vignette). A 15 s restaurant reel: sign → 3 dishes with prices → claim → reviews → warm end card.
+- use: replace images in `public/img/`, texts in `Reel.tsx`, times in `src/theme.ts` (= `CUES` in `sound/soundtrack.py`); render about 1.5 min
+- cost: render about 1.5 min (15 s)
+- score: v1 7/10 (6 roles), ceiling 8–8.5; v2 see project README
+- limits: Neon in Lobster: do not use a text stroke (overlapping contours show notches). Photos only: no real motion of food.
+- license: own code; Lobster, Bebas Neue, Raleway (OFL)
+- used_in: rosenthaler-grill
+
+### electro-120-score
+- kind: score
+- where: claude/peaceful-bohr-dma9qv:projects/rosenthaler-grill/sound/soundtrack.py
+- what: Original 120 BPM electro/house beat: numpy kick, clap, hats, crash and neon "zap"; GM synth bass, saw lead, brass stab, warm pad, e-piano end chord; sidechain pump; drum and bass gaps before cut accents.
+- use: `python3 projects/rosenthaler-grill/sound/soundtrack.py` (4 s), edit `CUES`
+- cost: 4 s
+- score: sound designer 7/10 (round 1), ceiling 8.5
+- limits: GM saw lead can sound thin. Cut accents inside a steady beat reach only 2–3 dB rise.
+- license: own code; FluidR3_GM (MIT)
+- used_in: rosenthaler-grill

@@ -61,8 +61,8 @@ for k in range(nb):
         if k % 2 == 0: place(drums, kick(), t, -9)
         continue
     if 12.75 <= t < 13.0 or 9.5 <= t < 10.0: continue   # drum drop = breath before the hit
-    place(drums, kick(), t, -1 if t < 13 else -6)
-    if k % 2 == 1: place(drums, clap(), t, -5 if t < 13 else -10)
+    place(drums, kick(), t, -1 if t < 13 else -10)
+    if k % 2 == 1 and t < 13: place(drums, clap(), t, -5)
     place(drums, st(hat(), 0.25), t + B / 2, -7)            # offbeat hat
     place(drums, st(hat() * 0.6, -0.25), t + B / 4, -14)    # 16th ghost
     place(drums, st(hat() * 0.6, -0.25), t + 3 * B / 4, -14)
@@ -72,6 +72,10 @@ for i in range(13):
     place(drums, clap(0.12), 1.0 + i * 0.0625, -24 + i * 1.2)
 drums_intro_lp = Pedalboard([LowpassFilter(400)])
 nI = int(2.0 * SR); drums[:nI] = process(drums[:nI], drums_intro_lp)
+for c in (4.5, 6.5, 8.5):   # a 16th-note gap in the drums before each food cut: the hit lands in space
+    i0, i1 = int((c - 0.2) * SR), int(c * SR) - 1
+    ramp = np.linspace(1, 0, int(0.02 * SR))[:, None]
+    drums[i0:i0 + len(ramp)] *= ramp; drums[i0 + len(ramp):i1] = 0
 
 # ---------- harmony: Am - F - C - G (i VI III VII), warm end on Fmaj7 -> C
 bar = 4 * B
@@ -81,7 +85,8 @@ kinds = ["min", "maj", "maj", "maj"]
 bass = Track("bass", GM["synth_bass"])
 for k in range(int(2.0 / B), int(13.0 / B)):
     t = k * B; root = note(prog[int(t // bar) % 4])
-    bass.add(t + B / 2, B * 0.42, root, 100)        # offbeat pumping bass
+    if round(t + B / 2, 2) not in (4.25, 6.25, 8.25):   # space before the food cuts
+        bass.add(t + B / 2, B * 0.42, root, 100)        # offbeat pumping bass
     bass.add(t, B * 0.2, root - 12 + 12, 70)
 for t, r in ((13.0, "F2"), (14.0, "C2")):
     bass.add(t, 1.0, note(r), 95)
@@ -102,8 +107,8 @@ for k in range(int(3.0 / (B / 2))):
     lead.add(t, B * 0.3, note(motif[k % 8]) - 12, 62)
 
 stab = Track("stab", GM["brass"])                   # sign hit + statement words
-for t in (0.5, 2.0, 8.5, 9.0, 10.0):
-    stab.add(t, 0.22 if t != 10.0 else 0.4, chord("A3", "min") + ([69, 76] if t in (2.0, 10.0) else []), 112 if t in (2.0, 10.0) else 96)
+for t in (0.5, 2.0, 8.5, 9.0, 10.0):  # 0.5 = the sign: as big as the drop
+    stab.add(t, 0.22 if t != 10.0 else 0.4, chord("A3", "min") + ([69, 76] if t in (0.5, 2.0, 10.0) else []), 112 if t in (0.5, 2.0, 10.0) else 96)
 
 pad = Track("pad", GM["warm_pad"])
 for i in range(int(13.0 / bar) + 1):
@@ -125,16 +130,20 @@ music_stems["drums"] = drums
 sfx = np.zeros_like(drums)
 for t in (0.05, 0.16, 0.22, 0.38):                 # neon tube flickers on
     place(sfx, zap(), t, -16)
-place(sfx, zap(0.4), CUES["sign"], -14)            # tube catches
+place(sfx, zap(0.4), CUES["sign"], -9)            # tube catches
 place(sfx, impact(1.2, weight=0.35, bright=1.3), CUES["sign"], -12)
 place(sfx, zap(0.12, 150), 1.0, -20)               # "24h" lights
-end_at(sfx, riser(1.0, 300, 7000), CUES["doner"] - 0.1, -22)
-for c, g in (("sign", -16), ("doner", -8), ("reviews", -10)):
+end_at(sfx, riser(1.0, 300, 7000), CUES["doner"] - 0.15, -28)
+for c, g in (("sign", -9), ("doner", -5), ("reviews", -10)):
     place(sfx, crash(), CUES[c], g)
 end_at(sfx, riser(0.5, 400, 6000), CUES["reviews"] - 0.08, -24)
 place(sfx, impact(2.0, weight=0.5, bright=1.4), CUES["doner"], -4)
 for c in ("adana", "pizza", "fair"):
-    place(sfx, whoosh(0.5, 400, 6000), CUES[c] - 0.5 * 0.55, -15)
+    place(sfx, whoosh(0.5, 400, 6000), CUES[c] - 0.5 * 0.55, -16)
+    place(sfx, impact(0.6, weight=0.2, bright=1.5), CUES[c], -6)
+    place(sfx, crash(0.9), CUES[c], -12)
+for t in (11.0, 12.0):   # quote and 24h land on these beats
+    place(sfx, impact(0.5, weight=0.1, bright=1.4), t, -15)
 place(sfx, impact(1.5, weight=0.3, bright=1.2), CUES["reviews"], -9)
 end_at(sfx, reverse_swell(1.0), CUES["welcome"], -18)
 place(sfx, impact(1.5, weight=0.25, bright=0.9), CUES["welcome"], -12)
@@ -143,13 +152,13 @@ place(sfx, shimmer(2.0), CUES["welcome"] + 0.5, -18)
 # ---------- mix
 eq = dict(
     bass=Pedalboard([HighpassFilter(35), LowpassFilter(2500), Compressor(-18, 4, 3, 80)]),
-    lead=Pedalboard([HighpassFilter(300), LowpassFilter(7000), PeakFilter(2500, 2, 1.0)]),
+    lead=Pedalboard([HighpassFilter(300), LowpassFilter(7000), PeakFilter(3000, 2.5, 1.0)]),
     stab=Pedalboard([HighpassFilter(200), PeakFilter(1800, 3, 1.0)]),
     pad=Pedalboard([HighpassFilter(150), HighShelfFilter(6000, -3)]),
     keys=Pedalboard([HighpassFilter(150), PeakFilter(2500, 2, 1.0)]),
     drums=Pedalboard([HighpassFilter(28), Compressor(-12, 3, 3, 100)]),
 )
-level_db = dict(bass=4, lead=2, stab=0, pad=-3, keys=3, drums=-12)
+level_db = dict(bass=2, lead=2, stab=0, pad=-3, keys=3, drums=-12)
 MUSIC_DB = float(os.environ.get("MUSIC_DB", 12))
 music = np.zeros_like(sfx)
 for name, x in music_stems.items():
@@ -167,6 +176,8 @@ music = duck(music, sfx, depth_db=3)
 sfx_wet = room(soft_clip(sfx, 8), size=0.4, wet=0.1)
 for k in HITS:
     suck_out(music, CUES[k], 0.18, depth_db=7, fade=0.25)
+for c in ("adana", "pizza", "fair"):
+    suck_out(music, CUES[c], 0.15, depth_db=8, fade=0.2)
 mix = master(music + sfx_wet, lufs=-14.0, tp=-1.0)
 nf = int(0.5 * SR); mix[-nf:] *= np.linspace(1, 0, nf)[:, None]
 

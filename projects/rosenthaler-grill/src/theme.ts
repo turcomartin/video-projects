@@ -32,5 +32,5 @@ export const easeInOut = Easing.bezier(0.65, 0, 0.35, 1);
 export const GRADE = {
   street: 'brightness(0.78) contrast(1.22) saturate(0.72)',
   food: 'brightness(0.96) contrast(1.16) saturate(0.95)',
-  warm: 'brightness(1.0) contrast(1.05) saturate(1.15) sepia(0.28)',
+  warm: 'brightness(1.02) contrast(1.22) saturate(1.3) sepia(0.12)',
 };

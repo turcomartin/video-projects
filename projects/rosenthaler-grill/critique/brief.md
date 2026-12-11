@@ -1,4 +1,4 @@
-# Critique brief — Rosenthaler Grill reel v1
+# Critique brief — Rosenthaler Grill reel v2
 
 ## Director's card (user-approved, word for word)
 IDEA: Real döner, fair price — honest food, freshly cut, at a price that still makes sense in Berlin.
@@ -31,7 +31,7 @@ Sound: original 120 BPM electro (code-made), hits at 0.5, 2.0, 10.0, 13.0 s; who
 Assets: only the restaurant's own website photos (döner photo, Adana plate, pizza, logo), a CC0 night-street 360° photo (Poly Haven, Hamburg, not the real street), OFL fonts. No video footage of the place. No paid stock. 2D compositing only (Remotion); a re-render takes about 2 minutes. All facts come from the website (prices from the menu page).
 
 ## User feedback so far
-None yet on the cut.
+None yet on the cut. Opening hours: the site footer, Tripadvisor, MapQuest, Wanderlog and offen.net list 24 h, 7 days; "24h" is a checked fact. "Adana Kebab" is the name on the home page.
 
 ## The real question
 Is this good enough to post today as the restaurant's paid Instagram Reel? If not, what blocks it?
