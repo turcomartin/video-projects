@@ -21,6 +21,19 @@ const angDist = (a, b) => 2 * Math.asin(Math.sqrt(Math.sin(rad(b.lat - a.lat) / 
   Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2));
 const ease = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 
+// a route = points on the great circle, raised by a low sine profile: it never dips under the surface,
+// and it stays close to the globe, so routes near the edge of the globe do not loop into knots
+function greatCircle(a, b, dist) {
+  const v = (p) => [Math.cos(rad(p.lat)) * Math.cos(rad(p.lng)), Math.cos(rad(p.lat)) * Math.sin(rad(p.lng)), Math.sin(rad(p.lat))];
+  const A = v(a), B = v(b), h = 0.02 + 0.1 * dist / Math.PI, n = 160, out = [];
+  for (let k = 0; k <= n; k++) {
+    const s = k / n, w1 = Math.sin((1 - s) * dist) / Math.sin(dist), w2 = Math.sin(s * dist) / Math.sin(dist);
+    const x = w1 * A[0] + w2 * B[0], y = w1 * A[1] + w2 * B[1], z = w1 * A[2] + w2 * B[2];
+    out.push([Math.asin(z) * 180 / Math.PI, Math.atan2(y, x) * 180 / Math.PI, 0.008 + h * Math.sin(Math.PI * s)]);
+  }
+  return out;
+}
+
 // one wave per continent, nearest city first: the network grows outward from Istanbul
 const routes = [];
 for (const g of ['EU', 'AS', 'AF', 'AM']) {
@@ -28,7 +41,7 @@ for (const g of ['EU', 'AS', 'AF', 'AM']) {
     const d = DEST.find((x) => x.city === name); const dist = angDist(IST, d);
     routes.push({ group: g, name: SHOWN[name] || name, lat: d.lat, lng: d.lng, dist,
       startLat: IST.lat, startLng: IST.lng, endLat: d.lat, endLng: d.lng,
-      t0: T[g] + 0.15 + 0.25 * i, dur: 0.45 + 0.4 * dist / Math.PI });
+      t0: T[g] + 0.15 + 0.25 * i, dur: 0.45 + 0.4 * dist / Math.PI, pts: greatCircle(IST, d, dist) });
   });
 }
 const prog = (r, t) => ease((t - r.t0) / r.dur);
@@ -48,9 +61,9 @@ const globe = new ThreeGlobe({ animateIn: false })
   .showAtmosphere(true).atmosphereColor('#a9c4ff').atmosphereAltitude(0.12)
   .polygonsData(countries).polygonCapColor(() => '#ffffff').polygonSideColor(() => 'rgba(190,200,212,0.9)')
   .polygonStrokeColor(() => '#d9e0e8').polygonAltitude(0.006).polygonsTransitionDuration(0)
-  .arcsData(routes).arcStroke(0.5).arcAltitude((r) => 0.05 + 0.42 * (r.dist / Math.PI) ** 2)   // low for short routes; high enough that long ones never dip under the surface
-  .arcCurveResolution(96)
-  .arcDashLength(1).arcDashGap(2).arcDashAnimateTime(0).arcsTransitionDuration(0)
+  .pathsData(routes).pathPoints((r) => r.pts).pathPointLat((p) => p[0]).pathPointLng((p) => p[1]).pathPointAlt((p) => p[2])
+  .pathResolution(1).pathColor(() => RED).pathStroke(0.5)
+  .pathDashLength(1).pathDashGap(2).pathDashAnimateTime(0).pathTransitionDuration(0)
   .pointsData([]).pointColor(() => RED).pointAltitude(0.008).pointRadius((d) => d.r).pointsMerge(false).pointsTransitionDuration(0);
 scene.add(globe);
 
@@ -64,9 +77,9 @@ const rings = [0, 1, 2].map(() => {
 const KEYS = [
   [1.2, 41.2753, 28.7519, 0.12], [1.55, 41.2753, 28.7519, 0.2], [2.0, 42, 25, 1.1],
   [2.5, 45, 15, 1.5], [3.8, 46, 13, 1.6],
-  [4.45, 12, 88, 5.4], [5.8, 10, 92, 5.5],
-  [6.45, 10, 24, 2.9], [7.8, 8, 22, 3.0],
-  [8.45, 24, -44, 6.0], [9.8, 23, -47, 6.1],
+  [4.45, 12, 86, 5.5], [5.8, 10, 90, 5.6],
+  [6.45, -5, 24, 4.4], [7.8, -7, 23, 4.5],
+  [8.45, 25, -38, 6.2], [9.8, 24, -41, 6.3],
   [10.3, 26, 10, 7.0], [11, 26, 6, 7.2],
 ];
 function camAt(t) {
@@ -83,10 +96,14 @@ window.setFrame = async (f) => {
   const p = globe.getCoords(la, ln, alt); camera.position.set(p.x, p.y, p.z); camera.up.set(0, 1, 0); camera.lookAt(0, 0, 0);
   const flash = t >= T.FULL ? Math.max(0, 1 - (t - T.FULL) / 0.5) : 0;
   const section = t < T.EU ? 'HOOK' : t < T.AS ? 'EU' : t < T.AF ? 'AS' : t < T.AM ? 'AF' : t < T.FULL ? 'AM' : 'FULL';      // the hit: every route flares once
-  globe.arcColor(() => RED)
-    .arcStroke(0.2 * alt * (1 + 1.2 * flash))
-    .arcDashInitialGap((r) => 1 - prog(r, t));
-  const pts = routes.filter((r) => prog(r, t) >= 1).map((r) => ({ lat: r.lat, lng: r.lng, r: 0.1 * alt }));
+  // a route whose city is on the far side of the globe would hook over the edge: hide it in that shot
+  const cam = camera.position.clone().normalize();
+  const facing = (r) => { const c = globe.getCoords(r.lat, r.lng, 0); const d = new THREE.Vector3(c.x, c.y, c.z).normalize().dot(cam);
+    return d > (section === 'FULL' || r.group === section ? 0.12 : 0.45); };     // older routes near the edge would hug it: hide them
+  globe.pathColor((r) => facing(r) ? RED : 'rgba(201,1,25,0)')
+    .pathStroke((0.9 + 0.33 * alt) * (1 + 1.0 * flash))
+    .pathDashInitialGap((r) => 1 - prog(r, t));
+  const pts = routes.filter((r) => prog(r, t) >= 1 && facing(r)).map((r) => ({ lat: r.lat, lng: r.lng, r: 0.1 * alt }));
   pts.push({ lat: IST.lat, lng: IST.lng, r: (t < T.EU ? 0.25 : 0.15) * alt });
   globe.pointsData(pts);
   const scale = Math.max(1.2, alt * 3.2);                        // rings keep a similar screen size
