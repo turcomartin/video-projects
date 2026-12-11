@@ -21,7 +21,7 @@ SOUND: Text only for now (captions, voice-over later, cut stays the same). Mostl
 
 ## Arc
 <!-- How the feeling changes over time, 3-5 beats with seconds. Example: "0-3 s curious, 3-8 s tension, 8 s release". -->
-ARC: 90 s, 9:16. 8 steps, about 9 s each: 0-4 s the idea, 4-76 s eight steps (9 s each), 76-90 s the finished film plays.
+ARC: 50 s, 9:16. Shorter: 45-50 s. 0-3 s the idea, 3-43 s eight steps (5 s each), 43-47 s the finished film plays, 47-50 s end card. Camera moves into the screens.
 
 ## Mood words
 <!-- For each key shot. Example: "box: warm, secret". -->
@@ -33,4 +33,4 @@ NEVER: No fake screens. No 'AI does it all'. No AI voice clichés. No brand logo
 
 ## Approval
 <!-- The user's own words that approve this card, with the date. Claude does not write "yes" for the user. -->
-APPROVED_BY_USER: "I approve the new card" (2026-12-11)
+APPROVED_BY_USER:
