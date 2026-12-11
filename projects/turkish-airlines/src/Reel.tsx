@@ -24,7 +24,7 @@ const Enter: React.FC<{ at: number; dur?: number; children: React.ReactNode; sty
 };
 
 // continent name: hard cut in on the beat (excitement), on a white backing so routes pass behind it
-const TITLE_TOP: Record<string, number> = { AFRICA: 260 };
+const TITLE_TOP: Record<string, number> = {};
 const Label: React.FC<{ from: number; to: number; text: string }> = ({ from, to, text }) => {
   const fr = useCurrentFrame();
   const pop = interpolate(fr, [f(from), f(from) + 3], [1.04, 1], clamp);
@@ -44,7 +44,7 @@ const Label: React.FC<{ from: number; to: number; text: string }> = ({ from, to,
 
 // label layout: side away from the screen edge; above the dot near the title band; push down when two labels overlap
 function place(cs: City[], t: number) {
-  const band = t >= T.af && t < T.am ? [200, 400] : [1330, 1560];          // where the continent title is
+  const band = [1330, 1560];          // where the continent title is
   const boxes: { x0: number; x1: number; y0: number; y1: number }[] = [];
   return [...cs].sort((a, b) => a.y - b.y).map((c) => {
     const left = c.x > 0.62; const w = c.name.length * 27; const x = c.x * 1080;
@@ -99,7 +99,7 @@ const Flap: React.FC<{ ch: string; k: number; age: number }> = ({ ch, k, age }) 
 
 const BoardingPass: React.FC = () => {
   const fr = useCurrentFrame(); const t = fr / 30;
-  const slide = interpolate(fr, [0, 11], [260, 0], { ...clamp, easing: EASE });
+  const slide = interpolate(fr, [0, 10], [600, 0], { ...clamp, easing: Easing.out(Easing.back(1.3)) });
   const dive = interpolate(t, [T.space, T.space + 0.5], [1, 9], { ...clamp, easing: Easing.in(Easing.cubic) });
   const op = interpolate(t, [T.space + 0.18, T.space + 0.45], [1, 0], clamp);
   const bg = interpolate(t, [T.space, T.space + 0.3], [1, 0], clamp);
@@ -174,18 +174,21 @@ const EndCard: React.FC = () => {
 
 export const Reel: React.FC = () => {
   const fr = useCurrentFrame();
-  const flash = interpolate(fr, [f(T.hit), f(T.hit) + 1, f(T.hit) + 4], [0, 0.22, 0], clamp);   // the hit: a light flash
+  const flash = interpolate(fr, [f(T.hit), f(T.hit) + 1, f(T.hit) + 3, f(T.hit) + 9], [0, 0.45, 0.4, 0], clamp);   // the hit: a light flash
+  const pull = interpolate(fr, [f(T.hit), f(T.globeEnd)], [1, 0.9], { ...clamp, easing: Easing.out(Easing.cubic) });   // pull back after the hit
   const glow = interpolate(fr, [f(T.hit), f(T.hit) + 2, f(T.hit) + 18], [0, 1, 0], clamp);       // and a red glow on the routes
   return (
     <AbsoluteFill style={{ background: '#f2f4f7' }}>
       <style>{fontCss}</style>
       <Sequence from={f(T.space)} durationInFrames={f(T.globeEnd) - f(T.space)}>
+        <AbsoluteFill style={{ transform: `scale(${pull})` }}>
         <OffthreadVideo src={staticFile('globe3.mp4')} muted />
         {glow > 0 && (
           <AbsoluteFill style={{ opacity: glow, mixBlendMode: 'multiply', filter: 'blur(9px) saturate(1.6)' }}>
             <OffthreadVideo src={staticFile('globe3.mp4')} muted />
           </AbsoluteFill>
         )}
+        </AbsoluteFill>
       </Sequence>
       <Sequence from={0} durationInFrames={f(T.globeEnd)}>
         <BoardingPass />

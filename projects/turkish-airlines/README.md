@@ -63,3 +63,13 @@ Route glow: `ffmpeg -framerate 30 -i frames/globe_A_0.5/f%04d.png -filter_comple
 | Not done | Separate critique round (video-critique) and a real Instagram upload test. |
 
 Commands for the final: `node globe/render.cjs A 1 36 329` (about 9 min), merge `frames/globe3_A/*.json` into `public/labels.json`, encode `public/globe3.mp4` (`-start_number 36`), `python3 sound/soundtrack.py`, then `npx remotion render src/index.ts Previz out/turkish-airlines-final.mp4 --crf=16`.
+
+## Critique scores
+
+| Round | Creative dir. | Continuity | Scroll viewer | Sound | Colorist | Brand | CG |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 (final v1) | 6.5 / 8 | 6 / 8 | 6 / 8 | 7 / 8.5 | 7 / 8.5 | 7 / 8.5 | 6 / 8.5 |
+| 2 (final v2) | 6 / 8 | 7 / 8.5 | 6.5 / 8 | - | - | - | - |
+
+Score / ceiling score. Round 2 edit fixes in final v3: logo pure white (the alpha was 91 %), AFRICA title back at the bottom, card slides in, stronger flash and pull-back at 10 s, "FROM ISTANBUL" earlier.
+Open (needs a globe re-render): route knots at the Istanbul hub near the globe edge, Sydney route past its dot, Africa camera (Cape Town low).

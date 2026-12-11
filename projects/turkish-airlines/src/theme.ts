@@ -7,7 +7,7 @@ export const RED = '#c90119';
 export const INK = '#121a2c';
 export const SECTION_END = [T.as, T.af, T.am, T.hit];
 export const LABELS: [number, number, string][] = [
-  [1.6, T.eu, 'FROM ISTANBUL'], [T.eu, T.as, 'EUROPE'], [T.as, T.af, 'ASIA'], [T.af, T.am, 'AFRICA'],
+  [1.45, T.eu, 'FROM ISTANBUL'], [T.eu, T.as, 'EUROPE'], [T.as, T.af, 'ASIA'], [T.af, T.am, 'AFRICA'],
   [T.am, T.hit, 'THE AMERICAS'], [T.hit, T.globeEnd, 'TO THE WORLD'],
 ];
 export const TAGLINE = 'Widen Your World';
