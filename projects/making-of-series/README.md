@@ -4,7 +4,7 @@ One 50 s vertical film (1080 × 1920, 30 fps). It shows how anyone can go from a
 
 - Director's card: [DIRECTOR.md](DIRECTOR.md), v2 approved 2026-12-11 ("I approve the new card"). v1 (our build history) was replaced after the previz v1 note: "I want to show how someone else can go from an idea to a video". Gate: `python3 .claude/skills/video-producer/scripts/check_director_card.py projects/making-of-series/DIRECTOR.md` gives PASS.
 - Storyboard page (v1 plan): `docs/series/index.html`.
-- Status: **previz v3** (half size, temp track). v2 note: "Too slow and rigid style" → 50 s, 5 s per step, camera moves into the screens (card ARC v3, approved: "I approve the new ARC"). Next: your notes, then detail, then critique round 1.
+- Status: **previz v4** (half size, temp track). v3 note: "You are repeating patterns at each stage. A push and zoom means actually zooming in" → each step has its own camera idea, with real 2–6× zooms on full-frame material (see "Camera per step"). Next: your notes, then detail, then critique round 1.
 
 ## Method choice
 
@@ -43,6 +43,21 @@ Each step: title and the dot moves on the step map (0 s), **You** (0.3 s), **Cla
 The step map (IMAGE) stays at the top (y 280–340) from 3 s to 47 s.
 
 Second pass (final): steps 7 and 8 get this film's own critique round and delivery checks, so their screens are real for the version you see.
+
+## Camera per step (v4)
+
+The screen fills the frame; the camera moves in it (centre x, y and zoom; zoom eases in log space; blur from speed; same frame twice = a hard cut). References: auto-zoom screen-recording edits (Screen Studio, Tella, Camtasia) and SaaS product films (truck moves, Dutch tilt, floating UI).
+
+| Step | Idea | Real material |
+| --- | --- | --- |
+| 1 Card | Starts at 2.6× and tracks down the lines; pull back; PASS stamp | `DIRECTOR.md` (values cut to fit), gate output |
+| 2 Method | Table tilted in 3D; truck up the rows; slow methods struck out; table flattens | Method table (this README) |
+| 3 Plan | Full-frame audio analysis; 4.2× into the red hit line; whip to the second hit; pull out; "0 FAIL" | `critique/audio.png` (v3) |
+| 4 Previz | Starts 3× on one frame; pulls back to the whole contact sheet; the note slams in word by word | previz v3 contact sheet, the user's note |
+| 5 Render | Tilted strips of real frames race by; counter to 2700; "96 s" | previz v3 frames, `evidence/ffprobe_previz_v2.txt` |
+| 6 Measure | Hard punch-ins 1× → 2.2× → 6× to the pixels, a reading at each cut | previz v3 frame 200, `evidence/qc_frame200.txt` |
+| 7 Critique | 8 cards dealt; whips to 3 of them; they stack into one list | 8 roles from `video-critique/SKILL.md` |
+| 8 Deliver | Pull out from PASS; the step map flies to the centre, all stations lit | `evidence/check_assets.txt` |
 
 ## Look
 

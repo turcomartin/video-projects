@@ -1,0 +1,2 @@
+$ python3 qc_frames.py previz-v3 frame 200
+measure-frame.png measure-frame.png  clip  22.2%  white  0.1%  crush   1.2%  p1/p50/p99   3/  7/239  sat 0.30
