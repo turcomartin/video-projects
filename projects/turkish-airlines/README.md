@@ -70,6 +70,7 @@ Commands for the final: `node globe/render.cjs A 1 36 329` (about 9 min), merge 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 (final v1) | 6.5 / 8 | 6 / 8 | 6 / 8 | 7 / 8.5 | 7 / 8.5 | 7 / 8.5 | 6 / 8.5 |
 | 2 (final v2) | 6 / 8 | 7 / 8.5 | 6.5 / 8 | - | - | - | - |
+| v4 | globe re-render: low great-circle routes, far-side routes hidden, Asia and Africa cameras, thicker routes | | | | | | |
 
 Score / ceiling score. Round 2 edit fixes in final v3: logo pure white (the alpha was 91 %), AFRICA title back at the bottom, card slides in, stronger flash and pull-back at 10 s, "FROM ISTANBUL" earlier.
-Open (needs a globe re-render): route knots at the Istanbul hub near the globe edge, Sydney route past its dot, Africa camera (Cape Town low).
+Done in final v4 (globe re-render): route knots, Sydney, Africa camera.
