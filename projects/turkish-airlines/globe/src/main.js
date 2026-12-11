@@ -23,9 +23,9 @@ const ease = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 
 // a route = points on the great circle, raised by a low sine profile: it never dips under the surface,
 // and it stays close to the globe, so routes near the edge of the globe do not loop into knots
-function greatCircle(a, b, dist) {
+function greatCircle(a, b, dist, lift = 1) {
   const v = (p) => [Math.cos(rad(p.lat)) * Math.cos(rad(p.lng)), Math.cos(rad(p.lat)) * Math.sin(rad(p.lng)), Math.sin(rad(p.lat))];
-  const A = v(a), B = v(b), h = 0.02 + 0.1 * dist / Math.PI, n = 160, out = [];
+  const A = v(a), B = v(b), h = (0.02 + 0.1 * dist / Math.PI) * lift, n = 160, out = [];
   for (let k = 0; k <= n; k++) {
     const s = k / n, w1 = Math.sin((1 - s) * dist) / Math.sin(dist), w2 = Math.sin(s * dist) / Math.sin(dist);
     const x = w1 * A[0] + w2 * B[0], y = w1 * A[1] + w2 * B[1], z = w1 * A[2] + w2 * B[2];
@@ -41,7 +41,7 @@ for (const g of ['EU', 'AS', 'AF', 'AM']) {
     const d = DEST.find((x) => x.city === name); const dist = angDist(IST, d);
     routes.push({ group: g, name: SHOWN[name] || name, lat: d.lat, lng: d.lng, dist,
       startLat: IST.lat, startLng: IST.lng, endLat: d.lat, endLng: d.lng,
-      t0: T[g] + 0.15 + 0.25 * i, dur: 0.45 + 0.4 * dist / Math.PI, pts: greatCircle(IST, d, dist) });
+      t0: T[g] + 0.15 + 0.25 * i, dur: 0.45 + 0.4 * dist / Math.PI, pts: greatCircle(IST, d, dist, name === 'Sydney' ? 1.7 : 1).reverse() });   // path dashes grow from the last point: last = IST
   });
 }
 const prog = (r, t) => ease((t - r.t0) / r.dur);
@@ -79,8 +79,8 @@ const KEYS = [
   [2.5, 45, 15, 1.5], [3.8, 46, 13, 1.6],
   [4.45, 12, 86, 5.5], [5.8, 10, 90, 5.6],
   [6.45, -5, 24, 4.4], [7.8, -7, 23, 4.5],
-  [8.45, 25, -38, 6.2], [9.8, 24, -41, 6.3],
-  [10.3, 26, 10, 7.0], [11, 26, 6, 7.2],
+  [8.45, 25, -46, 6.3], [9.8, 24, -49, 6.4],
+  [10.3, 22, 15, 7.4], [11, 20, 55, 8.0],
 ];
 function camAt(t) {
   let i = 0; while (i < KEYS.length - 2 && t > KEYS[i + 1][0]) i++;
@@ -99,9 +99,9 @@ window.setFrame = async (f) => {
   // a route whose city is on the far side of the globe would hook over the edge: hide it in that shot
   const cam = camera.position.clone().normalize();
   const facing = (r) => { const c = globe.getCoords(r.lat, r.lng, 0); const d = new THREE.Vector3(c.x, c.y, c.z).normalize().dot(cam);
-    return d > (section === 'FULL' || r.group === section ? 0.12 : 0.45); };     // older routes near the edge would hug it: hide them
+    return d > (section === 'FULL' ? 0.0 : r.group === section ? 0.12 : 0.45); };   // full shot: the spin brings each city's route in as the city turns to the front
   globe.pathColor((r) => facing(r) ? RED : 'rgba(201,1,25,0)')
-    .pathStroke((0.9 + 0.33 * alt) * (1 + 1.0 * flash))
+    .pathStroke((1.6 + 0.6 * alt) * (1 + 0.8 * flash))
     .pathDashInitialGap((r) => 1 - prog(r, t));
   const pts = routes.filter((r) => prog(r, t) >= 1 && facing(r)).map((r) => ({ lat: r.lat, lng: r.lng, r: 0.1 * alt }));
   pts.push({ lat: IST.lat, lng: IST.lng, r: (t < T.EU ? 0.25 : 0.15) * alt });

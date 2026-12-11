@@ -74,32 +74,33 @@ while fl < CUES["space"] - 0.05:
     fl += 4 / 30
 n = int(2.2 * SR); tt = _t(n); f0 = 880.0                       # the ding: a soft two-partial bell tone
 ding = (np.sin(2 * np.pi * f0 * tt) + 0.35 * np.sin(2 * np.pi * f0 * 2.01 * tt) + 0.12 * np.sin(2 * np.pi * f0 * 3.0 * tt)) * np.exp(-tt * 2.2) * np.minimum(1, tt / 0.004)
-place(sfx, room(_pan(ding * 0.5, 0.0), size=0.6, wet=0.3), CUES["space"], -13)
+place(sfx, room(_pan(ding * 0.5, 0.0), size=0.6, wet=0.3), CUES["space"], -17)
 # soft cabin room tone under the hook, so the start is not dry
 n = int(1.4 * SR); rt = np.random.default_rng(7).standard_normal((n, 2)) * np.minimum(1, np.minimum(_t(n) / 0.2, (1.4 - _t(n)) / 0.3))[:, None]
 place(sfx, Pedalboard([LowpassFilter(900), HighpassFilter(60)])(rt.T.astype(np.float32), SR).T, 0.0, -30)
 place(sfx, whoosh(0.8, 300, 6000), CUES["space"] + 0.1, -12)       # the dive        # pull up to space
-place(sfx, impact(1.4, weight=0.45, bright=0.5), CUES["eu"] - 0.1, -14)     # Istanbul lights up
+place(sfx, impact(1.4, weight=0.45, bright=0.5), CUES["eu"] - 0.1, -20)
+for k in ("as_", "af", "am"): place(sfx, impact(0.8, weight=0.2, bright=1.0), CUES[k], -22)   # mark each continent cut     # Istanbul lights up
 for c in ("as_", "af", "am"): end_at(sfx, reverse_swell(0.8), CUES[c], -20)
 end_at(sfx, riser(1.8), CUES["hit"] - 0.25, -26)
-place(sfx, impact(3.0, weight=0.8, bright=1.3), CUES["hit"], 2)
-place(sfx, sub_drop(1.6), CUES["hit"], -15)
+place(sfx, impact(3.0, weight=0.8, bright=2.0), CUES["hit"], 2)
+place(sfx, sub_drop(1.6), CUES["hit"], -21)
 place(sfx, whoosh(0.6, 400, 5000), CUES["logo"] - 0.6 * 0.55, -18)
-place(sfx, shimmer(3.2, root=86, notes=(0, 7, 12, 16)), CUES["logo"] + 2.35, -18)
+place(sfx, shimmer(3.2, root=86, notes=(0, 7, 12, 16)), CUES["logo"] + 2.35, -22)
 
 eq = dict(piano=Pedalboard([HighpassFilter(120), PeakFilter(3000, 2.5, 1.0), HighShelfFilter(8000, 2.0)]),
           bass=Pedalboard([HighpassFilter(35), LowpassFilter(2500)]),
           strings=Pedalboard([HighpassFilter(110), PeakFilter(300, -2, 1.0)]),
           pad=Pedalboard([HighpassFilter(120)]), brass=Pedalboard([HighpassFilter(80)]),
           drums=Pedalboard([HighpassFilter(30), Compressor(-14, 3, 5, 120)]))
-level_db = dict(piano=7, bass=0, strings=1, pad=-2, brass=-8, drums=3)
+level_db = dict(piano=7, bass=0, strings=1, pad=-2, brass=4, drums=3)
 MUSIC_DB = float(os.environ.get("MUSIC_DB", 12))
 music = np.zeros_like(sfx)
 for name, x in music_stems.items():
     y = process(x, eq[name]) * 10 ** ((level_db[name] + MUSIC_DB) / 20); music_stems[name] = y; music += y
 tt = np.arange(len(music)) / SR                     # the build: about +1.5 dB per bar, -4 dB at 2 s to 0 dB at 9.7 s
-music *= (10 ** (np.interp(tt, [2.0, 9.7, 9.98, 10.0], [-5.0, -2.5, -2.5, 0.5]) / 20))[:, None]
-music = room(music, size=0.7, wet=0.2, width=0.7)
+music *= (10 ** (np.interp(tt, [2.0, 9.7, 9.98, 10.0], [-5.5, -3.5, -3.5, 0.5]) / 20))[:, None]
+music = room(music, size=0.7, wet=0.2, width=0.3)
 music = duck(music, sfx, depth_db=3)
 sfx_wet = room(soft_clip(sfx, 8), size=0.5, wet=0.12, width=0.8)
 for k in HITS:

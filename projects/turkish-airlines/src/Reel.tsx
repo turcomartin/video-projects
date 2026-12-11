@@ -154,7 +154,7 @@ const EndCard: React.FC = () => {
   const fr = useCurrentFrame();      // local: 0 = 15.0 s
   const t0 = T.globeEnd;
   const push = interpolate(fr, [0, f(T.end - t0)], [1, 1.04]);
-  const logo = interpolate(fr, [0, 9], [0.6, 1], { ...clamp, easing: EASE });
+  const logo = interpolate(fr, [0, 4], [0.85, 1], { ...clamp, easing: EASE });
   return (
     <AbsoluteFill style={{ background: `radial-gradient(ellipse 90% 70% at 50% 42%, #d8142c 0%, ${RED} 55%, #9e0014 100%)` }}>
       <AbsoluteFill style={{ transform: `scale(${push})` }}>
@@ -175,7 +175,7 @@ const EndCard: React.FC = () => {
 export const Reel: React.FC = () => {
   const fr = useCurrentFrame();
   const flash = interpolate(fr, [f(T.hit), f(T.hit) + 1, f(T.hit) + 3, f(T.hit) + 9], [0, 0.45, 0.4, 0], clamp);   // the hit: a light flash
-  const pull = interpolate(fr, [f(T.hit), f(T.globeEnd)], [1, 0.9], { ...clamp, easing: Easing.out(Easing.cubic) });   // pull back after the hit
+  const pull = 1;   // the pull-back is in the globe camera now (no scaled plate, no frame edge)
   const glow = interpolate(fr, [f(T.hit), f(T.hit) + 2, f(T.hit) + 18], [0, 1, 0], clamp);       // and a red glow on the routes
   return (
     <AbsoluteFill style={{ background: '#f2f4f7' }}>
