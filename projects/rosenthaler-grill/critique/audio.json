@@ -1,0 +1,336 @@
+{
+ "metrics": {
+  "duration_s": 15.0,
+  "lufs_integrated": -14.07,
+  "true_peak_dbtp": -1.19,
+  "sample_peak_dbfs": -1.2,
+  "clipped_samples": 0,
+  "dc_offset": 0.00116,
+  "lufs_momentary_max": -9.53,
+  "loudness_range_lu": 5.02,
+  "stereo_correlation": 0.882,
+  "mono_loudness_drop_db": 0.35,
+  "band_energy_pct": {
+   "sub": 17.6,
+   "bass": 47.1,
+   "low-mid": 30.2,
+   "presence": 4.3,
+   "air": 0.8
+  },
+  "phone_loudness_drop_db": 2.72,
+  "first_sound_s": 0.05,
+  "silences_over_0.3s": [],
+  "tail_lufs_last_0.5s": -15.7,
+  "tempo_bpm": 119.7,
+  "strong_onsets_s": [
+   0.512,
+   3.264,
+   3.765,
+   4.267,
+   5.259,
+   5.515,
+   6.016,
+   7.264,
+   7.765,
+   8.267,
+   10.016,
+   11.264,
+   11.509,
+   11.765,
+   12.267,
+   12.512,
+   13.515
+  ],
+  "cues": [
+   {
+    "cue_s": 0.5,
+    "kind": "hit",
+    "nearest_onset_s": 0.512,
+    "offset_ms": 12.0,
+    "offset_frames": 0.36,
+    "loudness_rise_db": 6.1,
+    "phone_rise_db": 0.0,
+    "hole_s": 0.0
+   },
+   {
+    "cue_s": 2.0,
+    "kind": "hit",
+    "nearest_onset_s": 2.005,
+    "offset_ms": 5.3,
+    "offset_frames": 0.16,
+    "loudness_rise_db": 13.1,
+    "phone_rise_db": 1.5,
+    "hole_s": 0.1
+   },
+   {
+    "cue_s": 2.0,
+    "kind": "soft",
+    "nearest_onset_s": 2.005,
+    "offset_ms": 5.3,
+    "offset_frames": 0.16,
+    "loudness_rise_db": 13.1,
+    "phone_rise_db": 1.5,
+    "hole_s": 0.1
+   },
+   {
+    "cue_s": 4.5,
+    "kind": "soft",
+    "nearest_onset_s": 4.512,
+    "offset_ms": 12.0,
+    "offset_frames": 0.36,
+    "loudness_rise_db": 0.6,
+    "phone_rise_db": 0.9,
+    "hole_s": 0.0
+   },
+   {
+    "cue_s": 6.5,
+    "kind": "soft",
+    "nearest_onset_s": 6.517,
+    "offset_ms": 17.3,
+    "offset_frames": 0.52,
+    "loudness_rise_db": 0.0,
+    "phone_rise_db": -0.4,
+    "hole_s": 0.0
+   },
+   {
+    "cue_s": 8.5,
+    "kind": "soft",
+    "nearest_onset_s": 8.512,
+    "offset_ms": 12.0,
+    "offset_frames": 0.36,
+    "loudness_rise_db": 1.7,
+    "phone_rise_db": 2.9,
+    "hole_s": 0.0
+   },
+   {
+    "cue_s": 10.0,
+    "kind": "hit",
+    "nearest_onset_s": 10.016,
+    "offset_ms": 16.0,
+    "offset_frames": 0.48,
+    "loudness_rise_db": 5.0,
+    "phone_rise_db": 4.5,
+    "hole_s": 0.0
+   },
+   {
+    "cue_s": 10.0,
+    "kind": "soft",
+    "nearest_onset_s": 10.016,
+    "offset_ms": 16.0,
+    "offset_frames": 0.48,
+    "loudness_rise_db": 5.0,
+    "phone_rise_db": 4.5,
+    "hole_s": 0.0
+   },
+   {
+    "cue_s": 13.0,
+    "kind": "hit",
+    "nearest_onset_s": 13.013,
+    "offset_ms": 13.3,
+    "offset_frames": 0.4,
+    "loudness_rise_db": 3.5,
+    "phone_rise_db": 7.6,
+    "hole_s": 0.0
+   },
+   {
+    "cue_s": 13.0,
+    "kind": "soft",
+    "nearest_onset_s": 13.013,
+    "offset_ms": 13.3,
+    "offset_frames": 0.4,
+    "loudness_rise_db": 3.5,
+    "phone_rise_db": 7.6,
+    "hole_s": 0.0
+   }
+  ],
+  "fails": 0
+ },
+ "checks": [
+  {
+   "check": "Integrated loudness",
+   "result": "PASS",
+   "value": "-14.07 LUFS",
+   "target": "-14.0 +/-1"
+  },
+  {
+   "check": "True peak",
+   "result": "PASS",
+   "value": "-1.19 dBTP",
+   "target": "<= -1.0"
+  },
+  {
+   "check": "Clipped samples",
+   "result": "PASS",
+   "value": "0",
+   "target": "0"
+  },
+  {
+   "check": "DC offset",
+   "result": "PASS",
+   "value": "0.00116",
+   "target": "< 0.005"
+  },
+  {
+   "check": "Loudness range",
+   "result": "PASS",
+   "value": "5.02 LU",
+   "target": "3-15 (has dynamics, not a wall)"
+  },
+  {
+   "check": "Stereo correlation",
+   "result": "PASS",
+   "value": "0.882",
+   "target": "> 0.2 (mono safe)"
+  },
+  {
+   "check": "Mono loudness drop",
+   "result": "PASS",
+   "value": "0.35 dB",
+   "target": "< 3"
+  },
+  {
+   "check": "Phone loudness drop",
+   "result": "PASS",
+   "value": "2.72 dB",
+   "target": "< 6 (audible on a phone)"
+  },
+  {
+   "check": "Low end share (sub+bass)",
+   "result": "PASS",
+   "value": "64.7 %",
+   "target": "<= 70 %"
+  },
+  {
+   "check": "Presence + air share",
+   "result": "PASS",
+   "value": "5.1 %",
+   "target": ">= 2 % (not muffled)"
+  },
+  {
+   "check": "First sound",
+   "result": "PASS",
+   "value": "0.05 s",
+   "target": "<= 0.5 s (feeds are scrolled)"
+  },
+  {
+   "check": "Silences > 0.3 s",
+   "result": "INFO",
+   "value": "none",
+   "target": "only where planned"
+  },
+  {
+   "check": "Tempo",
+   "result": "INFO",
+   "value": "119.7",
+   "target": "matches BPM in the score"
+  },
+  {
+   "check": "Hit 0.5 s",
+   "result": "PASS",
+   "value": "onset 12.0 ms (0.36 fr), rise 6.1 dB",
+   "target": "onset <= 1 frame, rise >= 3 dB"
+  },
+  {
+   "check": "Hit on phone 0.5 s",
+   "result": "WARN",
+   "value": "0.0 dB over the build (300 Hz high-pass)",
+   "target": ">= 3 dB (bigger than the build on a phone: listen if WARN)"
+  },
+  {
+   "check": "Hole before 0.5 s",
+   "result": "PASS",
+   "value": "0.0 s at -18 dB or lower",
+   "target": "< 0.15 s (a dip, not a hole: listen if WARN)"
+  },
+  {
+   "check": "Hit 2.0 s",
+   "result": "PASS",
+   "value": "onset 5.3 ms (0.16 fr), rise 13.1 dB",
+   "target": "onset <= 1 frame, rise >= 3 dB"
+  },
+  {
+   "check": "Hit on phone 2.0 s",
+   "result": "WARN",
+   "value": "1.5 dB over the build (300 Hz high-pass)",
+   "target": ">= 3 dB (bigger than the build on a phone: listen if WARN)"
+  },
+  {
+   "check": "Hole before 2.0 s",
+   "result": "PASS",
+   "value": "0.1 s at -18 dB or lower",
+   "target": "< 0.15 s (a dip, not a hole: listen if WARN)"
+  },
+  {
+   "check": "Cue 2.0 s",
+   "result": "INFO",
+   "value": "onset 5.3 ms (0.16 fr), rise 13.1 dB",
+   "target": "soft mark: listen in context"
+  },
+  {
+   "check": "Cue 4.5 s",
+   "result": "INFO",
+   "value": "onset 12.0 ms (0.36 fr), rise 0.6 dB",
+   "target": "soft mark: listen in context"
+  },
+  {
+   "check": "Cue 6.5 s",
+   "result": "INFO",
+   "value": "onset 17.3 ms (0.52 fr), rise 0.0 dB",
+   "target": "soft mark: listen in context"
+  },
+  {
+   "check": "Cue 8.5 s",
+   "result": "INFO",
+   "value": "onset 12.0 ms (0.36 fr), rise 1.7 dB",
+   "target": "soft mark: listen in context"
+  },
+  {
+   "check": "Hit 10.0 s",
+   "result": "PASS",
+   "value": "onset 16.0 ms (0.48 fr), rise 5.0 dB",
+   "target": "onset <= 1 frame, rise >= 3 dB"
+  },
+  {
+   "check": "Hit on phone 10.0 s",
+   "result": "PASS",
+   "value": "4.5 dB over the build (300 Hz high-pass)",
+   "target": ">= 3 dB (bigger than the build on a phone: listen if WARN)"
+  },
+  {
+   "check": "Hole before 10.0 s",
+   "result": "PASS",
+   "value": "0.0 s at -18 dB or lower",
+   "target": "< 0.15 s (a dip, not a hole: listen if WARN)"
+  },
+  {
+   "check": "Cue 10.0 s",
+   "result": "INFO",
+   "value": "onset 16.0 ms (0.48 fr), rise 5.0 dB",
+   "target": "soft mark: listen in context"
+  },
+  {
+   "check": "Hit 13.0 s",
+   "result": "PASS",
+   "value": "onset 13.3 ms (0.4 fr), rise 3.5 dB",
+   "target": "onset <= 1 frame, rise >= 3 dB"
+  },
+  {
+   "check": "Hit on phone 13.0 s",
+   "result": "PASS",
+   "value": "7.6 dB over the build (300 Hz high-pass)",
+   "target": ">= 3 dB (bigger than the build on a phone: listen if WARN)"
+  },
+  {
+   "check": "Hole before 13.0 s",
+   "result": "PASS",
+   "value": "0.0 s at -18 dB or lower",
+   "target": "< 0.15 s (a dip, not a hole: listen if WARN)"
+  },
+  {
+   "check": "Cue 13.0 s",
+   "result": "INFO",
+   "value": "onset 13.3 ms (0.4 fr), rise 3.5 dB",
+   "target": "soft mark: listen in context"
+  }
+ ]
+}
