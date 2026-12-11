@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Making of: AI video studio</title>
-<meta name="claude:search" content="A storyboard for a series of short animated vertical tutorials about how an AI video workflow was built with Claude, one episode per stage of the repository history. A phone-shaped player animates each episode's beats: a question, three steps, the Claude move and a result number. Dark page in blue and orange with a pipeline map and a production plan. Also a series plan, episode guide or content calendar.">
+<meta name="claude:search" content="A storyboard for one 90-second animated vertical film about how an AI video workflow was built with Claude, one chapter per stage of the repository history. A phone-shaped player animates each chapter's beats: a question, three steps, the Claude move and a result number. Dark page in blue and orange with a pipeline map and a production plan. Also a film plan, chapter guide or shot plan.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -116,23 +116,23 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.9em;color:var(--org);ov
 @media(max-width:700px){.route{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.rec{flex-direction:column}.rec div{flex:none!important;border-right:0;border-bottom:1px solid var(--bg2)}.ticks{display:none}
  .ep button{grid-template-columns:minmax(0,1fr) auto}.ep .d{grid-column:1/-1}
- table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:grid;grid-template-columns:7em minmax(0,1fr);gap:10px;border:0;padding:4px 0}.stack td::before{content:attr(data-l);color:var(--mut);font-size:12px}}
+ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:4px 0}.stack td::before{content:attr(data-l);display:block;color:var(--mut);font-size:12px}}
 @media(prefers-reduced-motion:reduce){.sc,.st li{transition:none!important}.bars i.on b{animation:none;width:100%}}
 </style>
 </head>
 <body>
 <section class="band"><div class="wrap">
-<h1>Making of: an AI video studio, in 7 short tutorials</h1>
-<p class="lead">One episode for each stage of this repo, from the first reel on <b>5 December</b> to the asset catalog on <b>11 December</b>. Each episode is <b>30 seconds</b>: a question, 3 steps, the Claude move, one number.</p>
+<h1>You direct, Claude crafts: one 90-second film in 7 chapters</h1>
+<p class="lead">One chapter for each stage of this repo, from the first reel on <b>5 December</b> to the asset catalog on <b>11 December</b>. Each chapter is <b>10 seconds</b>: the problem, your decision and Claude's craft, one real number. The preview below plays each chapter slowly.</p>
 <div class="top">
  <div>
   <div class="ph" id="ph" aria-live="polite">
    <div class="bars" id="bars"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
    <div class="tag"><span id="tagL"></span><span id="tagR"></span></div>
    <div class="sc" id="s0"><div class="kick" id="k0"></div><div class="q" id="q"></div></div>
-   <div class="sc" id="s1"><div class="kick">How we did it</div><ol class="st" id="st"></ol></div>
+   <div class="sc" id="s1"><div class="kick">What we did</div><ol class="st" id="st"></ol></div>
    <div class="sc" id="s2"><div class="cl"><i></i>Claude Code</div><div class="term"><div class="p" id="pr"></div><div class="r" id="rs"></div></div></div>
-   <div class="sc" id="s3"><div class="big" id="bn"></div><p id="bl"></p><div class="nx">Next episode<b id="nq"></b></div></div>
+   <div class="sc" id="s3"><div class="big" id="bn"></div><p id="bl"></p><div class="nx">Next chapter<b id="nq"></b></div></div>
   </div>
   <div class="ctl"><button id="pp" type="button">Pause</button><button id="pv" type="button" aria-label="Previous beat">Back</button><button id="nv" type="button" aria-label="Next beat">Next</button></div>
  </div>
@@ -144,52 +144,48 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.9em;color:var(--org);ov
 </div></section>
 
 <section class="band alt"><div class="wrap">
-<h2>Every episode uses the same 30-second recipe</h2>
-<p class="lead">The viewer learns the shape once. Then each episode only changes the content. Sound off works too: every beat has its words on screen.</p>
-<div class="rec">
- <div style="flex:3;background:var(--org);color:#05070b"><b>Hook</b><span style="color:#05070b">The question</span></div>
- <div style="flex:12;background:var(--blue)"><b>3 steps</b><span>4 s each, one line, one picture</span></div>
- <div style="flex:9;background:#2a3140"><b>Claude move</b><span>The prompt, then what Claude made</span></div>
- <div style="flex:4;background:#323a4a"><b>Result</b><span>One real number</span></div>
- <div style="flex:2;background:#3a3f4a"><b>Next</b></div>
-</div>
-<div class="ticks"><span>0 s</span><span>3</span><span>15</span><span>24</span><span>28</span><span>30 s</span></div>
+<h2>The film is 90 seconds: a problem, 7 chapters, then the proof</h2>
+<p class="lead">Each chapter has the same shape: problem (2 s), you direct and Claude crafts (5 s), proof (3 s). Text only for now: every beat has its words on screen.</p>
+<div class="rec"><div style="flex:5;background:var(--org);color:#05070b"><b>Problem</b></div><div style="flex:10;background:var(--blue);color:#fff"><b>Ch 1</b></div><div style="flex:10;background:#3550d8;color:#fff"><b>Ch 2</b></div><div style="flex:10;background:var(--blue);color:#fff"><b>Ch 3</b></div><div style="flex:10;background:#3550d8;color:#fff"><b>Ch 4</b></div><div style="flex:10;background:var(--blue);color:#fff"><b>Ch 5</b></div><div style="flex:10;background:#3550d8;color:#fff"><b>Ch 6</b></div><div style="flex:10;background:var(--blue);color:#fff"><b>Ch 7</b></div><div style="flex:10;background:#323a4a;color:#fff"><b>Proof</b></div><div style="flex:5;background:#3a3f4a;color:#fff"><b>End</b></div></div>
+<div class="ticks"><span>0 s</span><span>5</span><span>25</span><span>45</span><span>65</span><span>75</span><span>90 s</span></div></div>
 </div></section>
 
 <section class="band"><div class="wrap">
-<h2>Each episode is one step of the build, with real proof</h2>
+<h2>Each chapter is one step of the build, with real proof</h2>
 <p class="lead">Every number comes from a pull request or commit in <code>turcomartin/video-projects</code>.</p>
-<div class="scroll"><table class="stack"><thead><tr><th>Episode</th><th>Question</th><th>3 steps</th><th>How Claude helped</th><th>Proof</th></tr></thead><tbody id="tb"></tbody></table></div>
+<div class="scroll"><table class="stack"><thead><tr><th>Chapter</th><th>Problem</th><th>What we did</th><th>How Claude helped</th><th>Proof</th></tr></thead><tbody id="tb"></tbody></table></div>
 </div></section>
 
 <section class="band alt"><div class="wrap">
 <h2>What the workflow does now: 8 stations from idea to delivery</h2>
-<p class="lead">The finale shows this route once, end to end. Orange stations are the gates where a person decides or a check must say PASS.</p>
+<p class="lead">The proof part (75–85 s) shows this route at once. Orange stations are the gates where a person decides or a check must say PASS.</p>
 <div class="route" id="route"></div>
 </div></section>
 
 <section class="band"><div class="wrap cols">
 <div>
-<h2>How we make the series</h2>
+<h2>How we make the film</h2>
 <ul>
- <li><b>Format.</b> 9:16, 1080 × 1920, 30 fps, 30 s each. Remotion, like the portfolio reel.</li>
+ <li><b>Format.</b> 9:16, 1080 × 1920, 30 fps, 90 s. Remotion only: about 5 min per fix.</li>
  <li><b>Look.</b> Reuse <code>portfolio-reel/src/theme.ts</code>: midnight, ink, blue <code>#4e70ff</code>, orange <code>#ff914d</code>, Work Sans, the same easing.</li>
- <li><b>Real footage.</b> Frames from each film, real terminal output, real PR pages. No invented screens.</li>
- <li><b>Sound.</b> One original motif from <code>sound-designer</code> for the whole series, a hit on each result number, -14 LUFS.</li>
- <li><b>Claude's part.</b> <code>video-producer</code> runs each episode: Director's card, shot list, previz, a critique round with the scroll-test viewer and brand critic.</li>
- <li><b>Brands.</b> Coke, Dunkin' and Turkish Airlines frames show with a "parody, not affiliated" line.</li>
+ <li><b>Real footage.</b> Frames from each film and terminal text copied word for word from real runs. No invented screens.</li>
+ <li><b>Sound.</b> Text only, no voice for now. Original music at 120 BPM from <code>sound-designer</code>: a hit on each proof number, a tick when a skill joins the list, -14 LUFS.</li>
+ <li><b>You and Claude.</b> Each chapter shows your decision first, then what Claude made. <code>video-producer</code> runs the film: card, shot list, previz, critique rounds.</li>
+ <li><b>Brands.</b> No brand logos. Coke, Dunkin' and Turkish Airlines films show only sped up and blurred.</li>
 </ul>
 </div>
 <div class="card">
-<h3>Your call before we start</h3>
-<p>The <code>video-producer</code> skill does not start until you approve a Director's card. These lines are yours to choose:</p>
+<h3>Director's card, approved 11 Dec</h3>
+<p>The <code>video-producer</code> gate prints PASS on this card.</p>
 <div class="qs">
- <div><b>Idea</b><span>"Claude learns from every film" or "From one prompt to a studio"?</span></div>
- <div><b>Feeling at the end</b><span>"I can do this too" or "This is a serious tool"?</span></div>
- <div><b>Image to remember</b><span>The skill list growing, or the phone checks saying PASS?</span></div>
- <div><b>Voice</b><span>Text on screen only, or a voice-over too?</span></div>
+ <div><b>Idea</b><span>You direct, Claude crafts.</span></div>
+ <div><b>Feeling</b><span>This is a serious tool.</span></div>
+ <div><b>Image</b><span>All in one go: the skill list grows, the checks say PASS, before and after frames.</span></div>
+ <div><b>Sound</b><span>Text only for now. Mostly serious, TikTok-like cut speed. Original music.</span></div>
+ <div><b>Arc</b><span>0–5 s problem, 5–75 s seven fixes, 75–90 s proof.</span></div>
+ <div><b>Mood</b><span>Keynote, bright reveal.</span></div>
+ <div><b>Never</b><span>Fake screens. "AI does it all". AI voice clichés. Brand logos.</span></div>
 </div>
-<p class="note" style="margin-top:20px">I will ask these in the chat, with options.</p>
 </div>
 </div></section>
 
@@ -203,18 +199,18 @@ const E=[
 {d:'9 Dec',pr:'PR #7',q:'What is the film <em>about</em>?',st:['You fill a 7-line Director\'s card','A script blocks work until it passes','Critic agents score every round'],p:'> /video-critique round 2',r:'Each critic is a <b>fresh agent</b> with one brief. One merged fix list, cheapest fix first.',n:'8 critics',l:'creative, CG, colour, sound and more',sk:'video-critique, sound-designer'},
 {d:'10 Dec',pr:'PR #8, #9',q:'Is 3D always the <em>best</em> way?',st:['Ask: can a still do this shot?','Render 3 hero stills','Animate them in the edit'],p:'> Critics say the method limits the score',r:'Changed the <b>method</b>, not the settings. Cleaner frames, every round-2 defect fixed.',n:'1.5 h → 12 min',l:'3D spin vs hero stills',sk:'video-producer (stills)'},
 {d:'11 Dec',pr:'PR #10, #11',q:'Why build the <em>same thing</em> twice?',st:['Catalog every asset in ASSETS.md','Choose the method by score per render time','Re-check every fixed defect'],p:'> python3 check_assets.py --fetch',r:'<b>PASS</b>. Plus a phone-speaker hit check and a check that critics get real inputs.',n:'11 assets',l:'from 8 projects, ready to reuse',sk:'asset-library'}];
-const NX='Your next film. What should it be?';
-const RT=[['Director\'s card','You define the idea. A script gates it.',1,'ep 5'],['Method choice','Reuse first, best score per render time',0,'ep 6, 7'],['Shot list + sound','Cuts and hits from one table',0,'ep 4, 5'],['Previz','The whole film, rough, first',0,'ep 4'],['Segments','Render only what changed',0,'ep 2, 4'],['Measure','Exposure and colour in numbers',1,'ep 4'],['Critique','8 critic agents, one fix list',1,'ep 5'],['Deliver','Regressions, assets, phone check',1,'ep 7']];
+const NX='Proof: all skills, all checks, all films at once';
+const RT=[['Director\'s card','You define the idea. A script gates it.',1,'ch 5'],['Method choice','Reuse first, best score per render time',0,'ch 6, 7'],['Shot list + sound','Cuts and hits from one table',0,'ch 4, 5'],['Previz','The whole film, rough, first',0,'ch 4'],['Segments','Render only what changed',0,'ch 2, 4'],['Measure','Exposure and colour in numbers',1,'ch 4'],['Critique','8 critic agents, one fix list',1,'ch 5'],['Deliver','Regressions, assets, phone check',1,'ch 7']];
 const $=id=>document.getElementById(id);
 const D=[3200,4600,4200,4200];
 let ep=0,b=0,play=true,t=null;
 const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 if(rm)play=false;
 $('eps').innerHTML=E.map((e,i)=>`<li class="ep"><button type="button" data-i="${i}"><span class="d">${e.d}</span><span class="t">${e.q.replace(/<\/?em>/g,'')}</span><span class="s">${e.pr}</span></button></li>`).join('');
-$('tb').innerHTML=E.map((e,i)=>`<tr><td>Ep ${i+1}<span class="k" style="display:block;font-weight:400">${e.d}, ${e.pr}</span></td><td>${e.q.replace(/<\/?em>/g,'')}</td><td>${e.st.map(x=>/[?.]$/.test(x)?x:x+'.').join(' ')}</td><td>${e.r}<span class="k" style="display:block;margin-top:4px">Skill: ${e.sk}</span></td><td><span class="n">${e.n}</span><span class="k">${e.l}</span></td></tr>`).join('');
+$('tb').innerHTML=E.map((e,i)=>`<tr><td data-l="Chapter">Ch ${i+1}<span class="k" style="display:block;font-weight:400">${5+i*10}–${15+i*10} s · ${e.pr}</span></td><td data-l="Problem">${e.q.replace(/<\/?em>/g,'')}</td><td data-l="What we did">${e.st.map(x=>/[?.]$/.test(x)?x:x+'.').join(' ')}</td><td data-l="How Claude helped">${e.r}<span class="k" style="display:block;margin-top:4px">Skill: ${e.sk}</span></td><td data-l="Proof"><span class="n">${e.n}</span><span class="k">${e.l}</span></td></tr>`).join('');
 $('route').innerHTML=RT.map(r=>`<div class="stn${r[2]?' hot':''}"><b>${r[0]}</b><span>${r[1]}</span><em>${r[3]}</em></div>`).join('');
 function load(){const e=E[ep];
- $('tagL').textContent='Episode '+(ep+1)+' of 7';$('tagR').textContent=e.d;
+ $('tagL').textContent='Chapter '+(ep+1)+' of 7 · 0:'+String(5+ep*10).padStart(2,'0')+'–0:'+(15+ep*10);$('tagR').textContent=e.d;
  $('k0').textContent=e.pr;$('q').innerHTML=e.q;
  $('st').innerHTML=e.st.map((s,i)=>`<li><span class="dot">${i+1}</span><span>${s}</span></li>`).join('');
  $('pr').textContent=e.p;$('rs').innerHTML=e.r;$('bn').textContent=e.n;$('bl').textContent=e.l;
