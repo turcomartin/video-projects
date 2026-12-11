@@ -4,7 +4,7 @@ One 90 s vertical film (1080 × 1920, 30 fps) about how we built this AI video w
 
 - Director's card: [DIRECTOR.md](DIRECTOR.md), approved 2026-12-11. Gate: `python3 .claude/skills/video-producer/scripts/check_director_card.py projects/making-of-series/DIRECTOR.md` gives PASS.
 - Storyboard page: `docs/series/index.html`.
-- Status: shot list. Next: temp track and previz.
+- Status: **previz v1** (half size, temp track). Next: your notes on direction, then detail.
 
 ## Method choice
 
@@ -54,8 +54,37 @@ Safe zone (9:16): x 60–960, y 220–1500. Captions sit there; the skill list s
 
 No fake screens, no "AI does it all" (every chapter shows the person's decision first), no AI voice clichés, no brand logos (brand films only sped up and blurred).
 
+## Files and commands
+
+```sh
+npm install
+python3 sound/soundtrack.py          # from the repo root: python3 projects/making-of-series/sound/soundtrack.py (about 15 s)
+B=$(find /opt/pw-browsers -name chrome-headless-shell -type f | head -1)
+npx remotion render src/index.ts Film out/previz.mp4 --scale=0.5 --browser-executable=$B   # previz
+```
+
+- `src/theme.ts`: times (must match `sound/soundtrack.py`), colours, fonts.
+- `src/data.ts`: every chapter's text, media and numbers. Each line comes from a PR, a skill file or `evidence/`.
+- `src/Film.tsx`: open, chapters, proof, end card, skill list.
+- `public/media/`: frames and clips from each film's branch. Brand films (bottle, donut box, airline) and the lifestyle reel (creator's images) are sped up and blurred (gaussian sigma 40 on the clip, plus 14 px in the mosaic). `raw/` (gitignored) holds the sources.
+- `evidence/`: real output of `check_director_card.py`, `qc_frames.py` and `check_assets.py --fetch`. On screen, the qc lines show only the clip and p99 columns (the other columns are cut for phone size); the values are unchanged.
+
+## Sound (temp track)
+
+`sound/soundtrack.py`: 120 BPM, Cmaj7–Am7–Fmaj7–G, pad, synth bass, piano motif at each chapter start, strings from 45 s, brass stab on the hits. FluidR3_GM sound bank (MIT). SFX synthesized.
+
+| Cue | Time (s) |
+| --- | --- |
+| Hits | 5, 75 |
+| Whoosh on cuts | 15, 25, 35, 45, 55, 65, 85 |
+| Proof number lands (soft impact) | 12, 22, 32, 42, 52, 62, 72 |
+| Skill joins the list (tick) | 13, 33, 33.5, 43, 53, 53.5, 73 |
+| Mosaic tiles (clicks) | 79–82.5, every 0.5 |
+| End shimmer | 85 |
+
+`analyze_audio.py` on `public/music.wav`: 0 FAIL. -14.4 LUFS, -1.17 dBTP, both hits within 1 frame. 1 WARN: the 5 s hit is 2.5 dB over the build on a phone speaker (target 3 dB): listen on a phone.
+
 ## Open items
 
-- Real output runs for c4, c5, c7 and the PASS wall (logged in `evidence/`).
 - Frames from the branches: lollipop (`ccr-8fc68e71-o2eg4u`), coke (main), dunkin (`claude/dunkin-donuts-video-d5cnse`), VOLEURS (`ccr-44be299f-un0my5`), Turkish Airlines (`claude/serene-dirac-qm7wty`), openkx and chiara reels.
-- Temp track (`sound-designer`), then previz of the full 90 s.
+- After your notes: full size, detail pass, critique round (`video-critique`).

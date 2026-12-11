@@ -1,0 +1,4 @@
+$ python3 check_assets.py --fetch
+
+11 entries in ASSETS.md
+PASS

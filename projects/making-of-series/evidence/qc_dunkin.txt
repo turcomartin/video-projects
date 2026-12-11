@@ -1,0 +1,6 @@
+$ python3 qc_frames.py dunkin-box.mp4 --every 150
+    dunkin.mp4 frame00000.png  clip   0.0%  white  0.0%  crush 100.0%  p1/p50/p99   0/  0/  0  sat 0.00
+    dunkin.mp4 frame00150.png  clip   0.0%  white  0.0%  crush 100.0%  p1/p50/p99   0/  0/  0  sat 0.00
+    dunkin.mp4 frame00300.png  clip  20.3%  white  0.1%  crush   0.0%  p1/p50/p99  59/123/226  sat 0.89
+    dunkin.mp4 frame00450.png  clip   0.0%  white  0.0%  crush   0.0%  p1/p50/p99  74/122/127  sat 1.00
+    dunkin.mp4 frame00600.png  clip  12.9%  white  3.2%  crush   0.0%  p1/p50/p99  44/106/255  sat 0.79

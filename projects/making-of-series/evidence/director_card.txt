@@ -1,0 +1,2 @@
+$ python3 check_director_card.py DIRECTOR.md
+PASS: Director's card complete and approved (projects/making-of-series/DIRECTOR.md).
