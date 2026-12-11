@@ -11,7 +11,7 @@ One general critic gives the same low score every round and few concrete hints. 
 `python3 .claude/skills/video-producer/scripts/check_director_card.py projects/<name>/DIRECTOR.md`
 If it fails, stop and ask the user for the missing lines. Every role judges against that card.
 
-Scripts next to this file: `scripts/cut_strips.py` (frames at full frame rate around each cut, and a shot-length table).
+Scripts next to this file: `scripts/cut_strips.py` (frames at full frame rate around each cut, and a shot-length table) and `scripts/check_inputs.py` (every critic input exists and holds a report, not an error).
 
 ## 1. Roles
 
@@ -58,6 +58,11 @@ Write it once in `critique/brief.md` in the project and paste it into each promp
 - The `qc_frames.py` output for the colorist.
 - The reference images for anatomy and brand.
 - Absolute paths. Each role reads the images with the Read tool.
+- **Check the inputs, then start the agents.** It must print PASS:
+  ```sh
+  python3 .claude/skills/video-critique/scripts/check_inputs.py critique/brief.md critique/audio.txt critique/audio.png critique/stills critique/cuts
+  ```
+  A script that fails leaves an empty file or its error text (for example, a wrong flag makes it print only its usage). A critic with no input still returns a confident report, so check before, not after.
 
 Before a full-edit round, send the cut to the user once and ask them to watch it **on their phone, at real size and speed, with sound**. Put their first reaction, word for word, in the brief. No agent can do this check.
 
@@ -80,6 +85,14 @@ Not reachable with these limits: <what, and which limit>
 4. **Check each claim** before you act on it. Measure (`qc_frames.py`, pixel samples, bounding boxes) or look at the frame. Drop wrong claims and say why (for example, "no black frames at the end: measured with blackdetect"). If a measurement is unclear, look at the frame (a color mask can count a blue object as sky).
 5. Do the comp fixes at once. Give the user the segment and asset fixes as a short list with the time for each, and let them choose.
 6. Keep a score table per round in the README: round, score per role, ceiling scores.
+7. **Add each defect you fixed to `critique/regressions.md`**, one row each, with a check that a person or a script can run on the next version:
+
+   | # | Defect | Where | Fixed in | Check |
+   | --- | --- | --- | --- | --- |
+   | 1 | <what was wrong, e.g. a line draws from the wrong end> | <shot, time> | <version> | <a frame to look at and what it must show> |
+   | 2 | <e.g. logo color changed on the end card> | <shot, time> | <version> | <a measurement and its target, e.g. logo pixels = the logo file colors> |
+
+   Before each round and each final, run every check on the new version. A failed check is a blocker and goes first in the next fix list. A later fix can undo an earlier one, most often when a segment is rendered again from code or settings that changed for another fix.
 
 ## 7. When to stop
 
