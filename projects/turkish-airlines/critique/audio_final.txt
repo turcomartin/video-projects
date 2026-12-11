@@ -1,0 +1,34 @@
+# projects/turkish-airlines/docs/turkish-airlines.mp4  (15.019 s, 48000 Hz)
+Integrated loudness       PASS  -14.06 LUFS   [target -14.0 +/-1]
+True peak                 PASS  -1.49 dBTP   [target <= -1.0]
+Clipped samples           PASS  0   [target 0]
+DC offset                 PASS  0.00042   [target < 0.005]
+Loudness range            PASS  6.28 LU   [target 3-15 (has dynamics, not a wall)]
+Stereo correlation        PASS  0.459   [target > 0.2 (mono safe)]
+Mono loudness drop        PASS  1.83 dB   [target < 3]
+Phone loudness drop       PASS  1.18 dB   [target < 6 (audible on a phone)]
+Low end share (sub+bass)  PASS  57.9 %   [target <= 70 %]
+Presence + air share      PASS  8.6 %   [target >= 2 % (not muffled)]
+First sound               PASS  0.1 s   [target <= 0.5 s (feeds are scrolled)]
+Silences > 0.3 s          INFO  none   [target only where planned]
+Tempo                     INFO  119.7   [target matches BPM in the score]
+Cue 0.2 s                 INFO  onset 13.3 ms (0.4 fr), rise 0.0 dB   [target soft mark: listen in context]
+Cue 1.2 s                 INFO  onset 5.3 ms (0.16 fr), rise 11.3 dB   [target soft mark: listen in context]
+Cue 2.0 s                 INFO  onset 16.0 ms (0.48 fr), rise -2.7 dB   [target soft mark: listen in context]
+Cue 4.0 s                 INFO  onset 21.3 ms (0.64 fr), rise 1.6 dB   [target soft mark: listen in context]
+Cue 6.0 s                 INFO  onset 16.0 ms (0.48 fr), rise 1.9 dB   [target soft mark: listen in context]
+Cue 8.0 s                 INFO  onset 21.3 ms (0.64 fr), rise 0.8 dB   [target soft mark: listen in context]
+Hit 10.0 s                PASS  onset 16.0 ms (0.48 fr), rise 3.6 dB   [target onset <= 1 frame, rise >= 3 dB]
+Hole before 10.0 s        WARN  0.24 s at -18 dB or lower   [target < 0.15 s (a dip, not a hole: listen if WARN)]
+Cue 11.0 s                INFO  onset 456.0 ms (13.68 fr), rise -3.2 dB   [target soft mark: listen in context]
+Band energy %: {'sub': 32.3, 'bass': 25.6, 'low-mid': 33.6, 'presence': 7.8, 'air': 0.8}
+Stems: RMS over the whole length (compare the balance), loudest 400 ms, peak:
+  bass.wav               -19.6 dBFS RMS   -12.9 LUFS max    -0.9 dBFS peak
+  brass.wav              -27.6 dBFS RMS    -9.8 LUFS max    -0.9 dBFS peak
+  drums.wav              -22.1 dBFS RMS    -7.1 LUFS max     0.0 dBFS peak
+  pad.wav                -49.2 dBFS RMS   -34.7 LUFS max   -24.5 dBFS peak
+  piano.wav              -17.7 dBFS RMS    -9.1 LUFS max     0.0 dBFS peak
+  sfx.wav                -11.8 dBFS RMS     0.2 LUFS max     0.0 dBFS peak
+  strings.wav            -25.1 dBFS RMS    -9.1 LUFS max    -0.6 dBFS peak
+png: projects/turkish-airlines/critique/audio_final.png
+0 FAIL

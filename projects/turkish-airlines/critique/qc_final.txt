@@ -1,0 +1,30 @@
+turkish-airlines.mp4 frame00000.png  clip  84.2%  white 44.1%  crush   0.0%  p1/p50/p99  25/239/255  sat 0.86
+turkish-airlines.mp4 frame00015.png  clip  93.7%  white 49.2%  crush   0.0%  p1/p50/p99  25/249/255  sat 0.92
+turkish-airlines.mp4 frame00030.png  clip  93.7%  white 49.1%  crush   0.0%  p1/p50/p99  25/249/255  sat 0.92
+turkish-airlines.mp4 frame00045.png  clip  37.6%  white 36.7%  crush   0.0%  p1/p50/p99 123/238/255  sat 0.06
+turkish-airlines.mp4 frame00060.png  clip  42.8%  white 42.0%  crush   0.0%  p1/p50/p99 192/244/255  sat 0.08
+turkish-airlines.mp4 frame00075.png  clip  43.6%  white 41.7%  crush   0.0%  p1/p50/p99 186/244/255  sat 0.10
+turkish-airlines.mp4 frame00090.png  clip  43.0%  white 40.3%  crush   0.0%  p1/p50/p99  73/242/255  sat 0.10
+turkish-airlines.mp4 frame00105.png  clip  42.2%  white 39.7%  crush   0.0%  p1/p50/p99  72/241/255  sat 0.11
+turkish-airlines.mp4 frame00120.png  clip  48.7%  white 46.9%  crush   0.0%  p1/p50/p99 182/247/255  sat 0.10
+turkish-airlines.mp4 frame00135.png  clip  23.2%  white 22.1%  crush   0.0%  p1/p50/p99 191/228/255  sat 0.07
+turkish-airlines.mp4 frame00150.png  clip  22.4%  white 20.6%  crush   0.0%  p1/p50/p99 183/227/255  sat 0.08
+turkish-airlines.mp4 frame00165.png  clip  21.3%  white 19.1%  crush   0.0%  p1/p50/p99  64/227/255  sat 0.09
+turkish-airlines.mp4 frame00180.png  clip  23.2%  white 21.1%  crush   0.0%  p1/p50/p99  78/226/255  sat 0.09
+turkish-airlines.mp4 frame00195.png  clip  49.5%  white 46.9%  crush   0.0%  p1/p50/p99  68/247/255  sat 0.13
+turkish-airlines.mp4 frame00210.png  clip  48.5%  white 45.1%  crush   0.0%  p1/p50/p99  63/245/255  sat 0.14
+turkish-airlines.mp4 frame00225.png  clip  46.8%  white 42.7%  crush   0.0%  p1/p50/p99  60/239/255  sat 0.14
+turkish-airlines.mp4 frame00240.png  clip  40.8%  white 37.8%  crush   0.0%  p1/p50/p99  64/220/255  sat 0.12
+turkish-airlines.mp4 frame00255.png  clip  16.0%  white 14.6%  crush   0.0%  p1/p50/p99  81/226/255  sat 0.08
+turkish-airlines.mp4 frame00270.png  clip  15.7%  white 13.8%  crush   0.0%  p1/p50/p99  62/226/255  sat 0.09
+turkish-airlines.mp4 frame00285.png  clip  15.2%  white 12.8%  crush   0.0%  p1/p50/p99  56/226/255  sat 0.09
+turkish-airlines.mp4 frame00300.png  clip  16.6%  white 12.7%  crush   0.0%  p1/p50/p99 135/226/255  sat 0.09
+turkish-airlines.mp4 frame00315.png  clip  18.0%  white 14.7%  crush   0.0%  p1/p50/p99  61/230/255  sat 0.09
+turkish-airlines.mp4 frame00330.png  clip   0.0%  white  0.0%  crush   0.0%  p1/p50/p99  36/ 47/ 60  sat 0.98
+turkish-airlines.mp4 frame00345.png  clip  66.1%  white  0.0%  crush   0.0%  p1/p50/p99  36/ 47/237  sat 0.96
+turkish-airlines.mp4 frame00360.png  clip  76.1%  white  0.8%  crush   0.0%  p1/p50/p99  36/ 47/243  sat 0.96
+turkish-airlines.mp4 frame00375.png  clip  80.3%  white  0.9%  crush   0.0%  p1/p50/p99  36/ 47/251  sat 0.96
+turkish-airlines.mp4 frame00390.png  clip  79.3%  white  0.9%  crush   0.0%  p1/p50/p99  36/ 47/252  sat 0.96
+turkish-airlines.mp4 frame00405.png  clip  79.8%  white  0.9%  crush   0.0%  p1/p50/p99  36/ 47/252  sat 0.96
+turkish-airlines.mp4 frame00420.png  clip  79.2%  white  0.9%  crush   0.0%  p1/p50/p99  36/ 47/252  sat 0.96
+turkish-airlines.mp4 frame00435.png  clip  79.2%  white  0.9%  crush   0.0%  p1/p50/p99  36/ 47/252  sat 0.96
