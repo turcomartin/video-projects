@@ -14,10 +14,11 @@ You are the producer and the director. Other skills do the craft work:
 | Remotion edit, beat-locked timeline, render in the container | `apple-show-video` |
 | Original score, SFX, mix, master, audio measurements | `sound-designer` |
 | Critique rounds with specialist roles, one merged fix list | `video-critique` |
+| What we already have (assets from earlier projects, their cost and score) | `asset-library` |
 
 Files next to this file: `scripts/qc_frames.py` (exposure and color numbers for frames, frame folders and videos), `templates/DIRECTOR.md` and `scripts/check_director_card.py` (the Director's card and its gate).
 
-The rule for every step: **see the whole film rough before any part of it is fine (previz), change the cheapest thing first, and measure before you look.** A comp change costs seconds, a 3D still costs minutes, and a 3D shot costs hours.
+The rule for every step: **see the whole film rough before any part of it is fine (previz), change the cheapest thing first, and measure before you look.** A comp change costs seconds, a 3D still costs minutes, and a 3D shot costs hours. **Reuse before you build, and choose the method that gets the highest critique score in a render time that allows several fix rounds** (section 1b).
 
 ## 0. Director's card (the user defines it, no work before it passes)
 
@@ -39,6 +40,29 @@ A film without one idea gets the same notes every round ("no hook", "flat", "wha
 Ask at most 4 questions with options, and give a recommended default for each: look (3D, 2D, mixed), format (9:16, 16:9, 1:1), logo source, and content (which products). Do not ask about things you can decide. If a message from the user is cut off (for example, it ends in "..."), use a clear placeholder, continue, and ask for the rest. Keep the placeholder in one constant (for example, `END_TEXT`).
 
 The mood words and the "never" list are on the Director's card (section 0). Also get **2–3 reference images** for the shots with people or hands at the start, because late answers change shots that are already rendered.
+
+## 1b. Method choice (best score per render time, reuse first)
+
+The method decides the ceiling score before any detail work starts. The question is not "2D or 3D". It is: **which method can reach the highest critique score, with a render time that allows 3–4 fix rounds?**
+
+Evidence from our projects (`ASSETS.md`):
+- Turkish Airlines: a 3D globe in software WebGL. Each globe fix took 10–35 min, and one view could not show the card's IMAGE (routes on opposite sides of the Earth). 5 finals stayed at 6.5–7 out of 10.
+- Lollipop: a full 3D spin took about 1.5 h. Hero stills animated in the edit took about 17 min and fixed the defects of round 2.
+- Coke bottle: real glass and liquid need 3D. There, 30 s/frame is the price of the look.
+
+Steps, after the card passes and before the shot list:
+1. **Reuse.** Read `ASSETS.md` (`asset-library`). For each key shot, note the assets that can do it, with their `cost`, `score` and `limits`.
+2. **List 2–3 methods** for the IMAGE shot and each costly shot. Methods: reuse an asset, comp or 2D in Remotion, a photo or stock asset plus comp, hero stills animated in the edit (section 3), a 3D segment.
+3. **Fill in a table** in the README, one row per method:
+
+   | Method | Can it show the IMAGE line? | Expected ceiling score (from catalog or critics) | Time per fix (render) | Risk |
+   | --- | --- | --- | --- | --- |
+
+4. **Prove the hardest frame.** For the top 2 methods, make the one frame that the IMAGE line needs (or the hardest frame of the shot) at test quality. If a method cannot make that frame, drop it.
+5. **Choose** the method with the highest ceiling whose time per fix lets you run 3–4 critique rounds in the time you have. Tell the user the choice in 2 lines: the ceiling and the time per fix.
+6. Build new parts only for what the catalog does not have. Build them so they can be reused (`asset-library` section 4).
+
+Change the method, not the parameters, when critics say the method limits the score ("not reachable with these limits") or the score is flat for 2 rounds. Go back to step 2 with that evidence.
 
 ## 2. Treatment and shot list
 
@@ -188,8 +212,10 @@ In Remotion (see `apple-show-video`):
 2. A contact sheet of the full video. Look at every frame for black or empty frames at the cuts.
 3. `qc_frames.py` on the final video: no product shot over the targets.
 4. Audio: `python3 .claude/skills/sound-designer/scripts/analyze_audio.py out/reel.mp4 --hits <times> --cues <times>` on the final video (after the AAC encode). 0 FAIL.
-5. Copy to `docs/<name>.mp4`, update the README (shot list, segments, commands, open items), commit and push.
-6. Send the video. In 3–5 short lines, say what changed and what is still open, with the time each open item takes.
+5. A critique round (`video-critique`) ran on this exact version, and its scores are in the README. Never send a final that no critic has seen.
+6. Update `ASSETS.md` (`asset-library` section 3): new assets, and the cost and score of each asset you used. The check prints PASS.
+7. Copy to `docs/<name>.mp4`, update the README (shot list, segments, commands, open items), commit and push.
+8. Send the video. In 3–5 short lines, say what changed and what is still open, with the time each open item takes.
 
 ## 11. Feedback after delivery
 
