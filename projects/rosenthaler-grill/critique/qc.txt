@@ -1,0 +1,30 @@
+      reel.mp4 frame00000.png  clip   0.0%  white  0.0%  crush  26.3%  p1/p50/p99   0/ 25/175  sat 0.50
+      reel.mp4 frame00015.png  clip  49.4%  white  0.0%  crush  12.3%  p1/p50/p99   0/ 35/245  sat 0.59
+      reel.mp4 frame00030.png  clip  48.3%  white  0.0%  crush  12.2%  p1/p50/p99   0/ 36/245  sat 0.58
+      reel.mp4 frame00045.png  clip  47.8%  white  0.0%  crush  12.2%  p1/p50/p99   0/ 37/245  sat 0.58
+      reel.mp4 frame00060.png  clip   0.8%  white  0.0%  crush   0.0%  p1/p50/p99  24/ 70/242  sat 0.52
+      reel.mp4 frame00075.png  clip   3.7%  white  0.3%  crush  10.3%  p1/p50/p99   0/ 48/245  sat 0.36
+      reel.mp4 frame00090.png  clip   3.5%  white  0.3%  crush   9.5%  p1/p50/p99   0/ 49/244  sat 0.36
+      reel.mp4 frame00105.png  clip   3.3%  white  0.3%  crush   8.8%  p1/p50/p99   0/ 49/244  sat 0.37
+      reel.mp4 frame00120.png  clip   3.2%  white  0.2%  crush   9.0%  p1/p50/p99   0/ 49/244  sat 0.37
+      reel.mp4 frame00135.png  clip   0.0%  white  0.0%  crush  21.5%  p1/p50/p99   0/ 13/106  sat 0.45
+      reel.mp4 frame00150.png  clip  29.6%  white  0.1%  crush  21.6%  p1/p50/p99   0/ 14/242  sat 0.46
+      reel.mp4 frame00165.png  clip  29.2%  white  0.2%  crush  21.9%  p1/p50/p99   0/ 14/242  sat 0.46
+      reel.mp4 frame00180.png  clip  27.6%  white  0.2%  crush  22.2%  p1/p50/p99   0/ 14/243  sat 0.46
+      reel.mp4 frame00195.png  clip   0.0%  white  0.0%  crush  21.6%  p1/p50/p99   0/ 13/ 94  sat 0.46
+      reel.mp4 frame00210.png  clip   4.5%  white  0.1%  crush  18.9%  p1/p50/p99   0/ 15/241  sat 0.50
+      reel.mp4 frame00225.png  clip   4.4%  white  0.2%  crush  18.8%  p1/p50/p99   0/ 15/241  sat 0.50
+      reel.mp4 frame00240.png  clip   4.3%  white  0.2%  crush  18.7%  p1/p50/p99   0/ 15/241  sat 0.51
+      reel.mp4 frame00255.png  clip   0.0%  white  0.0%  crush  33.9%  p1/p50/p99   0/  9/ 71  sat 0.27
+      reel.mp4 frame00270.png  clip   1.7%  white  0.0%  crush  32.9%  p1/p50/p99   0/  9/240  sat 0.26
+      reel.mp4 frame00285.png  clip   1.7%  white  0.0%  crush  32.0%  p1/p50/p99   0/ 10/240  sat 0.29
+      reel.mp4 frame00300.png  clip   0.0%  white  0.0%  crush   0.0%  p1/p50/p99  14/ 25/ 76  sat 0.68
+      reel.mp4 frame00315.png  clip  88.0%  white  2.4%  crush  40.3%  p1/p50/p99   0/  6/255  sat 0.46
+      reel.mp4 frame00330.png  clip  83.5%  white  2.8%  crush  39.7%  p1/p50/p99   0/  6/255  sat 0.45
+      reel.mp4 frame00345.png  clip  83.7%  white  2.8%  crush  39.4%  p1/p50/p99   0/  6/255  sat 0.45
+      reel.mp4 frame00360.png  clip  83.4%  white  3.2%  crush  38.8%  p1/p50/p99   0/  7/255  sat 0.45
+      reel.mp4 frame00375.png  clip  83.7%  white  3.2%  crush  38.6%  p1/p50/p99   0/  7/255  sat 0.46
+      reel.mp4 frame00390.png  clip   0.0%  white  0.0%  crush   0.0%  p1/p50/p99   6/ 56/175  sat 0.61
+      reel.mp4 frame00405.png  clip  10.5%  white  0.1%  crush   0.0%  p1/p50/p99  11/ 57/234  sat 0.62
+      reel.mp4 frame00420.png  clip  32.2%  white  0.1%  crush   0.0%  p1/p50/p99  11/ 57/244  sat 0.62
+      reel.mp4 frame00435.png  clip  32.4%  white  0.1%  crush   0.0%  p1/p50/p99  11/ 57/244  sat 0.62
