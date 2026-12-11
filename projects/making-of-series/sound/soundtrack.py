@@ -1,4 +1,4 @@
-"""Idea-to-video how-to: temp track (previz v2). 90 s, 120 BPM (1 beat = 0.5 s = 15 frames).
+"""Idea-to-video how-to: temp track (previz v3). 50 s, 120 BPM (1 beat = 0.5 s = 15 frames).
 Score as code (FluidSynth, FluidR3_GM, MIT), SFX synthesized, master -14 LUFS / -1 dBTP.
 Run from the repo root:  python3 projects/making-of-series/sound/soundtrack.py
 Cue times must match src/theme.ts.
@@ -9,19 +9,19 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, ".claude/skills/sound-designer/scripts"))
 from soundlib import *  # noqa
 
-DUR = 90.0
+DUR = 50.0
 BPM = 120
 B = 60 / BPM
 BAR = 4 * B
-STEP0, STEPLEN = 4.0, 9.0
-CH = [STEP0 + STEPLEN * i for i in range(8)]  # 8 steps: 4, 13, ..., 67
-PROOF, END = 76.0, 86.0                       # the film plays, then the end card
-WORDS = [0.2, 1.4, 2.6]                       # idea: "You have an idea.", quote, "Here is how..."
-LAND = [c + 6 for c in CH]                    # proof number lands in each step
-TICKS = [c + 1.5 for c in CH] + [c + 3 for c in CH]  # "You" chip, then "Claude" chip
+STEP0, STEPLEN = 3.0, 5.0
+CH = [STEP0 + STEPLEN * i for i in range(8)]  # 8 steps: 3, 8, ..., 38
+PROOF, END = 43.0, 47.0                       # the film plays, then the end card
+WORDS = [0.2, 0.6, 1.8]                       # idea: "You have an idea.", quote, "Here is how..."
+LAND = [c + 3.5 for c in CH]                    # proof number lands in each step
+TICKS = [c + 0.3 for c in CH] + [c + 0.9 for c in CH]  # "You" chip, then "Claude" chip
 CUTS = CH[1:] + [END]
 HITS = [STEP0, PROOF]
-# Check: analyze_audio.py public/music.wav --hits 4,76 --cues 13,22,31,40,49,58,67,86
+# Check: analyze_audio.py public/music.wav --hits 3,43 --cues 8,13,18,23,28,33,38,47
 
 # ---- score. Bright, steady: Cmaj7 - Am7 - Fmaj7 - G (one chord per bar)
 prog = [chord("C3", "maj7"), chord("A2", "min7"), chord("F2", "maj7"), chord("G2", "maj")]
@@ -30,50 +30,50 @@ nb = int(DUR / BAR)
 pad = Track("pad", GM["poly_pad"])
 for i in range(nb):
     pad.add(i * BAR, BAR + 0.15, [n + 12 for n in prog[i % 4]], vel=64)
-pad.swell(0, 4, 60, 100).swell(4, 75.8, 70, 80).swell(76, 86, 100, 95).swell(86, DUR, 95, 0)
+pad.swell(0, 3, 60, 100).swell(3, 42.8, 70, 80).swell(43, 47, 100, 95).swell(47, DUR, 95, 0)
 
 bass = Track("bass", GM["synth_bass"])
 for i in range(int((DUR - STEP0) / B)):
     t = STEP0 + i * B
     if t >= END + 2 * B:
         break
-    if t < 31 and i % 2:               # half notes before step 4, then every beat
+    if t < 18 and i % 2:               # half notes before step 4, then every beat
         continue
     bass.add(t, B * 0.9, prog[int(t / BAR) % 4][0] - 12, vel=92 if i % 4 == 0 else 78)
-bass.add(END, 4.5, note("C2"), vel=90)
+bass.add(END, 2.8, note("C2"), vel=90)
 
 piano = Track("piano", GM["piano"])
 motif = [note(n) for n in ("E5", "G5", "C6", "B5", "G5", "A5", "E5", "D5")]
-starts = [0.2] + CH + [PROOF, PROOF + 4]
+starts = [0.2] + CH + [PROOF]
 for s in starts:
     for k, p in enumerate(motif * (2 if s < 5 else 1)):
         t = s + k * B
         if s < STEP0 and t > STEP0 - 0.2:
             break
         piano.add(t, B * 0.85, p + (12 if s >= PROOF else 0), vel=62 + 8 * (k % 2))
-piano.add(END, 4.5, [note("C5"), note("E5"), note("G5"), note("B5")], vel=70)
+piano.add(END, 2.8, [note("C5"), note("E5"), note("G5"), note("B5")], vel=70)
 
 strings = Track("strings", GM["strings"])
-for i in range(int(40 / BAR), int(END / BAR)):
+for i in range(int(23 / BAR), int(END / BAR)):
     strings.add(i * BAR, BAR + 0.1, prog[i % 4], vel=70)
-strings.add(END, 5, chord("C3", "maj7"), vel=72)
-strings.swell(40, 75.8, 50, 90).swell(76, 86, 110, 95).swell(86, DUR, 95, 0)
+strings.add(END, 3, chord("C3", "maj7"), vel=72)
+strings.swell(23, 42.8, 50, 90).swell(43, 47, 110, 95).swell(47, DUR, 95, 0)
 
 brass = Track("brass", GM["brass"])
 brass.add(STEP0, 2 * B, chord("C4", "maj"), vel=105)
 brass.add(PROOF, 2 * B, chord("C4", "maj"), vel=110)
-brass.add(PROOF + 4 * BAR / 2, 2 * B, chord("G3", "maj"), vel=100)
+brass.add(PROOF + 2, 2 * B, chord("G3", "maj"), vel=100)
 
 drums = Track("drums", drums=True)
 t = STEP0
 while t < END:
     k = round((t - STEP0) / B)
     drums.hit(t, "kick", 108 if k % 4 == 0 else 84)
-    if t >= 13:
+    if t >= 8:
         drums.hit(t + B / 2, "closed_hat", 58)
-    if t >= 49 and k % 2 == 1:
+    if t >= 28 and k % 2 == 1:
         drums.hit(t, "clap", 80)
-    if t >= 49:
+    if t >= 28:
         drums.hit(t + B / 4, "closed_hat", 40)
     t += B
 for h in HITS + [END]:
@@ -93,10 +93,10 @@ for l in LAND:
     place(sfx, impact(1.2, weight=0.25, bright=1.6), l, -13)
 for tk in TICKS:
     place(sfx, click(3400, 0.05), tk, -15)
-end_at(sfx, riser(2.25), PROOF - 0.25, -20)
+end_at(sfx, riser(2.0), PROOF - 0.25, -20)
 place(sfx, impact(3.0, weight=0.5, bright=1.5), PROOF, -2)
 place(sfx, sub_drop(1.5), PROOF, -18)
-place(sfx, shimmer(4.5), END, -14)
+place(sfx, shimmer(3.0), END, -14)
 
 # ---- mix
 eq = dict(

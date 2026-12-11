@@ -1,0 +1,40 @@
+$ python3 analyze_audio.py music.wav --hits 3,43
+# projects/making-of-series/public/music.wav  (50.0 s, 48000 Hz)
+Integrated loudness       PASS  -14.3 LUFS   [target -14.0 +/-1]
+True peak                 PASS  -1.68 dBTP   [target <= -1.0]
+Clipped samples           PASS  0   [target 0]
+DC offset                 PASS  0.00054   [target < 0.005]
+Loudness range            PASS  7.61 LU   [target 3-15 (has dynamics, not a wall)]
+Stereo correlation        PASS  0.35   [target > 0.2 (mono safe)]
+Mono loudness drop        PASS  2.03 dB   [target < 3]
+Phone loudness drop       PASS  0.92 dB   [target < 6 (audible on a phone)]
+Low end share (sub+bass)  PASS  50.6 %   [target <= 70 %]
+Presence + air share      PASS  14.0 %   [target >= 2 % (not muffled)]
+First sound               PASS  0.05 s   [target <= 0.5 s (feeds are scrolled)]
+Silences > 0.3 s          INFO  none   [target only where planned]
+Tempo                     INFO  119.7   [target matches BPM in the score]
+Hit 3.0 s                 PASS  onset 8.0 ms (0.24 fr), rise 5.4 dB   [target onset <= 1 frame, rise >= 3 dB]
+Hit on phone 3.0 s        PASS  4.5 dB over the build (300 Hz high-pass)   [target >= 3 dB (bigger than the build on a phone: listen if WARN)]
+Hole before 3.0 s         PASS  0.0 s at -18 dB or lower   [target < 0.15 s (a dip, not a hole: listen if WARN)]
+Cue 8.0 s                 INFO  onset 21.3 ms (0.64 fr), rise 2.0 dB   [target soft mark: listen in context]
+Cue 13.0 s                INFO  onset 13.3 ms (0.4 fr), rise 6.3 dB   [target soft mark: listen in context]
+Cue 18.0 s                INFO  onset 16.0 ms (0.48 fr), rise 4.7 dB   [target soft mark: listen in context]
+Cue 23.0 s                INFO  onset 18.7 ms (0.56 fr), rise 1.2 dB   [target soft mark: listen in context]
+Cue 28.0 s                INFO  onset 21.3 ms (0.64 fr), rise 3.9 dB   [target soft mark: listen in context]
+Cue 33.0 s                INFO  onset 13.3 ms (0.4 fr), rise 2.9 dB   [target soft mark: listen in context]
+Cue 38.0 s                INFO  onset 16.0 ms (0.48 fr), rise 3.9 dB   [target soft mark: listen in context]
+Hit 43.0 s                PASS  onset 8.0 ms (0.24 fr), rise 6.8 dB   [target onset <= 1 frame, rise >= 3 dB]
+Hit on phone 43.0 s       PASS  4.6 dB over the build (300 Hz high-pass)   [target >= 3 dB (bigger than the build on a phone: listen if WARN)]
+Hole before 43.0 s        PASS  0.02 s at -18 dB or lower   [target < 0.15 s (a dip, not a hole: listen if WARN)]
+Cue 47.0 s                INFO  onset 18.7 ms (0.56 fr), rise 4.9 dB   [target soft mark: listen in context]
+Band energy %: {'sub': 24.0, 'bass': 26.6, 'low-mid': 35.5, 'presence': 12.3, 'air': 1.7}
+Stems: RMS over the whole length (compare the balance), loudest 400 ms, peak:
+  bass.wav               -25.7 dBFS RMS   -18.8 LUFS max    -7.3 dBFS peak
+  brass.wav              -22.1 dBFS RMS    -4.4 LUFS max     0.0 dBFS peak
+  drums.wav              -23.9 dBFS RMS   -10.3 LUFS max    -0.9 dBFS peak
+  pad.wav                -32.7 dBFS RMS   -23.8 LUFS max   -14.2 dBFS peak
+  piano.wav              -21.1 dBFS RMS    -8.8 LUFS max     0.0 dBFS peak
+  sfx.wav                -18.3 dBFS RMS    -3.9 LUFS max     0.0 dBFS peak
+  strings.wav            -32.6 dBFS RMS   -18.1 LUFS max    -9.0 dBFS peak
+png: projects/making-of-series/critique/audio.png
+0 FAIL

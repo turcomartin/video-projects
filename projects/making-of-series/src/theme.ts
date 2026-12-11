@@ -2,16 +2,16 @@ import { Easing } from 'remotion';
 
 export const FPS = 30;
 export const sec = (s: number) => Math.round(s * FPS);
-export const TOTAL = sec(90);
+export const TOTAL = sec(50);
 
 // Times in seconds. They must match sound/soundtrack.py (120 BPM, 1 beat = 0.5 s).
-export const STEP0 = 4; // step 1 starts
-export const STEPLEN = 9;
-export const FILM = 76; // the film plays (previz v1, fast)
-export const END = 86; // end card
+export const STEP0 = 3; // step 1 starts
+export const STEPLEN = 5;
+export const FILM = 43; // the film plays (previz v2, fast)
+export const END = 47; // end card
 export const stepStart = (i: number) => STEP0 + i * STEPLEN;
-// Inside a step: title 0-1.5 s, You at 1.5 s, Claude at 3 s, proof number lands at 6 s
-export const PART = { you: 1.5, claude: 3, land: 6 };
+// Inside a step: title and map 0 s, You at 0.3 s, Claude and screen at 0.9 s, camera push to 3.2 s, number lands at 3.5 s
+export const PART = { you: 0.3, claude: 0.9, push: 3.2, land: 3.5 };
 
 export const C = {
   midnight: '#05070b',

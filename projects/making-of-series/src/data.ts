@@ -16,6 +16,8 @@ export type Step = {
   screen: Screen;
   num: string;
   label: string;
+  focus: [number, number]; // camera target in the screen, % x and % y
+  zoom?: number; // how far the camera pushes in (default 1.5)
 };
 
 export const IDEA_QUOTE =
@@ -24,8 +26,8 @@ export const IDEA_QUOTE =
 export const STEPS: Step[] = [
   {
     station: 'Card', title: 'Write the Director’s card', skill: 'video-producer',
-    you: 'Answer 7 questions. Approve it in your own words.',
-    claude: 'Asks with options, flags conflicts, blocks all work until it passes.',
+    you: 'Answer 7 questions. Approve.',
+    claude: 'Flags conflicts. Blocks work until PASS.', focus: [6, 82],
     screen: {
       kind: 'card', title: 'Director’s card',
       lines: [
@@ -41,7 +43,7 @@ export const STEPS: Step[] = [
   {
     station: 'Method', title: 'Choose the method', skill: 'asset-library',
     you: 'Choose the trade-off.',
-    claude: 'Reads the asset catalog. Compares methods by score and time per fix.',
+    claude: 'Compares methods by score and time per fix.', focus: [6, 38],
     screen: {
       kind: 'table', head: ['Method', 'Ceiling', 'Per fix'], hi: 0,
       rows: [['Remotion edit', '8–8.5', '~5 min'], ['Screen recording', '6–7', '30+ min'], ['3D studio set', '~8', '1–2 h']],
@@ -51,14 +53,14 @@ export const STEPS: Step[] = [
   {
     station: 'Plan', title: 'Shot list and sound', skill: 'sound-designer',
     you: 'Approve the timing.',
-    claude: 'Writes the shot list and the music as code, on the same cue times.',
+    claude: 'Writes the shot list and music as code.', focus: [6, 70],
     screen: {
       kind: 'term', hi: [4],
       lines: [
-        '$ python3 analyze_audio.py music.wav --hits 4,76',
-        'Integrated loudness  PASS  -14.49 LUFS',
+        '$ python3 analyze_audio.py music.wav --hits 3,43',
+        'Integrated loudness  PASS  -14.3 LUFS',
         'True peak            PASS  -1.68 dBTP',
-        'Hit 4.0 s            PASS  onset 0.32 fr',
+        'Hit 3.0 s            PASS  onset 0.24 fr',
         '0 FAIL',
       ],
     },
@@ -66,8 +68,8 @@ export const STEPS: Step[] = [
   },
   {
     station: 'Previz', title: 'See it rough, first', skill: 'apple-show-video',
-    you: 'Watch it on your phone. Give one note.',
-    claude: 'Renders the whole film rough, before any detail.',
+    you: 'Watch on your phone. One note.',
+    claude: 'Renders the whole film rough first.', focus: [6, 85], zoom: 1.25,
     screen: {
       kind: 'img', src: 'media/previz-v1-contact.png',
       quote: '“I want to show how someone else can go from an idea to a video”',
@@ -77,17 +79,17 @@ export const STEPS: Step[] = [
   {
     station: 'Render', title: 'Render in parts', skill: 'video-producer',
     you: 'Decide what changes.',
-    claude: 'Renders each part on its own and resumes after a stop.',
+    claude: 'Renders in parts. Resumes after a stop.', focus: [6, 75],
     screen: {
       kind: 'term', hi: [4],
-      lines: ['$ npx remotion render Film previz.mp4', 'h264  540×960  2700 frames', 'duration  90.005 s', '', 'real  2m6.684s'],
+      lines: ['$ npx remotion render Film previz-v2.mp4', 'h264  540×960  2700 frames', 'duration  90.005 s', '', 'real  1m36.031s'],
     },
-    num: '2 min', label: 'for 90 s at previz size',
+    num: '96 s', label: 'to render 90 s of previz',
   },
   {
     station: 'Measure', title: 'Measure before you look', skill: 'video-producer',
     you: 'Ask: is it too bright?',
-    claude: 'Measures exposure and colour on the frames, in numbers.',
+    claude: 'Measures every frame in numbers.', focus: [6, 52],
     screen: {
       kind: 'term', hi: [2],
       lines: [
@@ -101,8 +103,8 @@ export const STEPS: Step[] = [
   },
   {
     station: 'Critique', title: 'Critique rounds', skill: 'video-critique',
-    you: 'Ask the real question: is it ready to post?',
-    claude: 'Runs 8 critic agents. Merges one fix list, cheapest first.',
+    you: 'Ask: is it ready to post?',
+    claude: '8 critic agents. One fix list.', focus: [6, 50],
     screen: {
       kind: 'card', title: '8 critic roles',
       lines: [
@@ -118,7 +120,7 @@ export const STEPS: Step[] = [
   {
     station: 'Deliver', title: 'Deliver and reuse', skill: 'asset-library',
     you: 'Watch the final. Say “ship”.',
-    claude: 'Runs the delivery checks and files new assets for the next film.',
+    claude: 'Runs delivery checks. Files assets for reuse.', focus: [6, 62],
     screen: {
       kind: 'term', hi: [2],
       lines: ['$ python3 check_assets.py --fetch', '11 entries in ASSETS.md', 'PASS'],

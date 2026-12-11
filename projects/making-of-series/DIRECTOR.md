@@ -33,4 +33,4 @@ NEVER: No fake screens. No 'AI does it all'. No AI voice clichés. No brand logo
 
 ## Approval
 <!-- The user's own words that approve this card, with the date. Claude does not write "yes" for the user. -->
-APPROVED_BY_USER:
+APPROVED_BY_USER: "I approve the new ARC" (2026-12-11)

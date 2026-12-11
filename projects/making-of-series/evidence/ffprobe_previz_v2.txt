@@ -1,0 +1,5 @@
+$ npx remotion render Film previz-v2.mp4 --scale=0.5
+stream|codec_name=h264|width=540|height=960|nb_frames=2700|
+stream|codec_name=aac|nb_frames=4221
+format|duration=90.005000
+real	1m36.031s
