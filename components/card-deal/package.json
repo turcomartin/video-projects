@@ -1,0 +1,20 @@
+{
+  "name": "card-deal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio demo/index.ts",
+    "render": "remotion render demo/index.ts CardDealDemo out/card-deal.mp4",
+    "still": "remotion still demo/index.ts CardDealDemo out/still.png --frame=135"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.548",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.548"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "typescript": "^7.0.2"
+  }
+}
